@@ -2,12 +2,14 @@
 // caller's own user id only.
 
 import type { Deps } from "../app.ts";
+import { audit } from "../audit/audit.ts";
 import { listLogins } from "../auth/events.ts";
 import { changePassword } from "../auth/login.ts";
 import { authOf, requireSession, withRetryAfter } from "../auth/middleware.ts";
+import { listIdentities, unlinkIdentity } from "../auth/oauth.ts";
 import { getPolicy } from "../auth/policy.ts";
 import { listSessions, revokeAllForUser, revokeByPublicId } from "../auth/session.ts";
-import { confirm, disable, enroll, InvalidCodeError, regenerateRecoveryCodes } from "../auth/totp.ts";
+import { confirm, disable, enroll, InvalidCodeError, reauthenticate, regenerateRecoveryCodes } from "../auth/totp.ts";
 import { dbOf } from "../auth/types.ts";
 import { AppError, invalid } from "../http/errors.ts";
 import type { Handler, Router } from "../http/router.ts";
@@ -15,7 +17,7 @@ import { json, noContent, readJson } from "../http/json.ts";
 import { sessionResp } from "./auth.ts";
 
 /** 422 invalid_code: the caller is signed in, so a wrong code is a bad field (api-web §1.5.1). */
-function codeAs422(h: Handler): Handler {
+export function codeAs422(h: Handler): Handler {
   return async (ctx) => {
     try {
       return await h(ctx);
@@ -30,6 +32,9 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export function registerMe(r: Router, deps: Deps): void {
   const s = (h: Handler) => requireSession(deps, withRetryAfter(codeAs422(h)));
+  /** Records a change the caller made to their own account's security; instance-wide, target is the caller. */
+  const auditSelf = (userId: string, action: string, detail?: unknown) =>
+    audit(deps, { actor: { userId }, orgId: null, action, target: userId, detail });
 
   // `?probe=1` is the console's start-up check: signed out is an expected answer there, not a failed request.
   const quietWhenSignedOut = (h: Handler): Handler => async (ctx) => {
@@ -69,6 +74,7 @@ export function registerMe(r: Router, deps: Deps): void {
       const { user, session } = authOf(ctx);
       const body = await readJson(ctx.req);
       await changePassword(deps, user.id, session.id, body.current_password, body.new_password);
+      await auditSelf(user.id, "me.password_change");
       return noContent();
     }),
   );
@@ -88,6 +94,7 @@ export function registerMe(r: Router, deps: Deps): void {
       const db = await dbOf(deps);
       const live = (await listSessions(db, deps.now(), user.id, session.id)).filter((x) => !x.current).length;
       await revokeAllForUser(db, user.id, session.id);
+      await auditSelf(user.id, "me.sessions_revoke_others", { revoked: live });
       return json({ revoked: live });
     }),
   );
@@ -95,7 +102,10 @@ export function registerMe(r: Router, deps: Deps): void {
   r.delete(
     "/api/me/sessions/:id",
     s(async (ctx) => {
-      await revokeByPublicId(await dbOf(deps), authOf(ctx).user.id, ctx.params.id ?? "");
+      const userId = authOf(ctx).user.id;
+      const id = ctx.params.id ?? "";
+      await revokeByPublicId(await dbOf(deps), userId, id);
+      await auditSelf(userId, "me.session_revoke", { session: id.toLowerCase() });
       return noContent();
     }),
   );
@@ -112,7 +122,10 @@ export function registerMe(r: Router, deps: Deps): void {
     "/api/me/totp/confirm",
     s(async (ctx) => {
       const body = await readJson(ctx.req);
-      return json({ recovery_codes: await confirm(deps, authOf(ctx).user.id, str(body.code)) });
+      const userId = authOf(ctx).user.id;
+      const codes = await confirm(deps, userId, str(body.code));
+      await auditSelf(userId, "me.totp_enable");
+      return json({ recovery_codes: codes });
     }),
   );
 
@@ -122,6 +135,7 @@ export function registerMe(r: Router, deps: Deps): void {
       const { user, session } = authOf(ctx);
       const body = await readJson(ctx.req);
       await disable(deps, user.id, session.id, str(body.password), str(body.code));
+      await auditSelf(user.id, "me.totp_disable");
       return noContent();
     }),
   );
@@ -130,7 +144,27 @@ export function registerMe(r: Router, deps: Deps): void {
     "/api/me/recovery-codes",
     s(async (ctx) => {
       const body = await readJson(ctx.req);
-      return json({ recovery_codes: await regenerateRecoveryCodes(deps, authOf(ctx).user.id, str(body.password)) });
+      const userId = authOf(ctx).user.id;
+      const codes = await regenerateRecoveryCodes(deps, userId, str(body.password));
+      await auditSelf(userId, "me.recovery_codes_regenerate");
+      return json({ recovery_codes: codes });
+    }),
+  );
+
+  r.get(
+    "/api/me/identities",
+    s(async (ctx) => json({ items: await listIdentities(await dbOf(deps), authOf(ctx).user.id) })),
+  );
+
+  // Same re-authentication as linking; the unlink audit row is written with the delete.
+  r.delete(
+    "/api/me/identities/:id",
+    s(async (ctx) => {
+      const userId = authOf(ctx).user.id;
+      const body = await readJson(ctx.req);
+      await reauthenticate(deps, userId, str(body.password), str(body.code));
+      await unlinkIdentity(deps, userId, ctx.params.id ?? "");
+      return noContent();
     }),
   );
 

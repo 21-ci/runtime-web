@@ -4,7 +4,7 @@ import { newId } from "../crypto/random.ts";
 import type { Db } from "../storage/types.ts";
 
 export type LoginMethod = "password" | "oauth" | "invite";
-export type LoginResult = "ok" | "bad_password" | "bad_totp" | "rate_limited" | "disabled" | "sso_only" | "mfa_pending";
+export type LoginResult = "ok" | "bad_password" | "bad_totp" | "rate_limited" | "disabled" | "sso_only" | "mfa_pending" | "linked";
 
 export interface LoginEventIn {
   userId: string;

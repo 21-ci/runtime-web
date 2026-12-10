@@ -18,7 +18,7 @@ export class FakeGitHost {
   headStatus = 200;
   calls: { url: string; method: string; auth: string | null; redirect: string | undefined; body: unknown }[] = [];
   /** Host name → addresses the DNS-over-HTTPS lookup returns. */
-  dns: Record<string, string[]> = { "github.com": ["140.82.112.3"], "gitea.example.com": ["93.184.216.34"], "gitlab.example.com": ["93.184.216.34"] };
+  dns: Record<string, string[]> = { "github.com": ["140.82.112.3"], "api.github.com": ["140.82.112.5"], "gitea.example.com": ["93.184.216.34"], "gitlab.example.com": ["93.184.216.34"] };
 
   fetch: typeof fetch = async (input, init) => {
     const url = String(input);

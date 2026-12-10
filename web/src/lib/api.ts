@@ -182,5 +182,6 @@ export const api = {
   post: <T>(path: string, body?: unknown, opts?: RequestOptions) => request<T>("POST", path, body ?? {}, opts),
   put: <T>(path: string, body?: unknown, opts?: RequestOptions) => request<T>("PUT", path, body ?? {}, opts),
   patch: <T>(path: string, body?: unknown, opts?: RequestOptions) => request<T>("PATCH", path, body ?? {}, opts),
-  del: <T>(path: string, opts?: RequestOptions) => request<T>("DELETE", path, undefined, opts),
+  // A body only where the route asks for one (re-authentication on an unlink).
+  del: <T>(path: string, opts?: RequestOptions & { body?: unknown }) => request<T>("DELETE", path, opts?.body, opts),
 };

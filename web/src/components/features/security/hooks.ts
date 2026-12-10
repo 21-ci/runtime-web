@@ -19,8 +19,18 @@ export type LoginEvent = {
   ip: string;
   ua: string;
   method: "password" | "oauth" | "invite";
-  result: "ok" | "bad_password" | "bad_totp" | "rate_limited" | "disabled" | "sso_only" | "mfa_pending";
+  result: "ok" | "bad_password" | "bad_totp" | "rate_limited" | "disabled" | "sso_only" | "mfa_pending" | "linked";
 };
+
+export type Identity = {
+  id: string;
+  provider: string;
+  display: string;
+  created_at: number | null;
+};
+
+// Re-authentication for linking and unlinking: the password, or a current code when 2FA is on.
+export type Reauth = { password?: string; code?: string };
 
 export function useMe() {
   return useQuery({
@@ -48,11 +58,28 @@ export function useLogins() {
 export function useLinkProvider() {
   return useMutation({
     meta: { skipGlobalError: true },
-    mutationFn: (provider: string) =>
-      api.post<{ location: string }>(`/me/oauth/${encodeURIComponent(provider)}/link`, {}),
+    mutationFn: ({ provider, ...auth }: { provider: string } & Reauth) =>
+      api.post<{ location: string }>(`/me/oauth/${encodeURIComponent(provider)}/link`, auth),
     onSuccess: (res) => {
       window.location.assign(res.location);
     },
+  });
+}
+
+export function useIdentities() {
+  return useQuery({
+    queryKey: ["identities"],
+    queryFn: () => api.get<{ items: Identity[] }>("/me/identities").then((r) => r.items),
+  });
+}
+
+export function useUnlinkIdentity() {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { skipGlobalError: true },
+    mutationFn: ({ id, ...auth }: { id: string } & Reauth) =>
+      api.del<void>(`/me/identities/${encodeURIComponent(id)}`, { body: auth }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["identities"] }),
   });
 }
 

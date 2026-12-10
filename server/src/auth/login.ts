@@ -263,13 +263,14 @@ export async function changePassword(deps: AuthDeps, userId: string, currentSess
   await revokeAllForUser(db, userId, currentSessionId);
 }
 
-/** Admin reset: sets a temporary password the user must change and revokes all sessions. 422 if it fails the policy. */
+/** Admin reset: sets a temporary password the user must change, revokes all sessions and linked sign-ins. 422 if it fails the policy. */
 export async function resetPassword(deps: AuthDeps, userId: string, temp: string): Promise<void> {
   const problem = passwordProblem(temp);
   if (problem) throw invalid({ password: problem });
   const db = await dbOf(deps);
   await setPassword(deps, db, userId, temp, true);
   await revokeAllForUser(db, userId);
+  await db.run("DELETE FROM identities WHERE user_id = ?", [userId]);
 }
 
 /** Disables or enables a user; disabling revokes all sessions. */

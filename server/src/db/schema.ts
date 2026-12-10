@@ -412,6 +412,18 @@ export const migrations: readonly Migration[] = [
       `ALTER TABLE orgs ADD COLUMN data_key_sealed BLOB`,
     ],
   },
+  {
+    version: 11,
+    name: "identity_ids",
+    statements: [
+      // A public id so a linked sign-in can be listed and removed; rows linked earlier get one here.
+      `ALTER TABLE identities ADD COLUMN id TEXT`,
+      `ALTER TABLE identities ADD COLUMN created_at INTEGER`,
+      `UPDATE identities SET id = 'idn' || lower(hex(randomblob(13))) WHERE id IS NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS identities_id ON identities (id)`,
+      `CREATE INDEX IF NOT EXISTS identities_user ON identities (user_id)`,
+    ],
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.reduce((max, m) => Math.max(max, m.version), 0);

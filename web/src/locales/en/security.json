@@ -81,7 +81,8 @@
       "rate_limited": "Rate limited",
       "disabled": "Account disabled",
       "sso_only": "Single sign-on only",
-      "mfa_pending": "Two-factor pending"
+      "mfa_pending": "Two-factor pending",
+      "linked": "Provider linked"
     }
   },
   "linked": {
@@ -91,7 +92,18 @@
     "failed": "Could not start linking. Try again.",
     "none": "No external sign-in providers are configured.",
     "link": "Link",
-    "linkLabel": "Link {{name}}"
+    "linkLabel": "Link {{name}}",
+    "reauth": "Enter your password to link or unlink a provider.",
+    "reauthTotp": "Enter your password or a current authentication code to link or unlink a provider.",
+    "needReauth": "Enter your password first.",
+    "linkedTitle": "Linked accounts",
+    "noneLinked": "No providers linked yet.",
+    "linkedAt": "Linked {{time}}",
+    "unlink": "Unlink",
+    "unlinkLabel": "Unlink {{name}} ({{account}})",
+    "unlinked": "Provider unlinked.",
+    "unlinkFailed": "Could not unlink. Try again.",
+    "lastMethod": "This is your only way to sign in, so it cannot be unlinked."
   },
   "toast": {
     "signedOut_one": "Signed out {{count}} other session.",

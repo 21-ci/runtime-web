@@ -176,7 +176,7 @@ export async function deleteUser(deps: UserDeps, actor: Actor, id: string): Prom
   });
 }
 
-/** New temporary password (must change at next login); all sessions revoked. */
+/** New temporary password (must change at next login); all sessions and linked sign-ins revoked. */
 export async function resetUserPassword(deps: UserDeps, actor: Actor, id: string): Promise<string> {
   const temp = tempPassword();
   const hash = await hasherOf(deps).hash(temp);
@@ -187,6 +187,8 @@ export async function resetUserPassword(deps: UserDeps, actor: Actor, id: string
     await exec(q, [
       { sql: "UPDATE users SET pw_hash = ?, must_change = 1, updated_at = ? WHERE id = ?", args: [hash, now, id] },
       { sql: "DELETE FROM sessions WHERE user_id = ?", args: [id] },
+      // A reset answers a compromised account: an identity the attacker linked must not outlive it.
+      { sql: "DELETE FROM identities WHERE user_id = ?", args: [id] },
       auditStmt(now, { actor, orgId: null, action: "user.reset_password", target: id }),
     ]);
   });
