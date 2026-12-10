@@ -83,23 +83,23 @@ describe("rtctl SDK", () => {
     expect(fetched[0]!.req.headers.get("authorization")).toBeNull();
     expect(fetched[0]!.req.headers.get("x-rt-tenant")).toBeNull();
     expect(fetched[0]!.req.headers.get("accept")).toBe("application/json");
-    await m().tenant!({ method: "PATCH", path: "/v1/services/svc_1", query: { a: "1" }, headers: { "if-match": '"2"' }, body: '{"name":"x"}', contentType: "application/json", key: "rtk_key_abcdef0123" }, ctx());
+    await m().tenant!({ method: "PATCH", path: "/v1/services/svc_1", query: { a: "1" }, headers: { "if-match": '"2"' }, body: '{"name":"x"}', contentType: "application/json", key: "rtk_key_test" }, ctx());
     const r = fetched[1]!.req;
     expect([fetched[1]!.binding, r.method, new URL(r.url).pathname + new URL(r.url).search]).toEqual(["rtctl-tenant", "PATCH", "/v1/services/svc_1?a=1"]);
-    expect([r.headers.get("x-rtweb-key"), r.headers.get("if-match"), r.headers.get("content-type")]).toEqual(["rtk_key_abcdef0123", '"2"', "application/json"]);
+    expect([r.headers.get("x-rtweb-key"), r.headers.get("if-match"), r.headers.get("content-type")]).toEqual(["rtk_key_test", '"2"', "application/json"]);
     expect(await r.text()).toBe('{"name":"x"}');
   });
 
   it("forwards Idempotency-Key, so a retried git deploy is not a second build", async () => {
-    await m().tenant!({ method: "POST", path: "/v1/services/s/versions/from-url", headers: { "idempotency-key": "abc" }, key: "rtk_key_abcdef0123" }, ctx());
+    await m().tenant!({ method: "POST", path: "/v1/services/s/versions/from-url", headers: { "idempotency-key": "abc" }, key: "rtk_key_test" }, ctx());
     expect(fetched[0]!.req.headers.get("idempotency-key")).toBe("abc");
   });
 
   it("forwards Range and If-Range and allows HEAD for the data export", async () => {
-    await m().tenant!({ method: "GET", path: "/v1/services/s/data/export", headers: { range: "bytes=5-9", "if-range": '"snap"' }, key: "rtk_key_abcdef0123" }, ctx());
+    await m().tenant!({ method: "GET", path: "/v1/services/s/data/export", headers: { range: "bytes=5-9", "if-range": '"snap"' }, key: "rtk_key_test" }, ctx());
     expect([fetched[0]!.req.headers.get("range"), fetched[0]!.req.headers.get("if-range")]).toEqual(["bytes=5-9", '"snap"']);
     respond = () => new Response(null, { headers: { "x-rt-size-hint": "42", "content-type": "application/vnd.sqlite3" } });
-    const r = (await m().tenant!({ method: "HEAD", path: "/v1/services/s/data/export", key: "rtk_key_abcdef0123" }, ctx())) as { status: number; headers: Record<string, string> };
+    const r = (await m().tenant!({ method: "HEAD", path: "/v1/services/s/data/export", key: "rtk_key_test" }, ctx())) as { status: number; headers: Record<string, string> };
     expect(fetched[1]!.req.method).toBe("HEAD");
     expect([r.status, r.headers["x-rt-size-hint"]]).toEqual([200, "42"]);
   });
@@ -122,7 +122,7 @@ describe("rtctl SDK", () => {
     await expect(m().put!({ id: "abc", index: 0, data: "z".repeat(mod.CHUNK + 1) }, ctx())).rejects.toMatchObject({ code: "validation_failed" });
     await expect(m().put!({ id: "../x", index: 0, data: "" }, ctx())).rejects.toMatchObject({ code: "validation_failed" });
     respond = () => new Response(big, { headers: { "content-type": "application/typescript" } });
-    const r = (await m().tenant!({ method: "POST", path: "/v1/services/s/versions", bodyRef: { id: "abc", parts: 3 }, contentType: "application/typescript", key: "rtk_key_abcdef0123" }, ctx())) as { chunked: { id: string; parts: number }; body?: string };
+    const r = (await m().tenant!({ method: "POST", path: "/v1/services/s/versions", bodyRef: { id: "abc", parts: 3 }, contentType: "application/typescript", key: "rtk_key_test" }, ctx())) as { chunked: { id: string; parts: number }; body?: string };
     expect(await fetched[0]!.req.text()).toBe(big);
     expect(r.body).toBeUndefined();
     expect(r.chunked.parts).toBe(3);
@@ -131,12 +131,12 @@ describe("rtctl SDK", () => {
     expect(parts.join("")).toBe(big);
     // chunks are keyed by caller tenant and single-use
     await expect(m().get!({ id: r.chunked.id, index: 0 }, ctx())).rejects.toMatchObject({ code: "chunk_missing" });
-    await expect(m().tenant!({ method: "POST", path: "/v1/services/s/versions", bodyRef: { id: "abc", parts: 3 }, key: "rtk_key_abcdef0123" }, ctx())).rejects.toMatchObject({ code: "chunk_missing" });
+    await expect(m().tenant!({ method: "POST", path: "/v1/services/s/versions", bodyRef: { id: "abc", parts: 3 }, key: "rtk_key_test" }, ctx())).rejects.toMatchObject({ code: "chunk_missing" });
   });
 
   it("binary responses are base64", async () => {
     respond = () => new Response(new Uint8Array([0, 255, 1]), { headers: { "content-type": "application/vnd.sqlite3" } });
-    const r = (await m().tenant!({ method: "GET", path: "/v1/services/s/data/export", key: "rtk_key_abcdef0123" }, ctx())) as { body: string; encoding: string };
+    const r = (await m().tenant!({ method: "GET", path: "/v1/services/s/data/export", key: "rtk_key_test" }, ctx())) as { body: string; encoding: string };
     expect([r.body, r.encoding]).toEqual(["AP8B", "base64"]);
   });
 });

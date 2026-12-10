@@ -12,6 +12,7 @@ import { ORG_KINDS, orgAlerts } from "./use-alerts";
 
 afterEach(cleanup);
 
+const SIGNING_SECRET = "s".repeat(16);
 const CHANNEL = { id: "ach_1", kind: "webhook", name: "ops", created_at: 1, last_ok_at: null, last_error: "4xx" };
 const RULE = { id: "arl_1", kind: "build_failed", app: null, params: {}, channels: ["ach_1"], enabled: true, for_s: 300, repeat_s: 14400, muted_until: null, created_at: 1 };
 
@@ -56,9 +57,9 @@ describe("AlertsPage", () => {
     const sheet = await screen.findByRole("dialog");
     await user.type(within(sheet).getByLabelText("Name"), "pager");
     await user.type(within(sheet).getByLabelText("URL"), "https://hooks.example.com/x");
-    await user.type(within(sheet).getByLabelText("Signing secret"), "0123456789abcdef");
+    await user.type(within(sheet).getByLabelText("Signing secret"), SIGNING_SECRET);
     await user.click(within(sheet).getByRole("button", { name: "Add channel" }));
-    await waitFor(() => expect(posts).toEqual([{ kind: "webhook", name: "pager", config: { url: "https://hooks.example.com/x", secret: "0123456789abcdef" } }]));
+    await waitFor(() => expect(posts).toEqual([{ kind: "webhook", name: "pager", config: { url: "https://hooks.example.com/x", secret: SIGNING_SECRET } }]));
   });
 
   it("names the empty fields instead of sending an empty form", async () => {
@@ -78,7 +79,7 @@ describe("AlertsPage", () => {
     const sheet = await screen.findByRole("dialog");
     await user.type(within(sheet).getByLabelText("Name"), "pager");
     await user.type(within(sheet).getByLabelText("URL"), "http://127.0.0.1/hook");
-    await user.type(within(sheet).getByLabelText("Signing secret"), "0123456789abcdef");
+    await user.type(within(sheet).getByLabelText("Signing secret"), SIGNING_SECRET);
     await user.click(within(sheet).getByRole("button", { name: "Add channel" }));
     expect(await screen.findByText(/Use a public HTTPS address/)).toBeTruthy();
     expect(screen.getByLabelText("URL").getAttribute("aria-invalid")).toBe("true");
