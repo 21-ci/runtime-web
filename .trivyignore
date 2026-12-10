@@ -7,3 +7,10 @@
 # expiry in 21-ci/runtime .trivyignore; drop this when the image moves to an rt release built with hickory 0.26.
 # (Alex Sayfi, 2026-10-25)
 GHSA-5j98-2g5x-46v6 exp:2027-01-31
+
+# OpenSSL 3.5.9 in the pinned debian:trixie-slim and distroless cc-debian13 digests (openssl-provider-legacy,
+# libssl3t64). Debian security ships 3.5.10-1~deb13u1, but neither base image had been rebuilt with it on
+# 2026-12-10, and the image stages run no apt commands by design (no emulation for multi-arch). rt and the
+# console use rustls, not OpenSSL. Drop these when dependabot bumps both digests.
+CVE-2026-107494 exp:2026-12-31
+CVE-2026-124709 exp:2026-12-31
