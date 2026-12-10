@@ -18,7 +18,8 @@
     "pretypecheck": "node scripts/gen-assets.mjs",
     "pretest": "node scripts/gen-assets.mjs",
     "precoverage": "node scripts/gen-assets.mjs",
-    "rt-install": "node scripts/install.mjs"
+    "rt-install": "node scripts/install.mjs",
+    "start:standalone": "node --experimental-transform-types --disable-warning=ExperimentalWarning src/standalone/main.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

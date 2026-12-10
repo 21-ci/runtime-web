@@ -119,6 +119,7 @@ nav:
       - First run: getting-started/first-run.md
       - Manual install: getting-started/manual-install.md
       - Docker: getting-started/docker.md
+      - Standalone console: getting-started/standalone.md
   - User guide:
       - user-guide/index.md
       - Orgs: user-guide/orgs.md

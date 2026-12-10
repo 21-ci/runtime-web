@@ -584,6 +584,16 @@ A webhook gets `POST` with `{delivery, event: "firing"|"repeat"|"resolved"|"test
 
 Redirects are not followed. More than 5 notifications due at once on a channel arrive as one `digest` `{count, items}`.
 
+### 6.3 Runtime connection
+
+`mode` is `embedded` when the console runs as an App on its runtime and `standalone` when it runs as its own service (see `docs/getting-started/standalone.md`). The operator token is sealed server-side and never returned.
+
+| Method | Path | Body / query | Success | Errors |
+|---|---|---|---|---|
+| GET | `/api/runtime` | | `200 {connected, url?, version?, status: "ok"\|"unreachable"\|"unauthorized"\|"unconfigured", checkedAt?, mode}`; `url` only for instance admins | |
+| PUT | `/api/runtime` | `{url, token}`; instance admins, recent sign-in | `200` same shape | `403 reauth_required`, `409 mode_embedded`, `409 runtime_managed_by_env`, `422 runtime_unauthorized`, `422 runtime_unreachable`, `422 invalid` (`url`, `token`) |
+| DELETE | `/api/runtime` | instance admins, recent sign-in | `204` | `403 reauth_required`, `404`, `409 mode_embedded`, `409 runtime_managed_by_env` |
+
 ## 7. Orgs, members, tokens, projects
 
 | Method | Path | Auth | Request | Response | Errors |

@@ -20,6 +20,8 @@ import { registerAudit } from "./routes/audit.ts";
 import { registerSettings } from "./routes/settings.ts";
 import { registerBranding } from "./routes/branding.ts";
 import { registerInternal } from "./routes/internal.ts";
+import { registerRuntime } from "./routes/runtime.ts";
+import type { RuntimeConnector } from "./runtime/connection.ts";
 import { registerGit } from "./routes/git.ts";
 import { registerAlerts } from "./routes/alerts.ts";
 import type { AppLookup, TxtLookup } from "./domains/types.ts";
@@ -47,6 +49,8 @@ export interface Deps {
   apps?: AppLookup;
   /** TXT lookups for domain verification; defaults to DNS-over-HTTPS. */
   txt?: TxtLookup;
+  /** Standalone mode: the stored runtime connection; absent when the console runs on its runtime (embedded). */
+  runtimeConnector?: RuntimeConnector;
 }
 
 export interface App {
@@ -76,6 +80,7 @@ export function createApp(deps: Deps): App {
   registerInternal(router, deps);
   registerGit(router, deps);
   registerAlerts(router, deps);
+  registerRuntime(router, deps);
   registerSpa(router, deps); // keep last: installs the SPA fallback
   const appOrigin = appFrameSources(deps.config.runtimePublicUrl);
   return {
