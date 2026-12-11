@@ -43,8 +43,10 @@ export function bearerSecret(req: Request): string | null {
   return m ? (m[1] ?? "").trim() : null;
 }
 
+const NOTIFY_PATH = /^\/api\/orgs\/[^/]+\/notify\/telegram\/?$/;
+
 /** Whether path is one of the routes that accept a bearer token. */
-export const bearerPathAllowed = (path: string): boolean => APP_PATH.test(path);
+export const bearerPathAllowed = (path: string): boolean => APP_PATH.test(path) || NOTIFY_PATH.test(path);
 
 /** The token of a bearer caller, or undefined for a session user. */
 export function bearerOf(user: SessionUser): TokenPrincipal | undefined {

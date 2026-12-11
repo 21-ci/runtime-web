@@ -15,6 +15,7 @@ import {
 import { BrandingSection } from "@/components/features/branding/branding-section";
 import { TelemetryNotice } from "@/components/features/admin/telemetry-notice";
 import { GithubAppSettings } from "@/components/features/admin/github-app-settings";
+import { TelegramSettings } from "@/components/features/admin/telegram-settings";
 import { UpdatesSection } from "@/components/features/admin/update-notice";
 import { QueryError } from "@/components/features/empty/query-error";
 import { SettingsSection } from "@/components/layout/settings-section";
@@ -57,6 +58,7 @@ function AdminSettingsPage() {
       <div className="flex max-w-5xl min-w-0 flex-col gap-6">
         <UpdatesSection />
         <GithubAppSettings />
+        <TelegramSettings />
         <TelemetryNotice />
       </div>
       <BrandingSection />

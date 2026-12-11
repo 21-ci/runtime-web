@@ -25,6 +25,7 @@ import { registerRuntime } from "./routes/runtime.ts";
 import type { RuntimeConnector } from "./runtime/connection.ts";
 import { registerGit } from "./routes/git.ts";
 import { registerGithubApp } from "./routes/github_app.ts";
+import { registerTelegram } from "./routes/telegram.ts";
 import { registerAlerts } from "./routes/alerts.ts";
 import { registerAgent } from "./routes/agent.ts";
 import { registerVulns } from "./routes/vulns.ts";
@@ -85,6 +86,7 @@ export function createApp(deps: Deps): App {
   registerInternal(router, deps);
   registerGit(router, deps);
   registerGithubApp(router, deps);
+  registerTelegram(router, deps);
   registerAlerts(router, deps);
   registerAgent(router, deps);
   registerVulns(router, deps);

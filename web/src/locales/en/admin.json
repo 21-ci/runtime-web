@@ -363,5 +363,36 @@
     "disconnect": "Disconnect",
     "disconnectTitle": "Disconnect runtime?",
     "disconnectDescription": "Apps stop being managed from this console until a runtime is connected again."
+  },
+  "telegram": {
+    "title": "Telegram notifications",
+    "description": "Send alerts about security, updates and node load to a Telegram group. Create a bot with @BotFather, add it to the group and enter the group's chat ID.",
+    "botToken": "Bot API token",
+    "chatId": "Group chat ID",
+    "set": "Set",
+    "keepHint": "Leave blank to keep the current value",
+    "events": "Send notifications about",
+    "event": {
+      "security": "Security",
+      "updates": "Updates",
+      "load": "Node load"
+    },
+    "eventHint": {
+      "security": "Vulnerability findings and app locks.",
+      "updates": "New Runtime Web or runtime releases and advisories.",
+      "load": "CPU or memory above the thresholds below."
+    },
+    "loadTitle": "Load alerts",
+    "load": {
+      "cpu_pct": "CPU %",
+      "mem_pct": "Memory %",
+      "minutes": "Sustained (min)",
+      "cooldown_minutes": "Cooldown (min)"
+    },
+    "loadHint": "Alert when the figure stays above the threshold for the sustained time; 0 turns a threshold off. Memory is committed memory against the node's budget.",
+    "save": "Save",
+    "saved": "Telegram settings saved",
+    "test": "Send test message",
+    "testSent": "Test message sent"
   }
 }

@@ -9,6 +9,7 @@ import type { Scoped } from "../runtime/client.ts";
 import { rt } from "../runtime/errors.ts";
 import { orgClient } from "../apps/service.ts";
 import { vulnScanEnabled } from "../notices/notices.ts";
+import { notify } from "../notify/telegram.ts";
 import { depKey, fetchDeps, type Dep } from "./deps.ts";
 import { lookup, type Finding } from "./osv.ts";
 import { activeAcks, applyBlock, getPolicy, lockState, wantedBlock, type Ack, type Policy } from "./policy.ts";
@@ -54,7 +55,17 @@ export async function evaluateLock(deps: Deps | Env, t: Target): Promise<{ block
   const policy = await getPolicy(db, t.appId);
   const scanning = await vulnScanEnabled(db);
   const want = scanning ? wantedBlock(policy, flat(await readSnapshot(deps, t.appId)), await activeAcks(db, t.appId, deps.now())) : null;
-  return { blocked: await applyBlock(deps, t.org.id, t.cli, t.serviceId, t.appId, policy, want), policy };
+  const before = await lockState(db, t.appId);
+  const blocked = await applyBlock(deps, t.org.id, t.cli, t.serviceId, t.appId, policy, want);
+  if ("config" in deps) {
+    const after = blocked ? await lockState(db, t.appId) : null;
+    if (after && after.since !== before?.since) {
+      await notify(deps, { event: "security", key: `lock:${t.appId}:${after.since}`, text: `🔒 ${t.org.slug}/${t.slug} is locked (${after.level}). ${after.reason}` });
+    } else if (!blocked && before) {
+      await notify(deps, { event: "security", key: `unlock:${t.appId}:${before.since}`, text: `🔓 ${t.org.slug}/${t.slug} is unlocked.` });
+    }
+  }
+  return { blocked, policy };
 }
 
 /** Fetches the dependency list and OSV answers for the live version, stores them and evaluates the lock. */
@@ -67,11 +78,18 @@ export async function scanApp(deps: Deps | Env, t: Target, liveVersion: number |
   const list = await fetchDeps(t.cli, t.serviceId, liveVersion);
   const findings = await lookup({ db, now: deps.now, fetch: deps.fetch ?? globalThis.fetch }, list);
   const snap: Snapshot = { version: liveVersion, scanned_at: deps.now(), deps: list, findings };
+  const known = new Set(flat(await readSnapshot(deps, t.appId)).map((f) => f.id));
   await db.run(
     `INSERT INTO app_deps (app_id, org_id, version, scanned_at, deps, findings) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(app_id) DO UPDATE SET org_id = excluded.org_id, version = excluded.version, scanned_at = excluded.scanned_at, deps = excluded.deps, findings = excluded.findings`,
     [t.appId, t.org.id, snap.version, snap.scanned_at, JSON.stringify(list), JSON.stringify(findings)],
   );
+  const fresh = flat(snap).filter((f) => (f.severity === "high" || f.severity === "critical") && !known.has(f.id));
+  if (fresh.length && "config" in deps) {
+    const ids = [...new Set(fresh.map((f) => f.id))].sort();
+    const shown = ids.slice(0, 5).join(", ") + (ids.length > 5 ? ` and ${ids.length - 5} more` : "");
+    await notify(deps, { event: "security", key: `vuln:${t.appId}:${ids.join(",")}`, text: `⚠️ ${t.org.slug}/${t.slug}: new high or critical vulnerabilities: ${shown}`, dedupeSeconds: 7 * 86400 });
+  }
   await evaluateLock(deps, t);
   return snap;
 }

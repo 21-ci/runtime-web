@@ -10,6 +10,7 @@ import { compareVersions, pickLatest, type LatestRelease } from "./version.ts";
 import { runtimeVersion } from "../keys/node.ts";
 import { applyHost } from "./apply.ts";
 import { refreshNotices, vulnScanEnabled } from "../notices/notices.ts";
+import { notify } from "../notify/telegram.ts";
 import type { Db } from "../storage/types.ts";
 import { defaultPolicy } from "../vulns/policy.ts";
 
@@ -105,9 +106,18 @@ export const UPDATE_CHECK_JOB: Job = {
     // Spread deps keep the console version at runtime.
     if ((await checksEnabled(deps.storage.db)) || (await vulnScanEnabled(deps.storage.db))) {
       await syncNotices(deps as Deps, deps.fetch ?? globalThis.fetch, false);
+      await notifyNotices(deps);
     }
   },
 };
+
+/** Sends each current notice to Telegram once (per notice id, so a release or advisory is announced a single time). */
+async function notifyNotices(deps: Pick<Deps, "storage" | "config" | "now" | "fetch">): Promise<void> {
+  const rows = await deps.storage.db.all<{ id: string; title: string; body: string; url: string }>("SELECT id, title, body, url FROM notices ORDER BY created_at DESC LIMIT 10");
+  for (const n of rows) {
+    await notify(deps, { event: "updates", key: n.id, text: [n.title, n.body, n.url].filter(Boolean).join("\n"), dedupeSeconds: 90 * 86400 });
+  }
+}
 
 /** Rebuilds the notice list from the stored release state and (when scanning is on) the repos' security advisories. */
 export async function syncNotices(deps: Deps, f: typeof fetch, force = true, network = true): Promise<void> {

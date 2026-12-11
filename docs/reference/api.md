@@ -49,7 +49,7 @@ name.
   - is limited to 600 requests per minute per token (`429 rate_limited` with `Retry-After`).
   - is audited with the token id (`tok_…`) as `actor.user_id` and the token name as `actor.name`.
 
-  Every other route that needs a session answers a bearer token with `403 bearer_not_allowed`: auth, `/api/me`,
+  Every other route (except `POST /api/orgs/{org}/notify/telegram`, which takes a `notify` token) that needs a session answers a bearer token with `403 bearer_not_allowed`: auth, `/api/me`,
   users, orgs, members, invites, tokens, projects, admin, branding and settings.
 - **Gates** (applied in this order after the session is loaded):
   1. `must_change_password` → `403 password_change_required` on every route except `GET /api/me`,
@@ -178,7 +178,7 @@ other codes.
 | 401 | `invalid_code` | `/api/auth/mfa` wrong TOTP/recovery code |
 | 422 | `invalid_code` | `/api/me/totp/confirm`, `/api/me/totp/disable` wrong code |
 | 400 | `ambiguous_credentials` | a request with both `Authorization: Bearer` and a session cookie |
-| 403 | `bearer_not_allowed` | a bearer token on a route outside `/api/orgs/{org}/apps` |
+| 403 | `bearer_not_allowed` | a bearer token on a route outside `/api/orgs/{org}/apps` and `/api/orgs/{org}/notify/telegram` |
 
 Why 401 vs 422 for `invalid_code`: at `/api/auth/mfa` the code is the second factor, so a wrong one is a failed authentication (401). On `/api/me/totp/*` the caller is already signed in, so a wrong code is an invalid input field (422), not a lost session.
 | 409 | `email_taken` | `POST /api/admin/users` |
@@ -616,6 +616,23 @@ The instance's GitHub App (`app_id`, `slug`, `client_id`, sealed private key, we
 | GET | `/api/orgs/{org}/github/installations` | `org.read` | | `200 {items: {id, account}[]}`: only installations bound to the org | `404` |
 | GET | `/api/orgs/{org}/github/installations/{id}/repos` | `org.read` | | `200 {items: {full_name, default_branch, private}[]}` | `404` (also for an installation of another org), `502 github_unavailable` |
 
+### Telegram notifications
+
+Instance admins configure a bot and a group chat; the bot token is sealed and never returned (`has_token` only). Events: `security` (new high/critical vulnerabilities, app locks and unlocks), `updates` (new Runtime Web or runtime releases and advisories, once each), `load` (node CPU or committed memory above a threshold for a sustained time; `mem_pct` is committed memory against the node's memory budget, `0` turns a threshold off). Messages go to `api.telegram.org` only, HTML-escaped; each event is sent once per dedupe window and the instance sends at most 20 messages a minute.
+
+| Method | Path | Action | Body / query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/admin/telegram` | instance admin | | `200 {has_token, chat_id, events: {security, updates, load}, load: {cpu_pct, mem_pct, minutes, cooldown_minutes}}` (defaults 70, 85, 5, 60) | `403` |
+| PUT | `/api/admin/telegram` | instance admin | any of `{bot_token, chat_id, events, load}`; a missing `bot_token` keeps the stored one | `200` same shape | `403`, `422 invalid` |
+| POST | `/api/admin/telegram/test` | instance admin | | `204` | `403`, `409 telegram_not_configured`, `429`, `502 telegram_unavailable` |
+| POST | `/api/orgs/{org}/notify/telegram` | bearer token with scope `notify` | `{text}` (1–1000 chars) | `204`; the message is prefixed with `{org} / {token name}` | `403` (no `notify` scope, or a session user), `404` (another org's token), `409 telegram_not_configured`, `422 invalid` (empty or over 1000 chars), `429 rate_limited` (10 per org per minute, `Retry-After`), `502 telegram_unavailable` |
+
+`notify` is a console-only token scope: the runtime does not know it, so a token that carries only `notify` is minted with `services:read` on the runtime side. This bearer route is the only one outside the app routes that accepts a token. Local services call it like this:
+
+```sh
+curl -X POST "$CONSOLE/api/orgs/acme/notify/telegram" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"text":"backup finished"}'
+```
+
 `POST …/{app}/git` with `provider: "github"` accepts `installation_id` instead of `token`; an installation not bound to the org is `404`.
 
 ### 6.5 Org agent
@@ -662,7 +679,7 @@ The `trigger_deploy` tool deploys the head of the linked branch when the App has
 ```ts
 type TokenReq = {
   name: string;
-  scopes: string[];          // ⊆ runtime tenant scopes (minus keys:write)
+  scopes: string[];          // ⊆ runtime tenant scopes (minus keys:write), plus the console-only `notify`
   projects?: string[];       // project slugs → runtime project_ids restriction (optional; 404 if unknown)
   environments?: string[];   // runtime environments restriction (optional)
   expires_at?: number | null;

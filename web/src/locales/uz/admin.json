@@ -363,5 +363,36 @@
     "disconnect": "Uzish",
     "disconnectTitle": "Runtime uzilsinmi?",
     "disconnectDescription": "Runtime qayta ulanmaguncha ilovalar bu konsoldan boshqarilmaydi."
+  },
+  "telegram": {
+    "title": "Telegram bildirishnomalari",
+    "description": "Xavfsizlik, yangilanishlar va tugun yuki haqidagi ogohlantirishlarni Telegram guruhiga yuboring. @BotFather orqali bot yarating, uni guruhga qo'shing va guruh chat ID sini kiriting.",
+    "botToken": "Bot API tokeni",
+    "chatId": "Guruh chat ID",
+    "set": "O'rnatilgan",
+    "keepHint": "Joriy qiymatni saqlash uchun bo'sh qoldiring",
+    "events": "Quyidagilar haqida xabar yuborish",
+    "event": {
+      "security": "Xavfsizlik",
+      "updates": "Yangilanishlar",
+      "load": "Tugun yuki"
+    },
+    "eventHint": {
+      "security": "Zaifliklar va ilova bloklari.",
+      "updates": "Runtime Web va runtime yangi relizlari hamda xavfsizlik bildirishnomalari.",
+      "load": "CPU yoki xotira quyidagi chegaralardan yuqori."
+    },
+    "loadTitle": "Yuk ogohlantirishlari",
+    "load": {
+      "cpu_pct": "CPU %",
+      "mem_pct": "Xotira %",
+      "minutes": "Davomiyligi (daq)",
+      "cooldown_minutes": "Tanaffus (daq)"
+    },
+    "loadHint": "Qiymat chegaradan belgilangan vaqt davomida yuqori tursa ogohlantirish yuboriladi; 0 chegarani o'chiradi. Xotira — tugun byudjetiga nisbatan ajratilgan xotira.",
+    "save": "Saqlash",
+    "saved": "Telegram sozlamalari saqlandi",
+    "test": "Sinov xabarini yuborish",
+    "testSent": "Sinov xabari yuborildi"
   }
 }

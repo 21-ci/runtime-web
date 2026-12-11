@@ -13,6 +13,8 @@ export const TOKEN_SCOPES = [
   "secrets:write",
   "data:admin",
   "sockets:write",
+  // Console-only: lets the token post to POST /api/orgs/{org}/notify/telegram.
+  "notify",
 ] as const;
 
 const READ_ONLY: string[] = ["services:read", "logs:read"];
