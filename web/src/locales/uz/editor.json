@@ -4,8 +4,8 @@
   "readOnlyVersion": "Bu versiya faqat oʻqish uchun.",
   "firstPush": "Bu yerga hali hech narsa yuklanmagan. Birinchi versiyani yuklash uchun shu andozani tahrirlab, saqlang.",
   "wasm": "Bu versiya WebAssembly komponenti. Uning manbasini bu yerda tahrirlab boʻlmaydi; yangi yigʻishni asboblaringiz orqali joylashtiring.",
-  "save": "Saqlash",
-  "saveDirty": "Saqlash *",
+  "save": "Qoralamani saqlash",
+  "saveDirty": "Qoralamani saqlash *",
   "saved": "{{version}}-versiya saqlandi",
   "preview": {
     "button": "Koʻrinish",
@@ -56,10 +56,11 @@
   "appNotFound": "Ilova topilmadi",
   "appNotFoundHint": "Ehtimol, u oʻchirilgan yoki sizda ruxsat yoʻq.",
   "savedNotLive": "{{version}}-versiya saqlandi (hali ishlamayapti). Uni ishga tushirish uchun joylashtiring.",
-  "deploy": "v{{version}} ni joylashtirish",
+  "deploy": "O‘zgarishlarni joylashtirish",
   "leave": {
     "title": "Saqlamasdan chiqasizmi?",
     "description": "Bu ilova kodidagi saqlanmagan oʻzgarishlar yoʻqoladi.",
     "confirm": "Oʻzgarishlarni bekor qilish"
-  }
+  },
+  "deployTitle": "v{{version}} ni joylashtirish"
 }

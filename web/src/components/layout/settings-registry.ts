@@ -12,6 +12,7 @@ type SettingsLabelKey = `settings.${
   | "alerts"
   | "auditLog"
   | "accountSecurity"
+  | "instanceRuntime"
   | "instanceUsers"
   | "instanceOrgs"
   | "instanceAudit"
@@ -29,6 +30,7 @@ export const SETTINGS_REGISTRY: SettingsEntry[] = [
   { labelKey: "settings.alerts", path: "/$org/settings/alerts" },
   { labelKey: "settings.auditLog", path: "/$org/settings/audit" },
   { labelKey: "settings.accountSecurity", path: "/me/security" },
+  { labelKey: "settings.instanceRuntime", path: "/admin/runtime", admin: true },
   { labelKey: "settings.instanceUsers", path: "/admin/users", admin: true },
   { labelKey: "settings.instanceOrgs", path: "/admin/orgs", admin: true },
   { labelKey: "settings.instanceAudit", path: "/admin/audit", admin: true },

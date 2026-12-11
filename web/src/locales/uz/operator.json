@@ -24,7 +24,6 @@
     "notWasm": "Bu fayl WebAssembly komponenti emas."
   },
   "gitField": { "required": "Buni toʻldiring.", "invalid": "Qabul qilinmadi: {{reason}}." },
-  "gitAfterCreate": "Git orqali joylash uchun ilovani yarating, soʻng uning sharhida «Repozitoriyni ulash» tugmasini bosing.",
   "connectRepo": "Repozitoriyni ulash",
   "previewsNeedRepo": "Koʻrib chiqishlar ulangan repozitoriyning pull requestlaridan yaratiladi. Ularni loyiha administratori yoqishi mumkin.",
   "diffTooLarge": "Oʻzgarishlar juda koʻp, qatorma-qator koʻrsatib boʻlmaydi.",

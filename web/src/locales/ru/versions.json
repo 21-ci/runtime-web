@@ -95,5 +95,6 @@
     "30d": "30 дн"
   },
   "buildLogExport": "Экспорт .txt",
-  "migrationsToggle": "Миграции (ожидают: {{count}})"
+  "migrationsToggle": "Миграции (ожидают: {{count}})",
+  "switchesRetry": "Повторить"
 }

@@ -119,7 +119,7 @@ function AppSettingsPage() {
                     aria-current={current ? "page" : undefined}
                     onClick={() => setSection(s.id)}
                     className={cn(
-                      "flex h-8 w-full items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
+                      "flex h-11 w-full items-center gap-2 whitespace-nowrap md:h-8 rounded-md px-2.5 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
                       current
                         ? "bg-active font-medium text-text"
                         : s.id === "danger"

@@ -93,5 +93,6 @@
     "30d": "30 d"
   },
   "buildLogExport": "Export .txt",
-  "migrationsToggle": "Migrations ({{count}} pending)"
+  "migrationsToggle": "Migrations ({{count}} pending)",
+  "switchesRetry": "Retry"
 }

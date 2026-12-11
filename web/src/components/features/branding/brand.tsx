@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { setProductTitle } from "@/lib/document-title";
 import { cn } from "@/lib/utils";
 
 import { isBranded, productName, UPSTREAM_NAME, useBranding, type Branding } from "./hooks";
@@ -25,7 +26,7 @@ export function BrandingEffects() {
   const icon = data?.icon_url ?? null;
 
   useEffect(() => {
-    document.title = name;
+    setProductTitle(name);
   }, [name]);
 
   useEffect(() => {

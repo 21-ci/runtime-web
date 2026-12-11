@@ -1,0 +1,15 @@
+{
+  "dismiss": "Dismiss",
+  "open": "Details",
+  "region": "Notices",
+  "severity": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "kind": {
+    "update": "Update",
+    "advisory": "Security advisory"
+  }
+}

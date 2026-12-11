@@ -73,6 +73,12 @@ function NewAppPage() {
   const liveSlugError = slugError(slugText.trim());
 
   const [template, setTemplate] = useState<Kind>("http");
+  const [git, setGit] = useState(false);
+  const source: "template" | "git" | "upload" = git ? "git" : template === "wasm" ? "upload" : "template";
+  function pickSource(next: "template" | "git" | "upload") {
+    setGit(next === "git");
+    setTemplate(next === "upload" ? "wasm" : "http");
+  }
   const [wasm, setWasm] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   // Why Create is unavailable, shown next to it instead of a silently disabled button.
@@ -126,7 +132,8 @@ function NewAppPage() {
       { project, environment, slug, template, name: name || undefined },
       {
         onSuccess: (app) => {
-          void navigate({ to: "/$org/apps/$app", params: { org, app: app.slug } });
+          if (git) void navigate({ to: "/$org/apps/$app/settings", params: { org, app: app.slug }, search: { section: "git" } });
+          else void navigate({ to: "/$org/apps/$app", params: { org, app: app.slug } });
         },
         onError: (err) => {
           if (!(err instanceof ApiError)) {
@@ -212,6 +219,30 @@ function NewAppPage() {
         <FormField label={t("new.displayName")} name="name" autoComplete="off" />
 
         <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium">{t("new.source.label")}</legend>
+          <div role="radiogroup" aria-label={t("new.source.label")} className="grid gap-2 sm:grid-cols-3">
+            {(["template", "git", "upload"] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={source === id}
+                onClick={() => pickSource(id)}
+                className={cn(
+                  "min-h-11 rounded-lg border bg-surface px-3 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
+                  source === id ? "border-accent ring-1 ring-accent" : "border-line hover:border-line-strong",
+                )}
+              >
+                <span className="block font-medium">{t(`new.source.${id}`)}</span>
+                <span className="block text-muted">{t(`new.source.${id}Hint`)}</span>
+              </button>
+            ))}
+          </div>
+          {git ? <p className="text-sm text-muted">{t("new.source.gitNext")}</p> : null}
+        </fieldset>
+
+        {git ? null : (
+        <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium">{t("new.template")}</legend>
           <div role="radiogroup" aria-label={t("new.template")} onKeyDown={onKindKey} className="grid gap-2 sm:grid-cols-2">
             {KINDS.map(({ id, titleKey, blurbKey, Icon }) => {
@@ -239,6 +270,7 @@ function NewAppPage() {
             })}
           </div>
         </fieldset>
+        )}
 
         {template === "wasm" ? (
           <div className="flex flex-col gap-1.5">
@@ -256,7 +288,6 @@ function NewAppPage() {
           </div>
         ) : null}
 
-        <p className="text-sm text-muted">{t("operator:gitAfterCreate")}</p>
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           {disabledReason ? (

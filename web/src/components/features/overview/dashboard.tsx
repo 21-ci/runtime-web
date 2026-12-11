@@ -1,32 +1,22 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, FolderPlus, KeyRound, Plus, ScrollText, UserPlus } from "lucide-react";
+import { FolderPlus, KeyRound, Plus, ScrollText, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useRecentActivity } from "@/components/features/audit/hooks";
-import { NoProjects } from "@/components/features/empty/no-projects";
-import { QueryError } from "@/components/features/empty/query-error";
 import { CreateProjectDialog } from "@/components/features/org/create-project-dialog";
 import { QuotaBar } from "@/components/features/org/quota-bar";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionCard, SMALL_CONTROL } from "@/components/ui/section-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timeline, type TimelineItem } from "@/components/ui/timeline";
+import { useMembers } from "@/components/features/members/hooks";
 import { useApps, useProjects } from "@/hooks/orgs";
 import type { OrgRole } from "@/lib/types";
 
-import { AppsTable } from "./apps-table";
+import { ProjectsGrid } from "./projects-grid";
 
-const OVERVIEW_APPS = 10;
 const OVERVIEW_ACTIVITY = 5;
 
 /** An audit action in words: "app.create" reads "App create". */
@@ -63,69 +53,27 @@ function QuickActions({ org, isAdmin, onNewProject }: { org: string; isAdmin: bo
   );
 }
 
-function AppsCard({ org }: { org: string }) {
-  const { t } = useTranslation(["overview", "common"]);
-  const apps = useApps(org);
-  const projects = useProjects(org);
-  const [project, setProject] = useState("*");
-  const list = (apps.data ?? []).filter((a) => project === "*" || a.project === project);
-  const projectName = projects.data?.find((p) => p.slug === project)?.name ?? project;
-
-  if (projects.isSuccess && projects.data.length === 0) return <NoProjects org={org} />;
-
-  return (
-    <SectionCard
-      title={t("apps.title")}
-      actions={
-        <>
-          <DropdownMenu>
-            <DropdownMenuTrigger className={SMALL_CONTROL} aria-label={t("apps.filter")}>
-              {project === "*" ? t("apps.allProjects") : projectName}
-              <ChevronDown aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>{t("apps.projectLabel")}</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={project} onValueChange={setProject}>
-                <DropdownMenuRadioItem value="*">{t("apps.allProjects")}</DropdownMenuRadioItem>
-                {(projects.data ?? []).map((p) => (
-                  <DropdownMenuRadioItem key={p.slug} value={p.slug}>
-                    {p.name}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Link to="/$org/apps" params={{ org }} className={SMALL_CONTROL}>
-            {t("common:viewAll")}
-          </Link>
-        </>
-      }
-    >
-      {apps.isError ? (
-        <QueryError error={apps.error} onRetry={() => void apps.refetch()} notFoundTitle={t("projects.notFound")} />
-      ) : (
-        <AppsTable
-          org={org}
-          apps={list.slice(0, OVERVIEW_APPS)}
-          projects={projects.data}
-          loading={apps.isPending}
-          empty={<EmptyState bare entity="apps" title={t("apps.emptyTitle")} description={t("apps.emptyDescription")} />}
-          {...(list.length > OVERVIEW_APPS ? { count: t("appsTable.countOf", { shown: OVERVIEW_APPS, count: list.length }) } : {})}
-        />
-      )}
-    </SectionCard>
-  );
-}
-
 function ActivityCard({ org, canSee }: { org: string; canSee: boolean }) {
   const { t } = useTranslation(["overview", "common"]);
   const activity = useRecentActivity(org, canSee, OVERVIEW_ACTIVITY);
+  const apps = useApps(org);
+  const projects = useProjects(org);
+  const members = useMembers(org, canSee);
+  const targetName = (target: string): string => {
+    const app = apps.data?.find((a) => `${a.project}/${a.slug}` === target || a.slug === target);
+    if (app) return app.name ?? app.slug;
+    const project = projects.data?.find((p) => p.slug === target);
+    if (project) return project.name;
+    const member = members.data?.find((m) => m.user.id === target);
+    if (member) return member.user.name ?? member.user.email ?? target;
+    return target;
+  };
   const items: TimelineItem[] = (activity.data ?? []).map((e) => ({
     id: e.id,
     icon: ScrollText,
     title: (
       <>
-        {actionWords(e.action)} <span className="break-all text-[13px] text-muted">{e.target}</span>
+        {actionWords(e.action)} <span className="break-all text-[13px] text-muted">{targetName(e.target)}</span>
       </>
     ),
     actor: e.actor.name ?? e.actor.email ?? t("activity.system"),
@@ -169,7 +117,7 @@ export function Dashboard({ org, role }: { org: string; role: OrgRole | null | u
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <QuickActions org={org} isAdmin={isAdmin} onNewProject={() => setCreateOpen(true)} />
-      <AppsCard org={org} />
+      <ProjectsGrid org={org} />
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ActivityCard org={org} canSee={isAdmin} />
         <QuotaBar org={org} />

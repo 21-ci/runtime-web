@@ -264,37 +264,32 @@ describe("admin pages in the console shell", () => {
     renderAt("/admin/users");
     expect(await screen.findByRole("heading", { level: 1, name: "Users" })).toBeInTheDocument();
 
-    // Same shell as an org page: org switcher, search, projects, account footer.
-    const nav = screen.getByRole("navigation", { name: "Sidebar" });
+    // Same shell as an org page: brand, breadcrumbs with the last org crumb, search, account menu, scope tabs.
     // The shell keeps an org in scope once the org list loads.
-    expect(await within(nav).findByRole("button", { name: /switch org/i })).toBeInTheDocument();
-    expect(within(nav).getByRole("button", { name: "Open command menu" })).toBeInTheDocument();
-    expect(await within(nav).findByRole("link", { name: "Web" })).toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: "Account security" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Organization:/, hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
     expect(screen.queryByText(/back to console/i)).toBeNull();
 
-    const instance = within(nav).getByRole("group", { name: "Instance" });
+    const instance = screen.getByRole("navigation", { name: "Instance" });
     expect(within(instance).getByRole("link", { name: "Users" }).getAttribute("aria-current")).toBe("page");
     expect(within(instance).getByRole("link", { name: "Node health" }).getAttribute("href")).toBe("/admin/node");
 
     const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(crumbs).getByText("Users").getAttribute("aria-current")).toBe("page");
-    expect(within(crumbs).getByRole("link", { name: "Instance" })).toBeInTheDocument();
+    expect(within(crumbs).getByText("Instance").getAttribute("aria-current")).toBe("page");
   });
 
   it("keep the org the user last opened in the switcher", async () => {
     useAdminFixtures();
     localStorage.setItem("rt-last-org", "beta");
     renderAt("/admin/orgs");
-    const switcher = await screen.findByRole("button", { name: /switch org/i });
-    await waitFor(() => expect(switcher).toHaveTextContent("Beta"));
+    const crumb = await screen.findByRole("link", { name: /Organization:/, hidden: true });
+    await waitFor(() => expect(crumb).toHaveTextContent("Beta"));
   });
 
   it("offer instance pages in the command menu", async () => {
     useAdminFixtures();
     const router = renderAt("/admin/users");
-    const nav = await screen.findByRole("navigation", { name: "Sidebar" });
-    await userEvent.click(await within(nav).findByRole("button", { name: "Open command menu" }));
+    await userEvent.click((await screen.findAllByRole("button", { name: "Search" }))[0]);
     await userEvent.click(await screen.findByRole("option", { name: /Instance: node/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/admin/node"));
   });
@@ -302,19 +297,22 @@ describe("admin pages in the console shell", () => {
   it("org pages show the Instance group to instance admins", async () => {
     useAdminFixtures();
     const router = renderAt("/acme");
-    const nav = await screen.findByRole("navigation", { name: "Sidebar" });
-    const instance = await within(nav).findByRole("group", { name: "Instance" });
-    await userEvent.click(within(instance).getByRole("link", { name: "Organizations" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/admin/orgs"));
+    await userEvent.click(await screen.findByRole("button", { name: "Account menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Instance" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/admin/runtime"));
+    await screen.findByRole("heading", { level: 1 });
+    const tabs = await screen.findByRole("navigation", { name: "Instance" });
+    expect(within(tabs).getByRole("link", { name: "Organizations" })).toHaveAttribute("href", "/admin/orgs");
   });
 
   it("org pages hide the Instance group from other users", async () => {
     useShellHandlers();
     renderAt("/acme");
-    const nav = await screen.findByRole("navigation", { name: "Sidebar" });
-    await within(nav).findByRole("link", { name: "Web" });
-    expect(within(nav).queryByRole("group", { name: "Instance" })).toBeNull();
-    expect(within(nav).queryByRole("link", { name: "Organizations" })).toBeNull();
+    await screen.findByRole("navigation", { name: "Organization" });
+    await userEvent.click(await screen.findByRole("button", { name: "Account menu" }));
+    await screen.findByRole("menuitem", { name: /Account security/ });
+    expect(screen.queryByRole("menuitem", { name: "Instance" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Organizations" })).toBeNull();
   });
 });
 

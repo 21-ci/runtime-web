@@ -21,6 +21,7 @@ import { Link } from "@tanstack/react-router";
 
 import { useVersions } from "@/components/features/deployments/use-versions";
 
+import { ConnectGit, useNoGitLink } from "@/components/features/git/connect-git";
 import { NewBranchDialog } from "./new-branch-dialog";
 import {
   type Branch,
@@ -70,6 +71,7 @@ export function BranchesView({ org, app }: { org: string; app: string }) {
   const [deleting, setDeleting] = useState<Branch | null>(null);
   const remove = useDeleteBranch(org, app);
   const versions = useVersions(org, app);
+  const noGit = useNoGitLink(org, app);
   const liveDigest = versions.data?.find((v) => v.live)?.source_digest ?? null;
 
   if (branches.isError) {
@@ -93,7 +95,9 @@ export function BranchesView({ org, app }: { org: string; app: string }) {
         description={t("description")}
         actions={deploy ? <Button onClick={() => setCreating(true)}><Plus aria-hidden="true" /> {t("operator:branch.new")}</Button> : undefined}
       />
-      {branches.data.length === 0 ? (
+      {branches.data.length === 0 && noGit ? (
+        <ConnectGit org={org} app={app} />
+      ) : branches.data.length === 0 ? (
         <EmptyState entity="versions" title={t("emptyTitle")} description={t("operator:branch.empty")} />
       ) : (
         <BranchTable org={org} items={branches.data} deploy={deploy} liveDigest={liveDigest} onSwitch={setTarget} onDelete={setDeleting} />

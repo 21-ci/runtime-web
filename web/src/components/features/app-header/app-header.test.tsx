@@ -35,20 +35,19 @@ describe("app header", () => {
     expect(screen.getByText(/boom: bad import/)).toBeInTheDocument();
   });
 
-  it("sidebar keeps the org navigation on an app page", async () => {
+  it("org navigation stays reachable on an app page through the breadcrumb", async () => {
     useShellHandlers();
     useAppHandlers();
     renderAt("/acme/apps/hello");
-    const nav = await screen.findByRole("navigation", { name: /sidebar/i });
-    expect(await within(nav).findByRole("link", { name: "Members" })).toBeInTheDocument();
-    expect(await within(nav).findByRole("link", { name: "Empty" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: "Logs" })).toBeNull();
+    const crumbs = await screen.findByRole("navigation", { name: "Breadcrumb" });
+    expect(await within(crumbs).findByRole("link", { name: /Acme$/ })).toHaveAttribute("href", "/acme");
+    expect(within(crumbs).queryByRole("link", { name: "Logs" })).toBeNull();
   });
 
   it("header shows identity, access, live version and URL; tabs are in plan order", async () => {
     useShellHandlers();
     useAppHandlers();
-    renderAt("/acme/apps/hello/triggers");
+    renderAt("/acme/apps/hello");
     await screen.findByText("API key");
     const header = screen.getByTestId("app-header");
     expect(within(header).getByText("Ready")).toBeInTheDocument();
@@ -56,7 +55,7 @@ describe("app header", () => {
     expect(within(header).getAllByRole("link", { name: appView.url })[0]).toHaveAttribute("href", appView.url);
     const tabs = screen.getByRole("navigation", { name: "App sections" });
     expect(within(tabs).getAllByRole("link").map((l) => l.textContent)).toEqual([
-      "Overview", "Deployments", "Logs", "Analytics", "Code", "Data", "Triggers", "Branches", "Environment", "Settings",
+      "Overview", "Deployments", "Logs", "Dependencies", "Settings",
     ]);
   });
 
@@ -64,7 +63,7 @@ describe("app header", () => {
     useShellHandlers();
     useAppHandlers();
     server.use(http.get("/api/orgs/:org/apps", () => new Promise<never>(() => {})));
-    renderAt("/acme/apps/hello/triggers");
+    renderAt("/acme/apps/hello");
     await waitFor(() => expect(within(screen.getByTestId("app-header")).getByText("Hello")).toBeInTheDocument());
   });
 
@@ -81,7 +80,7 @@ describe("app header", () => {
   it("g then a key opens that tab, and not while typing", async () => {
     useShellHandlers();
     useAppHandlers();
-    const view = renderAt("/acme/apps/hello/triggers");
+    const view = renderAt("/acme/apps/hello");
     await screen.findByTestId("app-header");
     fireEvent.keyDown(document.body, { key: "g" });
     fireEvent.keyDown(document.body, { key: "s" });
@@ -106,7 +105,7 @@ describe("app header", () => {
       const nav = await screen.findByRole("navigation", { name: "App sections" });
       expect(nav.className).toContain("snap-x");
       const active = nav.querySelector('[aria-current="page"]') as HTMLElement;
-      expect(active).toHaveTextContent("Triggers");
+      expect(active).toHaveTextContent("Settings");
       await waitFor(() =>
         expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ inline: "center" })),
       );

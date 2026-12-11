@@ -103,7 +103,7 @@ describe("code editor", () => {
     const cm = EditorView.findFromDOM(editor);
     if (!cm) throw new Error("no EditorView");
     act(() => cm.dispatch({ changes: { from: 0, insert: "// edit\n" } }));
-    await screen.findByRole("button", { name: /save \*/i });
+    await screen.findByRole("button", { name: /save draft \*/i });
     act(() => void router.navigate({ to: "/$org/apps/$app/deployments", params: { org: "acme", app: "hello" } }));
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText("Leave without saving?")).toBeInTheDocument();
@@ -166,10 +166,10 @@ describe("code editor", () => {
       }),
       http.get(`${BASE}/switches/swt_1`, () => HttpResponse.json({ id: "swt_1", kind: "promote", state: "draining", to_version: 2 })),
     );
-    await userEvent.click(screen.getByRole("button", { name: /deploy v2/i }));
+    await userEvent.click(screen.getByRole("button", { name: /deploy changes/i }));
     expect(await screen.findByRole("link", { name: /live v2/i })).toBeInTheDocument();
     expect(promoted).toEqual({ body: { version: 2 }, ifMatch: '"e2"' });
-    expect(screen.queryByRole("button", { name: /deploy v2/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /deploy changes/i })).toBeNull();
   });
 
   it("stale save shows reload dialog", async () => {
@@ -200,7 +200,7 @@ describe("code editor", () => {
     const cm = EditorView.findFromDOM(editor);
     if (!cm) throw new Error("no EditorView");
     act(() => cm.dispatch({ changes: { from: 0, insert: "// one\n" } }));
-    await screen.findByRole("button", { name: /save \*/i });
+    await screen.findByRole("button", { name: /save draft \*/i });
     pressSave();
     act(() => cm.dispatch({ changes: { from: 0, insert: "// two\n" } }));
     release();
@@ -208,7 +208,7 @@ describe("code editor", () => {
     expect(cm.state.doc.toString()).toContain("// two");
     expect(cm.state.doc.toString()).toContain("// one");
     // The text typed during the save is still unsaved.
-    expect(screen.getByRole("button", { name: /save \*/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save draft \*/i })).toBeInTheDocument();
   });
 
   it("diagnostics from 422 shown inline", async () => {

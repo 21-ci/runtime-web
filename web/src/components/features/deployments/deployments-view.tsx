@@ -14,6 +14,7 @@ import { useSwitchStatus, type Switch, type SwitchState } from "@/components/fea
 import { PageHeader } from "@/components/ui/page-header";
 import { i18n } from "@/lib/i18n";
 
+import { ConnectGit, useNoGitLink } from "@/components/features/git/connect-git";
 import { QueryError } from "@/components/features/empty/query-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -118,6 +119,7 @@ export function DeploymentsView({
   );
   const [logVersion, setLogVersion] = useState<number | null>(null);
   const [diffVersion, setDiffVersion] = useState<number | null>(null);
+  const noGit = useNoGitLink(org, app);
 
   if (versions.isError) {
     return (
@@ -133,7 +135,7 @@ export function DeploymentsView({
 
   const items = versions.data;
   if (items.length === 0) {
-    return <EmptyState entity="versions" title={t("emptyTitle")} description={t("emptyDescription")} />;
+    return noGit ? <ConnectGit org={org} app={app} /> : <EmptyState entity="versions" title={t("emptyTitle")} description={t("emptyDescription")} />;
   }
 
   const liveVersion = items.find((v) => v.live)?.version ?? detail.data?.live_version ?? null;
@@ -283,7 +285,10 @@ export function DeploymentsView({
       />
       {switches.isError ? (
         <p role="status" className="text-[13px] text-muted">
-          {t("switchesError")}
+          {t("switchesError")}{" "}
+          <button type="button" className="min-h-11 cursor-pointer underline md:min-h-0" onClick={() => void switches.refetch()}>
+            {t("switchesRetry")}
+          </button>
         </p>
       ) : null}
       <DataTable

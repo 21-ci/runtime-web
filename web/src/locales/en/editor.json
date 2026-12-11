@@ -4,8 +4,8 @@
   "readOnlyVersion": "This version is read-only.",
   "firstPush": "Nothing has been pushed here yet. Edit this starter and save to push the first version.",
   "wasm": "This version is a WebAssembly component. Its source is not editable here; deploy a new build from your toolchain.",
-  "save": "Save",
-  "saveDirty": "Save *",
+  "save": "Save draft",
+  "saveDirty": "Save draft *",
   "saved": "Saved version {{version}}",
   "preview": {
     "button": "Preview",
@@ -56,10 +56,11 @@
   "appNotFound": "App not found",
   "appNotFoundHint": "It may have been deleted or you lack access.",
   "savedNotLive": "Saved version {{version}} (not live). Deploy it to make it live.",
-  "deploy": "Deploy v{{version}}",
+  "deploy": "Deploy changes",
   "leave": {
     "title": "Leave without saving?",
     "description": "Your unsaved changes to this app's code will be lost.",
     "confirm": "Discard changes"
-  }
+  },
+  "deployTitle": "Deploy v{{version}}"
 }

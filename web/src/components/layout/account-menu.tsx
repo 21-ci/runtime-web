@@ -1,9 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Check, ChevronDown, Languages, LifeBuoy, LogOut, Mail, ShieldCheck } from "lucide-react";
+import { Check, Languages, LifeBuoy, LogOut, Mail, Server, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useBranding } from "@/components/features/branding/hooks";
 import { useMe } from "@/components/features/security/hooks";
+import { useIsInstanceAdmin } from "@/components/features/admin/gate";
 
 import {
   DropdownMenu,
@@ -35,6 +36,7 @@ export function AccountMenu() {
   const me = useMe();
   const { data: brand } = useBranding();
   const { t } = useTranslation("shell");
+  const isAdmin = useIsInstanceAdmin();
   const language = currentLanguage();
   const name = me.data?.user.name ?? me.data?.user.email ?? "?";
   const email = me.data?.user.email;
@@ -51,10 +53,9 @@ export function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("account.menu")}
-        className="ml-1 inline-flex h-8 cursor-pointer items-center gap-1 rounded-md py-0.5 pl-1 pr-1.5 text-muted outline-none transition-colors duration-[120ms] hover:bg-hover hover:text-text focus-visible:ring-2 focus-visible:ring-focus data-[state=open]:bg-hover"
+        className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-shadow duration-[120ms] hover:ring-2 hover:ring-line-strong focus-visible:ring-2 focus-visible:ring-focus data-[state=open]:ring-2 data-[state=open]:ring-line-strong max-md:size-11"
       >
-        <PersonAvatar name={name} className="size-6 rounded-full [&_svg]:size-3.5" />
-        <ChevronDown className="size-3.5" aria-hidden="true" />
+        <PersonAvatar name={name} className="size-8 rounded-full [&_svg]:size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[220px]">
         <div className="px-2 py-1.5">
@@ -66,6 +67,12 @@ export function AccountMenu() {
           <ShieldCheck aria-hidden="true" />
           {t("nav.accountSecurity")}
         </DropdownMenuItem>
+        {isAdmin ? (
+          <DropdownMenuItem onSelect={() => void navigate({ to: "/admin/runtime" })}>
+            <Server aria-hidden="true" />
+            {t("account.instance")}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>{t("account.theme")}</DropdownMenuLabel>
         {THEMES.map((o) => (

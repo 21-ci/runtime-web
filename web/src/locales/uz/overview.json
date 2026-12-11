@@ -97,5 +97,14 @@
     "created": "Yaratilgan",
     "emptyTitle": "Hali joylashtirishlar yoʻq",
     "emptyDescription": "Birinchi versiyani yaratish uchun kodni saqlang."
+  },
+  "projectsGrid": {
+    "title": "Loyihalar",
+    "allApps": "Barcha ilovalar",
+    "appCount_one": "{{count}} ilova",
+    "appCount_other": "{{count}} ilova",
+    "noApps": "Bu loyihada hali ilova yo'q.",
+    "more": "yana {{count}} ta",
+    "neverDeployed": "Hali joylanmagan"
   }
 }

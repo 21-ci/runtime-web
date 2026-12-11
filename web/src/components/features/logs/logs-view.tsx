@@ -93,7 +93,7 @@ export function LogsView({
   const visible = useMemo(() => lines.filter((l) => matchesLine(l, filter)), [lines, filter.level, filter.kind, filter.text]); // eslint-disable-line react-hooks/exhaustive-deps -- the fields are the identity
 
   const size = compact ? "sm" : "default";
-  const control = cn("w-auto shadow-none", compact ? "h-7 text-[13px]" : "h-8");
+  const control = cn("w-auto shadow-none", compact ? "h-7 text-[13px]" : "h-11 sm:h-8");
   const exportBase = `/api/orgs/${encodeURIComponent(org)}/apps/${encodeURIComponent(app)}/logs`;
   const rangeKey: RangeKey = s.range ?? "1h";
 
@@ -124,7 +124,7 @@ export function LogsView({
           placeholder={t("filterPlaceholder")}
           value={s.q ?? ""}
           onChange={(e) => patch({ q: e.target.value })}
-          className={cn("w-56 shadow-none", compact ? "h-7 text-[13px]" : "h-8")}
+          className={cn("w-56 shadow-none", compact ? "h-7 text-[13px]" : "h-11 sm:h-8")}
         />
         <Select value={level || ALL} onValueChange={(v) => patch({ level: v === ALL ? undefined : v } as LogSearch)}>
           <SelectTrigger aria-label={t("levelLabel")} className={cn(control, "min-w-36")}>
@@ -284,20 +284,27 @@ function DateTime({ label, value, onChange }: { label: string; value: string | u
           const ms = Date.parse(e.target.value);
           onChange(Number.isNaN(ms) ? undefined : new Date(ms).toISOString());
         }}
-        className="h-8 w-auto shadow-none"
+        className="h-11 w-auto shadow-none sm:h-8"
       />
     </label>
   );
 }
 
 // Long lists stay cheap with content-visibility: rows off screen are not laid out or painted.
+// Terminal colour/cursor escape sequences (CSI and OSC) are noise in a text log view.
+// eslint-disable-next-line no-control-regex -- matching ESC is the point
+const ANSI = /\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\))/g;
+export function stripAnsi(s: string): string {
+  return s.replace(ANSI, "");
+}
+
 function LogRow({ line }: { line: LogLine }) {
   const { t } = useTranslation("logs");
   const [open, setOpen] = useState(false);
   const KindIcon = KIND_ICON[line.kind] ?? Terminal;
   return (
     <li className="[contain-intrinsic-size:auto_20px] [content-visibility:auto]">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full cursor-pointer items-start gap-2 px-1 text-start outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full cursor-pointer flex-wrap items-start gap-x-2 gap-y-0.5 px-1 py-1 text-start sm:min-h-0 sm:flex-nowrap sm:py-0 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus">
         <ChevronRight aria-hidden="true" className={cn("mt-1 size-3 shrink-0 text-muted transition-transform", open && "rotate-90")} />
         <time className="shrink-0 tabular-nums text-muted" dateTime={new Date(line.ts).toISOString()} title={formatDateTime(line.ts)}>
           {new Date(line.ts).toLocaleTimeString(intlLocale())}
@@ -308,7 +315,7 @@ function LogRow({ line }: { line: LogLine }) {
         <span className="mt-1 shrink-0 text-muted" title={t(`kinds.${line.kind}`)}>
           <KindIcon aria-label={t(`kinds.${line.kind}`)} className="size-3.5" />
         </span>
-        <span className="min-w-0 break-all">{line.msg}</span>
+        <span className="min-w-0 basis-full break-all sm:basis-auto">{stripAnsi(line.msg)}</span>
       </button>
       {open ? (
         <dl className="ms-6 mb-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 rounded-sm bg-surface-2 px-2 py-1 font-sans text-[12px]">

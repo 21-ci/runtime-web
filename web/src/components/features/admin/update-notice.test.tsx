@@ -155,7 +155,7 @@ describe("UpdatesSection", () => {
     const toggle = await screen.findByRole("switch", { name: /check for new releases/i });
     expect(toggle).toBeChecked();
     await userEvent.click(toggle);
-    await waitFor(() => expect(sent).toEqual({ enabled: false }));
+    await waitFor(() => expect(sent).toEqual({ enabled: false, vuln_scan_enabled: true, auto_lock_default: { enabled: false, level: "high" } }));
     await waitFor(() => expect(toggle).not.toBeChecked());
   });
 });

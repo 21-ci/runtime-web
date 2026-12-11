@@ -46,5 +46,34 @@
     "skipped": "Skipped",
     "failed": "Failed"
   },
-  "adminsOnly": "Only project admins can manage the repository link."
+  "adminsOnly": "Only project admins can manage the repository link.",
+  "githubApp": {
+    "title": "GitHub App",
+    "description": "Lets Orgs link Apps to repositories through an installation instead of a personal Token.",
+    "appId": "App ID",
+    "slug": "App slug",
+    "privateKey": "Private Key",
+    "webhookSecret": "Webhook secret",
+    "clientId": "OAuth client ID",
+    "clientSecret": "OAuth client secret",
+    "set": "Set",
+    "keepHint": "Leave blank to keep the stored value",
+    "save": "Save",
+    "saved": "GitHub App saved",
+    "installation": "Installation",
+    "pickInstallation": "Choose an installation",
+    "repository": "Repository",
+    "pickRepository": "Choose a repository",
+    "private": "private",
+    "noInstallations": "No GitHub App installations yet. Install the App on your account first.",
+    "loadFailed": "Could not load from GitHub.",
+    "connect": "Connect GitHub",
+    "useToken": "Use a Token instead",
+    "useApp": "Use the GitHub App"
+  },
+  "connect": {
+    "title": "Connect Git",
+    "description": "Link a repository to get automatic deployments and branches.",
+    "action": "Connect Git"
+  }
 }

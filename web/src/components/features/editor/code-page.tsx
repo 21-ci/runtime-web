@@ -204,17 +204,18 @@ export function CodePage({ org, app }: { org: string; app: string }) {
           </Button>
           {deployable && (
             <Button
-              variant={dirty ? "secondary" : "default"}
+              variant="default"
               size="sm"
+              title={t("deployTitle", { version: latest })}
               disabled={promote.isPending || save.isPending}
               onClick={() => promote.mutate({ version: latest, etag: view.data.etag }, { onSuccess: () => setPreviewKey((k) => k + 1) })}
             >
               {promote.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Rocket aria-hidden />}
-              {t("deploy", { version: latest })}
+              {t("deploy")}
             </Button>
           )}
           {!readOnly && (
-            <Button variant={deployable && !dirty ? "secondary" : "default"} size="sm" onClick={() => void doSave()} disabled={save.isPending} aria-keyshortcuts="Meta+S Control+S">
+            <Button variant={deployable ? "secondary" : "default"} size="sm" onClick={() => void doSave()} disabled={save.isPending} aria-keyshortcuts="Meta+S Control+S">
               {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
               {dirty ? t("saveDirty") : t("save")}
               <Kbd className="hidden bg-transparent text-on-primary/80 md:inline">⌘S</Kbd>

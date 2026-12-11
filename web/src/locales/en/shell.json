@@ -23,13 +23,17 @@
     "analytics": "Analytics",
     "code": "Code",
     "logs": "Logs",
+    "dependencies": "Dependencies",
     "triggers": "Triggers",
     "versions": "Deployments",
     "branches": "Branches",
     "env": "Environment",
     "domains": "Domains",
     "settings": "Settings",
-    "data": "Data"
+    "data": "Data",
+    "deployments": "Deployments",
+    "tools": "Tools",
+    "more": "More"
   },
   "instance": {
     "title": "Instance",
@@ -41,7 +45,8 @@
     "backups": "Backups",
     "alerts": "Alerts",
     "domains": "Domains",
-    "settings": "Settings"
+    "settings": "Settings",
+    "runtime": "Runtime"
   },
   "sidebar": {
     "label": "Sidebar",
@@ -68,7 +73,8 @@
     "consoleNavigation": "Console navigation",
     "expandSidebar": "Expand sidebar",
     "expandSidebarTitle": "Expand sidebar (⌘\\)",
-    "search": "Search"
+    "search": "Search",
+    "home": "Home"
   },
   "account": {
     "menu": "Account menu",
@@ -80,7 +86,8 @@
     "help": "Help",
     "getHelp": "Get help",
     "emailSupport": "Email support",
-    "logOut": "Log out"
+    "logOut": "Log out",
+    "instance": "Instance"
   },
   "themeToggle": {
     "label": "Theme",
@@ -114,7 +121,9 @@
     "apps": "Apps",
     "hintNavigate": "↑↓ to navigate",
     "hintSelect": "↵ to select",
-    "hintClose": "esc to close"
+    "hintClose": "esc to close",
+    "goToMembers": "Go to Members",
+    "goToTokens": "Go to Tokens"
   },
   "settings": {
     "org": "Organization settings",
@@ -131,7 +140,8 @@
     "instanceBackups": "Instance: backups",
     "instanceAlerts": "Instance: alerts",
     "instanceDomains": "Instance: domains",
-    "instanceSettings": "Instance: settings"
+    "instanceSettings": "Instance: settings",
+    "instanceRuntime": "Instance: runtime"
   },
   "home": {
     "title": "Runtime Console",
@@ -143,5 +153,14 @@
   "runtimeStatus": {
     "busy": "The runtime is busy. Retry in a moment.",
     "unavailable": "The runtime is unreachable. Changes are not applied until it recovers."
+  },
+  "appSettings": {
+    "env": "Environment & secrets",
+    "domains": "Domains",
+    "triggers": "Triggers",
+    "git": "Git"
+  },
+  "orgNav": {
+    "usage": "Usage"
   }
 }

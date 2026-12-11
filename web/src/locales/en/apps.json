@@ -53,6 +53,16 @@
       "blurb": "Upload a .wasm file",
       "file": "Component file (.wasm)",
       "required": "Choose a .wasm file."
+    },
+    "source": {
+      "label": "Source",
+      "template": "Template",
+      "git": "Git repository",
+      "upload": "Upload",
+      "templateHint": "Start from a starter",
+      "gitHint": "Deploy from a repository",
+      "uploadHint": "Upload a .wasm component",
+      "gitNext": "After creating, you will connect the repository in Git settings."
     }
   },
   "templates": {

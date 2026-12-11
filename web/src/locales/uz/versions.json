@@ -93,5 +93,6 @@
     "30d": "30 kun"
   },
   "buildLogExport": ".txt eksport",
-  "migrationsToggle": "Migratsiyalar (kutilmoqda: {{count}})"
+  "migrationsToggle": "Migratsiyalar (kutilmoqda: {{count}})",
+  "switchesRetry": "Qayta urinish"
 }

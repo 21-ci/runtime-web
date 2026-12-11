@@ -97,5 +97,14 @@
     "created": "Created",
     "emptyTitle": "No deployments yet",
     "emptyDescription": "Save code to create the first version."
+  },
+  "projectsGrid": {
+    "title": "Projects",
+    "allApps": "All apps",
+    "appCount_one": "{{count}} app",
+    "appCount_other": "{{count}} apps",
+    "noApps": "No apps in this project yet.",
+    "more": "+{{count}} more",
+    "neverDeployed": "Never deployed"
   }
 }

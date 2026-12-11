@@ -24,6 +24,9 @@ const audit = [
 function dashboardHandlers(opts: { audit?: unknown[] } = {}) {
   server.use(
     http.get("/api/orgs/:org/audit", () => HttpResponse.json({ items: opts.audit ?? audit, next_cursor: null })),
+    http.get("/api/orgs/:org/apps/:app/versions", () =>
+      HttpResponse.json({ items: [{ version: 1, build_state: "ready", live: true, source_digest: null, failure: null, author: null, created_at: Date.now() - 3_600_000 }] }),
+    ),
   );
 }
 
@@ -43,17 +46,22 @@ describe("org dashboard", { timeout: 15_000 }, () => {
     expect(within(actions).queryByText("Add domain")).not.toBeInTheDocument();
   });
 
-  it("lists apps in a table with their state and a link to all of them", async () => {
+  it("shows a card per project with its apps, state, last deploy and New app", async () => {
     useShellHandlers();
     dashboardHandlers();
     renderAt("/acme");
-    const apps = await screen.findByRole("region", { name: "Apps" });
-    const link = await within(apps).findByRole("link", { name: "Hello" });
+    const grid = await screen.findByRole("region", { name: "Projects" });
+    const link = await within(grid).findByRole("link", { name: "Hello" });
     expect(link).toHaveAttribute("href", "/acme/apps/hello");
-    const row = link.closest("tr") as HTMLElement;
-    expect(within(row).getByText("Ready")).toBeInTheDocument();
-    expect(within(row).getByText("v1")).toBeInTheDocument();
-    expect(within(apps).getByRole("link", { name: "View all" })).toHaveAttribute("href", "/acme/apps");
+    const card = link.closest("article") as HTMLElement;
+    expect(within(card).getByRole("link", { name: /Web/ })).toHaveAttribute("href", "/acme/projects/web");
+    expect(within(card).getByText("Ready")).toBeInTheDocument();
+    expect(within(card).getByText("v1")).toBeInTheDocument();
+    expect(await within(card).findByText(/ago/)).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "New app" })).toHaveAttribute("href", expect.stringContaining("/acme/apps/new"));
+    const empty = within(grid).getByRole("link", { name: /Empty/ }).closest("article") as HTMLElement;
+    expect(within(empty).getByText("No apps in this project yet.")).toBeInTheDocument();
+    expect(within(grid).getByRole("link", { name: "All apps" })).toHaveAttribute("href", "/acme/apps");
   });
 
   it("shows activity from the audit log, at most what it asked for", async () => {
@@ -68,7 +76,8 @@ describe("org dashboard", { timeout: 15_000 }, () => {
     renderAt("/acme");
     const activity = await screen.findByRole("region", { name: "Activity" });
     expect(await within(activity).findByText("App create")).toBeInTheDocument();
-    expect(within(activity).getByText("web/hello")).toBeInTheDocument();
+    expect(await within(activity).findByText("Hello")).toBeInTheDocument();
+    expect(within(activity).queryByText("web/hello")).not.toBeInTheDocument();
     expect(within(activity).getByText("Ada")).toBeInTheDocument();
     expect(asked).toContain("limit=5");
   });
@@ -77,7 +86,7 @@ describe("org dashboard", { timeout: 15_000 }, () => {
     useShellHandlers();
     dashboardHandlers();
     renderAt("/acme");
-    await screen.findByRole("region", { name: "Apps" });
+    await screen.findByRole("region", { name: "Projects" });
     expect(screen.queryByText("Usage today")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /Members/ })).not.toBeInTheDocument();
   });

@@ -46,5 +46,34 @@
     "skipped": "Oʻtkazib yuborildi",
     "failed": "Xato"
   },
-  "adminsOnly": "Repozitoriy bog'lanishini faqat loyiha adminlari boshqaradi."
+  "adminsOnly": "Repozitoriy bog'lanishini faqat loyiha adminlari boshqaradi.",
+  "githubApp": {
+    "title": "GitHub App",
+    "description": "Ilovalarni shaxsiy token o‘rniga o‘rnatma orqali repozitoriyga ulash imkonini beradi.",
+    "appId": "Ilova ID",
+    "slug": "Ilova slug",
+    "privateKey": "Maxfiy kalit",
+    "webhookSecret": "Webhook siri",
+    "clientId": "OAuth client ID",
+    "clientSecret": "OAuth client secret",
+    "set": "Kiritilgan",
+    "keepHint": "Joriy qiymatni saqlash uchun bo‘sh qoldiring",
+    "save": "Saqlash",
+    "saved": "GitHub App saqlandi",
+    "installation": "O‘rnatma",
+    "pickInstallation": "O‘rnatmani tanlang",
+    "repository": "Repozitoriy",
+    "pickRepository": "Repozitoriyni tanlang",
+    "private": "yopiq",
+    "noInstallations": "GitHub App o‘rnatmalari hozircha yo‘q. Avval ilovani akkauntga o‘rnating.",
+    "loadFailed": "GitHub’dan yuklab bo‘lmadi.",
+    "connect": "GitHub’ni ulash",
+    "useToken": "Token ishlatish",
+    "useApp": "GitHub App ishlatish"
+  },
+  "connect": {
+    "title": "Git ni ulang",
+    "description": "Avtomatik joylashtirish va branchlar uchun repozitoriyni ulang.",
+    "action": "Git ni ulash"
+  }
 }

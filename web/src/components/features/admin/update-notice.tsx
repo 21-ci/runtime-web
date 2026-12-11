@@ -4,9 +4,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { useIsInstanceAdmin } from "./gate";
 
 export interface UpdateItem {
@@ -24,7 +26,19 @@ export interface UpdateItem {
 export interface Updates {
   enabled: boolean;
   checked_at: number | null;
+  vuln_scan_enabled?: boolean;
+  auto_lock_default?: { enabled: boolean; level: "low" | "medium" | "high" };
+  available?: string | null;
+  current?: string | null;
+  can_apply?: boolean;
+  mode?: "embedded" | "standalone";
   items: UpdateItem[];
+}
+
+type UpdatesPut = {
+  enabled: boolean;
+  vuln_scan_enabled: boolean;
+  auto_lock_default: { enabled: boolean; level: "low" | "medium" | "high" };
 }
 
 const KEY = ["admin", "updates"];
@@ -151,15 +165,23 @@ export function UpdatesSection() {
   const qc = useQueryClient();
   const updates = useUpdates();
   const save = useMutation({
-    mutationFn: (enabled: boolean) => api.put<Updates>("/admin/updates", { enabled }),
+    mutationFn: (patch: Partial<UpdatesPut>) =>
+      api.put<Updates>("/admin/updates", {
+        enabled: updates.data?.enabled ?? true,
+        vuln_scan_enabled: updates.data?.vuln_scan_enabled ?? true,
+        auto_lock_default: updates.data?.auto_lock_default ?? { enabled: false, level: "high" },
+        ...patch,
+      }),
     onSuccess: (data) => qc.setQueryData(KEY, data),
   });
   const check = useMutation({
     mutationFn: () => api.post<Updates>("/admin/updates/check"),
     onSuccess: (data) => qc.setQueryData(KEY, data),
   });
+  const [applyOpen, setApplyOpen] = useState(false);
   const data = updates.data;
   if (!data) return null;
+  const lock = data.auto_lock_default ?? { enabled: false, level: "high" as const };
   const failure = data.items.find((i) => i.check_failed);
   const reason = failure ? checkFailureKey(failure.check_error) : null;
 
@@ -172,7 +194,7 @@ export function UpdatesSection() {
           role="switch"
           checked={data.enabled}
           disabled={save.isPending}
-          onChange={(e) => save.mutate(e.target.checked)}
+          onChange={(e) => save.mutate({ enabled: e.target.checked })}
           className="size-4"
         />
         {t("updates.toggle")}
@@ -188,6 +210,54 @@ export function UpdatesSection() {
           {t(reason.key, { status: reason.status })}
         </p>
       ) : null}
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={data.vuln_scan_enabled ?? true}
+          disabled={save.isPending}
+          onChange={(e) => save.mutate({ vuln_scan_enabled: e.target.checked })}
+          className="size-4"
+        />
+        {t("updates.vulnScan")}
+      </label>
+      <p className="text-[13px] text-muted">{t("updates.vulnScanHint")}</p>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={lock.enabled}
+          disabled={save.isPending}
+          onChange={(e) => save.mutate({ auto_lock_default: { ...lock, enabled: e.target.checked } })}
+          className="size-4"
+        />
+        {t("updates.autoLock")}
+      </label>
+      <div className="flex items-center gap-2 text-sm">
+        <Label htmlFor="auto-lock-level">{t("updates.autoLockLevel")}</Label>
+        <select
+          id="auto-lock-level"
+          value={lock.level}
+          disabled={save.isPending || !lock.enabled}
+          onChange={(e) => save.mutate({ auto_lock_default: { ...lock, level: e.target.value as typeof lock.level } })}
+          className="h-8 rounded-md border border-line bg-surface px-2"
+        >
+          {(["low", "medium", "high"] as const).map((l) => (
+            <option key={l} value={l}>{t(`updates.level.${l}`)}</option>
+          ))}
+        </select>
+      </div>
+      <p className="text-[13px] text-muted">{t("updates.autoLockHint")}</p>
+      {data.available ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>{t("updates.applyAvailable", { version: data.available })}</span>
+          <Button size="sm" disabled={!data.can_apply} onClick={() => setApplyOpen(true)}>
+            {t("updates.apply")}
+          </Button>
+          {!data.can_apply ? <span className="text-[13px] text-muted">{t("updates.cannotApply")}</span> : null}
+        </div>
+      ) : null}
+      {applyOpen && data.available ? <ApplyDialog version={data.available} onClose={() => setApplyOpen(false)} /> : null}
       {data.enabled ? (
         <div>
           <Button size="sm" variant="secondary" disabled={check.isPending} onClick={() => check.mutate()}>
@@ -196,5 +266,49 @@ export function UpdatesSection() {
         </div>
       ) : null}
     </section>
+  );
+}
+
+// ApplyDialog re-authenticates with the admin's password before the server downloads and installs the release.
+function ApplyDialog({ version, onClose }: { version: string; onClose: () => void }) {
+  const { t } = useTranslation(["admin", "common"]);
+  const [password, setPassword] = useState("");
+  const apply = useMutation({
+    mutationFn: () => api.post<unknown>("/admin/updates/apply", { version, password }),
+    onSuccess: () => {
+      toast.success(t("updates.applyStarted"));
+      onClose();
+    },
+  });
+  return (
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            apply.mutate();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <DialogHeader>
+            <DialogTitle>{t("updates.applyTitle", { version })}</DialogTitle>
+            <DialogDescription>{t("updates.applyDescription")}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="apply-password">{t("updates.password")}</Label>
+            <Input id="apply-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          {apply.isError ? (
+            <p role="alert" className="text-sm text-danger-text">
+              {apply.error instanceof ApiError && apply.error.code === "reauth_required" ? t("updates.badPassword") : t("updates.applyFailed")}
+            </p>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={onClose}>{t("common:cancel")}</Button>
+            <Button type="submit" disabled={apply.isPending || !password}>{t("updates.apply")}</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

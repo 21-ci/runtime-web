@@ -28,7 +28,7 @@ function PageSkeleton() {
   );
 }
 
-// AppPage frames every app sub-page with the app header and tab strip. It asks for the one app directly:
+// AppPage frames every app sub-page with the app tab strip (the overview adds the app header). It asks for the one app directly:
 // the org's apps list pages through the whole runtime and is far slower, so it only helps when it wins the
 // race (branches are not in it at all). Sub-pages decide their own width through staticData.fullBleed.
 function AppPage() {
@@ -61,21 +61,21 @@ function AppPage() {
     );
   }
 
-  // The code editor fills the viewport, so it gives its height to the code.
-  const isEditor = pathname.replace(/\/$/, "").endsWith(`/apps/${app}/code`);
+  // The overview carries the app header (its h1); every other tab has a page header of its own.
+  const isOverview = pathname.replace(/\/$/, "").endsWith(`/apps/${app}`);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {view.data?.branch ? (
         <p role="status" className="border-b border-line bg-surface-2 px-5 py-2 text-sm">
           {t("operator:branch.banner", { name: view.data.branch.name })}{" "}
-          <Link to="/$org/apps/$app/branches" params={{ org, app: view.data.branch.parent }} className="underline">
+          <Link to="/$org/apps/$app/settings" params={{ org, app: view.data.branch.parent }} search={{ section: "git" }} className="underline">
             {view.data.branch.parent}
           </Link>
         </p>
       ) : null}
-      {isEditor ? null : <AppHeader org={org} slug={app} app={a} view={view.data} />}
       <AppTabs org={org} slug={app} />
+      {isOverview ? <AppHeader org={org} slug={app} app={a} view={view.data} /> : null}
       {/* A sub-page's lazy chunk suspends here, so the header and tabs stay put while it loads. */}
       <Suspense fallback={<PageSkeleton />}>{a ? <Outlet /> : <PageSkeleton />}</Suspense>
     </div>

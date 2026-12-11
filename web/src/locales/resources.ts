@@ -1,6 +1,9 @@
 // English is the source language: bundled with the app and the shape every other locale must match.
 // One namespace per feature folder, so a change to one feature touches only its own JSON files.
 // Adding a namespace: create {en,ru,uz}/<name>.json and add one import and one entry here.
+import agent from "./en/agent.json";
+import dependencies from "./en/dependencies.json";
+import notices from "./en/notices.json";
 import admin from "./en/admin.json";
 import alerts from "./en/alerts.json";
 import appHeader from "./en/app-header.json";
@@ -35,6 +38,9 @@ import versions from "./en/versions.json";
 
 export const en = {
   admin,
+  agent,
+  dependencies,
+  notices,
   alerts,
   "app-header": appHeader,
   "app-settings": appSettings,

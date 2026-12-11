@@ -23,7 +23,26 @@
     "failedResponse": "Oxirgi tekshiruv GitHub dan oʻqib boʻlmaydigan javob oldi.",
     "failedLimit": "GitHub oxirgi tekshiruvni rad etdi ({{status}}), odatda bu manzil uchun soʻrovlar cheklovi sababli. U keyinroq qayta bajariladi.",
     "failedStatus": "GitHub oxirgi tekshiruvga {{status}} kodi bilan javob berdi. U keyinroq qayta bajariladi.",
-    "checkFailed": "Oxirgi tekshiruv muvaffaqiyatsiz tugadi. U keyinroq qayta bajariladi."
+    "checkFailed": "Oxirgi tekshiruv muvaffaqiyatsiz tugadi. U keyinroq qayta bajariladi.",
+    "vulnScan": "App bog‘liqliklarini zaifliklarga tekshirish",
+    "vulnScanHint": "Har olti soatda ishlayotgan App bog‘liqliklari bo‘yicha ochiq OSV bazasidan so‘raydi va bildirishnomalar yaratadi.",
+    "autoLock": "Zaif bog‘liqlikli App’larni avtomatik bloklash",
+    "autoLockLevel": "Shu darajadan bloklash",
+    "autoLockHint": "App’lar uchun standart: shu yoki yuqori darajadagi tasdiqlanmagan topilma bor ekan, ommaviy trafik bloklanadi.",
+    "level": {
+      "low": "Past",
+      "medium": "O‘rta",
+      "high": "Yuqori"
+    },
+    "applyAvailable": "{{version}} versiyasi o‘rnatishga tayyor.",
+    "apply": "Yangilanishni qo‘llash",
+    "cannotApply": "Bu tugun yangilanishni o‘zi qo‘llay olmaydi.",
+    "applyTitle": "{{version}} yangilanishini qo‘llash",
+    "applyDescription": "Konsol reliz faylini yuklab, nazorat yig‘indisini tekshiradi va qayta ishga tushadi. Parol bilan tasdiqlang.",
+    "password": "Parol",
+    "badPassword": "Parol noto‘g‘ri.",
+    "applyFailed": "Yangilanishni qo‘llab bo‘lmadi.",
+    "applyStarted": "Yangilanish boshlandi. Konsol tez orada qayta ishga tushadi."
   },
   "tempPassword": "Vaqtinchalik parol",
   "inviteLink": "Taklif havolasi",
@@ -306,5 +325,43 @@
     "save": "Sozlamalarni saqlash",
     "saved": "Instans sozlamalari saqlandi.",
     "saveFailed": "Sozlamalarni saqlab boʻlmadi. Qayta urinib koʻring."
+  },
+  "runtimeConn": {
+    "title": "Runtime",
+    "description": "Ushbu konsol boshqaradigan rt tuguni.",
+    "check": "Tekshirish",
+    "statusTitle": "Ulanish",
+    "status": {
+      "ok": "Ulangan",
+      "unreachable": "Mavjud emas",
+      "unauthorized": "Token rad etildi",
+      "unconfigured": "Ulanmagan"
+    },
+    "mode": "Rejim",
+    "modes": {
+      "standalone": "Alohida",
+      "embedded": "Ichki"
+    },
+    "url": "URL",
+    "version": "Versiya",
+    "checked": "Tekshirildi",
+    "hint": {
+      "unreachable": "Konsol runtime’ga ulana olmayapti. URL va tarmoqni tekshiring.",
+      "unauthorized": "Runtime operator tokenini rad etdi. Yangi token kiriting.",
+      "unconfigured": "Hali runtime ulanmagan."
+    },
+    "reauth": "Ulanishni o‘zgartirish uchun qayta kiring.",
+    "connected": "Runtime ulandi",
+    "disconnected": "Runtime uzildi",
+    "changeTitle": "Runtime’ni o‘zgartirish",
+    "connectTitle": "Runtime ulash",
+    "connectDescription": "rt tugunining URL va operator tokeni.",
+    "token": "Operator tokeni",
+    "tokenHint": "Serverda saqlanadi, qayta ko‘rsatilmaydi.",
+    "connect": "Ulash",
+    "reconnect": "Saqlash va qayta ulash",
+    "disconnect": "Uzish",
+    "disconnectTitle": "Runtime uzilsinmi?",
+    "disconnectDescription": "Runtime qayta ulanmaguncha ilovalar bu konsoldan boshqarilmaydi."
   }
 }

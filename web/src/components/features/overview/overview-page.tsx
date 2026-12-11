@@ -71,7 +71,7 @@ function LastHour({ org, app }: { org: string; app: string }) {
       ) : !d?.requests ? (
         <p className="text-sm text-muted">{t("stats.noRequests")}</p>
       ) : (
-        <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatTile label={t("stats.requests")} value={formatCount(d.requests)} />
           <StatTile label={t("stats.errors")} value={typeof d.errors === "number" ? formatCount(d.errors) : na} />
           <StatTile label={t("stats.p95")} value={typeof d.p95_ms === "number" ? `${formatCount(d.p95_ms)} ms` : na} />
@@ -192,9 +192,9 @@ export function OverviewPage({ org, app }: { org: string; app: string }) {
 
   const a = view.data;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {a.status.last_error ? (
-        <p role="note" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger-text">
+        <p role="note" className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-text">
           {t("lastError", { error: a.status.last_error })}
         </p>
       ) : null}
@@ -203,7 +203,7 @@ export function OverviewPage({ org, app }: { org: string; app: string }) {
         <FirstRun org={org} app={app} url={a.url} access={a.access} source={files.data ? files.data.files[files.data.entry] : undefined} />
       ) : null}
       <LastHour org={org} app={app} />
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         <LastDeployment org={org} app={app} />
         <Activity org={org} app={app} />
       </div>

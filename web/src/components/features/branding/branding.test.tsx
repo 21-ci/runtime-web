@@ -105,11 +105,13 @@ describe("branding on public pages", () => {
 });
 
 describe("branding in the shell", () => {
-  it("shows the sidebar brand and help links in the account menu", async () => {
+  it("shows the brand icon in the top bar and help links in the account menu", async () => {
     useShellHandlers();
-    server.use(http.get("/api/branding", () => HttpResponse.json({ ...acme, logo_light_url: null })));
+    const icon_url = "/api/branding/assets/icon?v=abc";
+    server.use(http.get("/api/branding", () => HttpResponse.json({ ...acme, logo_light_url: null, icon_url })));
     renderAt("/acme");
-    expect(await screen.findByTestId("sidebar-brand")).toHaveTextContent("Acme Cloud");
+    const brand = await screen.findByTestId("shell-brand");
+    await waitFor(() => expect(brand.querySelector("img")).toHaveAttribute("src", icon_url));
     await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
     expect(await screen.findByRole("menuitem", { name: "Get help" })).toHaveAttribute("href", "https://help.acme.test");
     expect(screen.getByRole("menuitem", { name: "Email support" })).toHaveAttribute("href", "mailto:help@acme.test");

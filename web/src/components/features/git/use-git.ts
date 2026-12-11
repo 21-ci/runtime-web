@@ -42,6 +42,7 @@ export type GitLinkInput = {
   auto_promote: boolean;
   subdir?: string;
   token?: string;
+  installation_id?: string;
 };
 
 export type GitLinkCreated = GitLink & { hook_secret: string };

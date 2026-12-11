@@ -46,5 +46,34 @@
     "skipped": "Пропущено",
     "failed": "Ошибка"
   },
-  "adminsOnly": "Привязкой репозитория управляют только администраторы проекта."
+  "adminsOnly": "Привязкой репозитория управляют только администраторы проекта.",
+  "githubApp": {
+    "title": "GitHub App",
+    "description": "Позволяет привязывать приложения к репозиториям через установку, а не личный токен.",
+    "appId": "ID приложения",
+    "slug": "Slug приложения",
+    "privateKey": "Приватный ключ",
+    "webhookSecret": "Секрет вебхука",
+    "clientId": "OAuth client ID",
+    "clientSecret": "OAuth client secret",
+    "set": "Задан",
+    "keepHint": "Оставьте пустым, чтобы сохранить текущее значение",
+    "save": "Сохранить",
+    "saved": "GitHub App сохранён",
+    "installation": "Установка",
+    "pickInstallation": "Выберите установку",
+    "repository": "Репозиторий",
+    "pickRepository": "Выберите репозиторий",
+    "private": "приватный",
+    "noInstallations": "Установок GitHub App пока нет. Сначала установите приложение в аккаунт.",
+    "loadFailed": "Не удалось загрузить данные из GitHub.",
+    "connect": "Подключить GitHub",
+    "useToken": "Использовать Token",
+    "useApp": "Использовать GitHub App"
+  },
+  "connect": {
+    "title": "Подключите Git",
+    "description": "Привяжите репозиторий для автоматических деплоев и веток.",
+    "action": "Подключить Git"
+  }
 }

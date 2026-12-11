@@ -31,8 +31,6 @@ export function OrgSwitcher({ org }: { org: string }) {
   const orgs = useOrgs();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const current = orgs.data?.find((o) => o.slug === org);
-  const name = current?.name ?? org;
   const { t } = useTranslation(["shell", "members"]);
 
   function switchTo(slug: string) {
@@ -48,23 +46,22 @@ export function OrgSwitcher({ org }: { org: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("orgSwitcher.switch")}
-        className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm text-text outline-none transition-colors duration-[120ms] hover:bg-hover data-[state=open]:bg-hover focus-visible:ring-2 focus-visible:ring-focus"
+        title={t("orgSwitcher.switch")}
+        className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted outline-none transition-colors duration-[120ms] hover:bg-hover hover:text-text data-[state=open]:bg-hover focus-visible:ring-2 focus-visible:ring-focus max-md:size-11"
       >
-        <OrgAvatar name={name} className="size-8 rounded-lg text-[13px]" />
-        <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-          <span className="truncate font-semibold">{name}</span>
-          {current?.role ? <span className="truncate text-[12px] text-muted">{t(ROLE_KEY[current.role])}</span> : null}
-        </span>
-        <ChevronsUpDown className="size-3.5 shrink-0 text-muted group-data-[collapsible=icon]:hidden" aria-hidden="true" />
+        <ChevronsUpDown className="size-3.5" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[228px]">
+      <DropdownMenuContent align="start" className="w-[240px]">
         <DropdownMenuLabel>{t("orgSwitcher.organizations")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {(orgs.data ?? []).map((o) => (
           <DropdownMenuItem key={o.slug} onSelect={() => switchTo(o.slug)} className="justify-between">
             <span className="flex min-w-0 items-center gap-2">
               <OrgAvatar name={o.name} solid />
-              <span className="truncate">{o.name}</span>
+              <span className="grid min-w-0 leading-tight">
+                <span className="truncate">{o.name}</span>
+                {o.role ? <span className="truncate text-[12px] text-muted">{t(ROLE_KEY[o.role])}</span> : null}
+              </span>
             </span>
             {o.slug === org ? <Check aria-hidden="true" /> : null}
           </DropdownMenuItem>

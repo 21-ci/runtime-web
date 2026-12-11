@@ -23,7 +23,26 @@
     "failedResponse": "The last check got an answer from GitHub it could not read.",
     "failedLimit": "GitHub refused the last check ({{status}}), usually its rate limit for this address. It runs again later.",
     "failedStatus": "GitHub answered the last check with {{status}}. It runs again later.",
-    "checkFailed": "The last check failed. It runs again later."
+    "checkFailed": "The last check failed. It runs again later.",
+    "vulnScan": "Scan Apps for vulnerable dependencies",
+    "vulnScanHint": "Queries the public OSV database for the dependencies of live Apps every six hours and raises advisory notices.",
+    "autoLock": "Auto-lock new Apps with vulnerable dependencies",
+    "autoLockLevel": "Lock at severity",
+    "autoLockHint": "Default for Apps: public traffic is blocked while an unacknowledged finding at or above this level exists.",
+    "level": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "applyAvailable": "Version {{version}} is ready to install.",
+    "apply": "Apply update",
+    "cannotApply": "This node cannot apply updates itself.",
+    "applyTitle": "Apply update {{version}}",
+    "applyDescription": "The console downloads the release, verifies its checksum and restarts. Confirm with your password.",
+    "password": "Password",
+    "badPassword": "Wrong password.",
+    "applyFailed": "The update could not be applied.",
+    "applyStarted": "Update started. The console restarts shortly."
   },
   "tempPassword": "Temporary password",
   "inviteLink": "Invite link",
@@ -306,5 +325,43 @@
     "save": "Save settings",
     "saved": "Instance settings saved.",
     "saveFailed": "Could not save the settings. Try again."
+  },
+  "runtimeConn": {
+    "title": "Runtime",
+    "description": "The rt node this console drives.",
+    "check": "Check now",
+    "statusTitle": "Connection",
+    "status": {
+      "ok": "Connected",
+      "unreachable": "Unreachable",
+      "unauthorized": "Token rejected",
+      "unconfigured": "Not connected"
+    },
+    "mode": "Mode",
+    "modes": {
+      "standalone": "Standalone",
+      "embedded": "Embedded"
+    },
+    "url": "URL",
+    "version": "Version",
+    "checked": "Checked",
+    "hint": {
+      "unreachable": "The console cannot reach the runtime. Check the URL and the network.",
+      "unauthorized": "The runtime rejected the operator token. Enter a new token.",
+      "unconfigured": "No runtime is connected yet."
+    },
+    "reauth": "Sign in again to change the runtime connection.",
+    "connected": "Runtime connected",
+    "disconnected": "Runtime disconnected",
+    "changeTitle": "Change runtime",
+    "connectTitle": "Connect a runtime",
+    "connectDescription": "The URL and operator token of an rt node.",
+    "token": "Operator token",
+    "tokenHint": "Stored on the server; never shown again.",
+    "connect": "Connect",
+    "reconnect": "Save and reconnect",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect runtime?",
+    "disconnectDescription": "Apps stop being managed from this console until a runtime is connected again."
   }
 }

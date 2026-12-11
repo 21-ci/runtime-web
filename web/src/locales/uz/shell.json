@@ -23,13 +23,17 @@
     "analytics": "Analitika",
     "code": "Kod",
     "logs": "Loglar",
+    "dependencies": "Bog'liqliklar",
     "triggers": "Triggerlar",
     "versions": "Joylashtirishlar",
     "branches": "Tarmoqlar",
     "env": "Muhit",
     "domains": "Domenlar",
     "settings": "Sozlamalar",
-    "data": "Maʼlumotlar"
+    "data": "Maʼlumotlar",
+    "deployments": "Joylashtirishlar",
+    "tools": "Vositalar",
+    "more": "Yana"
   },
   "instance": {
     "title": "Instans",
@@ -41,7 +45,8 @@
     "backups": "Zaxira nusxalar",
     "alerts": "Ogohlantirishlar",
     "domains": "Domenlar",
-    "settings": "Sozlamalar"
+    "settings": "Sozlamalar",
+    "runtime": "Runtime"
   },
   "sidebar": {
     "label": "Yon panel",
@@ -68,7 +73,8 @@
     "consoleNavigation": "Konsol navigatsiyasi",
     "expandSidebar": "Yon panelni yoyish",
     "expandSidebarTitle": "Yon panelni yoyish (⌘\\)",
-    "search": "Qidirish"
+    "search": "Qidirish",
+    "home": "Bosh sahifa"
   },
   "account": {
     "menu": "Hisob menyusi",
@@ -80,7 +86,8 @@
     "help": "Yordam",
     "getHelp": "Yordam olish",
     "emailSupport": "Qoʻllab-quvvatlashga yozish",
-    "logOut": "Chiqish"
+    "logOut": "Chiqish",
+    "instance": "Instansiya"
   },
   "themeToggle": {
     "label": "Mavzu",
@@ -114,7 +121,9 @@
     "apps": "Ilovalar",
     "hintNavigate": "↑↓ tanlash",
     "hintSelect": "↵ ochish",
-    "hintClose": "esc yopish"
+    "hintClose": "esc yopish",
+    "goToMembers": "A’zolarga o‘tish",
+    "goToTokens": "Tokenlarga o‘tish"
   },
   "settings": {
     "org": "Tashkilot sozlamalari",
@@ -131,7 +140,8 @@
     "instanceBackups": "Instans: zaxira nusxalar",
     "instanceAlerts": "Instansiya: ogohlantirishlar",
     "instanceDomains": "Instans: domenlar",
-    "instanceSettings": "Instans: sozlamalar"
+    "instanceSettings": "Instans: sozlamalar",
+    "instanceRuntime": "Instansiya: runtime"
   },
   "home": {
     "title": "Runtime konsoli",
@@ -143,5 +153,14 @@
   "runtimeStatus": {
     "busy": "Ishga tushirish muhiti band. Birozdan soʻng qayta urinib koʻring.",
     "unavailable": "Ishga tushirish muhiti mavjud emas. Oʻzgarishlar u tiklangach qoʻllanadi."
+  },
+  "appSettings": {
+    "env": "Muhit va sirlar",
+    "domains": "Domenlar",
+    "triggers": "Triggerlar",
+    "git": "Git"
+  },
+  "orgNav": {
+    "usage": "Foydalanish"
   }
 }

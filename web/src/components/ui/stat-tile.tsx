@@ -23,7 +23,7 @@ export function Sparkline({ values, className }: { values: readonly (number | nu
     .map((p, i) => `${i === 0 ? "M" : "L"}${p}`)
     .join(" ");
   return (
-    <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true" className={cn("h-6 w-full text-accent", className)}>
+    <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true" className={cn("h-6 w-full text-link", className)}>
       <path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
     </svg>
   );

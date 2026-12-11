@@ -101,5 +101,16 @@
     "created": "Создано",
     "emptyTitle": "Развёртываний пока нет",
     "emptyDescription": "Сохраните код, чтобы создать первую версию."
+  },
+  "projectsGrid": {
+    "title": "Проекты",
+    "allApps": "Все приложения",
+    "appCount_one": "{{count}} приложение",
+    "appCount_few": "{{count}} приложения",
+    "appCount_many": "{{count}} приложений",
+    "appCount_other": "{{count}} приложения",
+    "noApps": "В этом проекте пока нет приложений.",
+    "more": "ещё {{count}}",
+    "neverDeployed": "Не деплоилось"
   }
 }

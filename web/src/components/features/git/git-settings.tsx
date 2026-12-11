@@ -1,7 +1,9 @@
 import { Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { GithubAppRepoPicker, type GithubAppSelection } from "./github-app-repo-picker";
+import { api } from "@/lib/api";
 import { QueryError } from "@/components/features/empty/query-error";
 import { useAppDetail } from "@/components/features/deployments/use-versions";
 import { Badge } from "@/components/ui/badge";
@@ -95,6 +97,31 @@ function LinkForm({ org, app, onCreated }: { org: string; app: string; onCreated
     return reason === "required" ? t("operator:gitField.required") : t("operator:gitField.invalid", { reason });
   };
 
+  const [appMode, setAppMode] = useState(true);
+  const [selection, setSelection] = useState<GithubAppSelection | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const onPick = useCallback((v: GithubAppSelection | null) => setSelection(v), []);
+
+  const connectGithub = () => {
+    setConnecting(true);
+    setFormError(null);
+    api
+      .post<{ url: string }>(`/orgs/${encodeURIComponent(org)}/github/connect`)
+      .then((r) => window.location.assign(r.url))
+      .catch((err) => setFormError(errorMessage(err)))
+      .finally(() => setConnecting(false));
+  };
+
+  const submitApp = (e: FormEvent) => {
+    e.preventDefault();
+    if (!selection) return;
+    setFormError(null);
+    create.mutate(
+      { provider: "github", base_url: "https://github.com", installation_id: selection.installation_id, repo: selection.repo, branch: selection.branch, auto_promote: true },
+      { onSuccess: onCreated, onError: (err) => setFormError(errorMessage(err)) },
+    );
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setFields({});
@@ -119,9 +146,25 @@ function LinkForm({ org, app, onCreated }: { org: string; app: string; onCreated
     );
   };
 
+  if (appMode) {
+    return (
+      <form onSubmit={submitApp} className="flex max-w-xl flex-col gap-4">
+        <p className="text-sm text-muted">{t("empty")}</p>
+        <GithubAppRepoPicker org={org} onChange={onPick} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="secondary" disabled={connecting} onClick={connectGithub}>{t("githubApp.connect")}</Button>
+          <Button type="submit" disabled={create.isPending || !selection}>{t("create")}</Button>
+          <Button type="button" variant="ghost" onClick={() => setAppMode(false)}>{t("githubApp.useToken")}</Button>
+        </div>
+        {formError ? <p role="alert" className="text-sm text-danger">{formError}</p> : null}
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={submit} className="flex max-w-xl flex-col gap-4">
       <p className="text-sm text-muted">{t("empty")}</p>
+      <div><Button type="button" variant="ghost" size="sm" onClick={() => setAppMode(true)}>{t("githubApp.useApp")}</Button></div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="git-provider">{t("provider")}</Label>
         <Select value={provider} onValueChange={(v) => setProvider(v as GitLinkInput["provider"])}>

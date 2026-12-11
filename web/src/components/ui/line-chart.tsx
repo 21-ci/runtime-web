@@ -76,7 +76,7 @@ export function LineChart({
           <svg
             viewBox={`0 0 ${BOX.width} ${BOX.height}`}
             preserveAspectRatio="none"
-            className="block h-40 w-full touch-none text-accent lg:h-auto"
+            className="block h-40 w-full touch-none text-link lg:h-auto"
             role="img"
             aria-labelledby={titleId}
             tabIndex={0}

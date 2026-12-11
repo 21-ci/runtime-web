@@ -24,7 +24,6 @@
     "notWasm": "This file is not a WebAssembly component."
   },
   "gitField": { "required": "Fill this in.", "invalid": "Not accepted: {{reason}}." },
-  "gitAfterCreate": "To deploy from git, create the app, then use Connect a repository on its overview.",
   "connectRepo": "Connect a repository",
   "previewsNeedRepo": "Previews come from pull requests of a connected repository. A project admin can turn them on.",
   "diffTooLarge": "Too many changes to show line by line.",

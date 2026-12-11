@@ -51,6 +51,7 @@ afterEach(cleanup);
 describe("GitSettings", () => {
   it("creates a link and shows the secret once", async () => {
     const state = setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Use a Token instead" }));
     fireEvent.change(await screen.findByLabelText("Repository"), { target: { value: "acme/hello" } });
     fireEvent.change(screen.getByLabelText("Access token (optional)"), { target: { value: "dev-insecure-token" } });
     fireEvent.click(screen.getByRole("button", { name: "Link repository" }));

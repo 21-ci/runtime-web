@@ -2,15 +2,13 @@ import { createContext, useContext } from "react";
 
 import type { Theme } from "@/lib/theme";
 
-// ShellState is the app shell's shared UI state: the command palette, the theme choice and the
-// collapsed sidebar. AppShell owns it; the topbar, sidebar, palette and theme toggle read it.
+// ShellState is the app shell's shared UI state: the command palette and the theme choice. AppShell
+// owns it; the top bar, the palette and the account menu read it.
 export type ShellState = {
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  collapsed: boolean;
-  setCollapsed: (collapsed: boolean) => void;
 };
 
 export const ShellContext = createContext<ShellState | null>(null);

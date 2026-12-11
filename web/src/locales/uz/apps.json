@@ -53,6 +53,16 @@
       "blurb": ".wasm faylini yuklash",
       "file": "Komponent fayli (.wasm)",
       "required": ".wasm faylini tanlang."
+    },
+    "source": {
+      "label": "Manba",
+      "template": "Shablon",
+      "git": "Git repozitoriy",
+      "upload": "Yuklash",
+      "templateHint": "Boshlang‘ich shablondan",
+      "gitHint": "Repozitoriydan joylashtirish",
+      "uploadHint": ".wasm komponentni yuklash",
+      "gitNext": "Yaratgandan so‘ng repozitoriyni Git sozlamalarida ulaysiz."
     }
   },
   "templates": {
