@@ -75,6 +75,8 @@ const cur = (cursor?: string) => (cursor ? { cursor } : undefined);
 
 export interface FromUrlBody {
   url: string;
+  /** Expected sha256 (hex) of the archive; the runtime refuses a mismatch. */
+  sha256?: string;
   /** Credentials for the archive's host. The runtime drops them on a cross-origin redirect and never stores them. */
   headers?: Record<string, string>;
   strip_components?: number;
@@ -88,6 +90,20 @@ export interface FromUrlBody {
 export interface WithEtag<V> {
   value: V;
   etag: string;
+}
+
+export interface RtDependency {
+  name: string;
+  version: string;
+  ecosystem: "npm" | "jsr" | "url";
+  direct: boolean;
+  parents: string[];
+  integrity?: string;
+}
+export interface RtPublicBlock {
+  reason: string;
+  level: "low" | "medium" | "high";
+  since: number;
 }
 
 export class Scoped {
@@ -157,6 +173,13 @@ export class Scoped {
   /** Operator only. The runtime holds the count and is the only side that reports it (telemetry.enabled decides). */
   putConsoleTelemetry = (users: number) => this.call<unknown>({ method: "PUT", path: "/v1/telemetry/console", body: { users } });
   telemetryPreview = () => this.call<{ sending: boolean }>({ method: "GET", path: "/v1/telemetry/preview" });
+
+  // dependencies and public block (tenant)
+  versionDependencies = (s: string, v: number) =>
+    this.call<{ items: RtDependency[] }>({ method: "GET", path: `${ver(s, v)}/dependencies` });
+  putPublicBlock = (s: string, b: RtPublicBlock) =>
+    this.call<unknown>({ method: "PUT", path: `${svc(s)}/public-block`, body: b });
+  deletePublicBlock = (s: string) => this.call<null>({ method: "DELETE", path: `${svc(s)}/public-block` });
 
   // keys (tenant)
   listKeys = () => this.call<T.Key[]>({ method: "GET", path: "/v1/keys" });

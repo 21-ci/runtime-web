@@ -8,10 +8,14 @@
 // (guardedFetch) and the console assets (web/dist). Configuration is the RTWEB_* environment of the embedded
 // mode plus the variables read below; secrets also accept a *_FILE variant.
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { BlockList, isIP } from "node:net";
 import { randomBytes, randomUUID } from "node:crypto";
+import { RESTART_EXIT_CODE } from "../updates/apply.ts";
+import { compareVersions } from "../updates/version.ts";
 import { dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
@@ -28,6 +32,7 @@ import { guardedFetch } from "./egress.ts";
 import { diskAssets, diskBlobs } from "./files.ts";
 import { httpRtCtl } from "./rtctl.ts";
 import { sqliteStorage } from "./storage.ts";
+import { applyBootstrap } from "../setup/bootstrap.ts";
 
 const MAX_BODY = 64 * 1024 * 1024;
 const TICK_MS = 60_000;
@@ -84,10 +89,58 @@ function clientIp(req: IncomingMessage, proxies: BlockList): string | undefined 
   return hops[0] ?? peer;
 }
 
+/**
+ * Installs a release the console staged before exiting with 75: the tarball is checked against the sha256 recorded
+ * at staging, unpacked next to the running release (install.sh layout: <prefix>/<version>, <prefix>/current -> it)
+ * and the process exits 75 again so the supervisor starts the new one. Any failure keeps this version running.
+ */
+async function installStaged(here: string, dataDir: string): Promise<void> {
+  const dir = join(dataDir, "updates");
+  const marker = join(dir, "staged.json");
+  let raw: string;
+  try {
+    raw = await readFile(marker, "utf8");
+  } catch {
+    return; // nothing staged
+  }
+  try {
+    const st = JSON.parse(raw) as { version?: unknown; file?: unknown; sha256?: unknown };
+    const { version, file, sha256 } = st;
+    if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error("bad version in staged.json");
+    if (file !== `runtime-web-${version}.tar.gz`) throw new Error("bad file in staged.json");
+    if (typeof sha256 !== "string" || !/^[0-9a-f]{64}$/.test(sha256)) throw new Error("bad sha256 in staged.json");
+    const running = env("RTWEB_VERSION") ?? "dev";
+    if ((compareVersions(version, running) ?? 1) <= 0) throw new Error(`staged ${version} is not newer than running ${running}`);
+    const tarball = join(dir, file);
+    if (createHash("sha256").update(await readFile(tarball)).digest("hex") !== sha256) throw new Error("staged tarball sha256 mismatch");
+    const current = resolve(here, "../../.."); // <prefix>/<running version>
+    const prefix = dirname(current);
+    const dest = join(prefix, version);
+    await rm(`${dest}.new`, { recursive: true, force: true });
+    await mkdir(`${dest}.new`, { recursive: true, mode: 0o755 });
+    await new Promise<void>((ok, fail) =>
+      execFile("tar", ["-xzf", tarball, "-C", `${dest}.new`, "--strip-components=1", "--no-same-owner"], (e) => (e ? fail(e) : ok())),
+    );
+    await rm(dest, { recursive: true, force: true });
+    await rename(`${dest}.new`, dest);
+    await rm(join(prefix, "current.new"), { force: true });
+    await symlink(dest, join(prefix, "current.new"));
+    await rename(join(prefix, "current.new"), join(prefix, "current"));
+    console.log(`installed staged release ${version} to ${dest}; restarting`);
+    await rm(marker, { force: true });
+    await rm(tarball, { force: true });
+    process.exit(RESTART_EXIT_CODE);
+  } catch (e) {
+    console.error("staged update not installed, keeping the running version:", e instanceof Error ? e.message : e);
+    await rm(marker, { force: true }); // a failed stage is not retried on every start
+  }
+}
+
 async function main(): Promise<void> {
   const here = dirname(fileURLToPath(import.meta.url));
   const dataDir = resolve(env("RTWEB_DATA_DIR") ?? "data");
   await mkdir(join(dataDir, "blobs"), { recursive: true, mode: 0o700 });
+  await installStaged(here, dataDir);
 
   const sealKey = (await secret("RTWEB_SEAL_KEY")) ?? (await persisted(join(dataDir, "seal.key"), () => randomBytes(32).toString("base64"))).value;
   let setupToken = await secret("RTWEB_SETUP_TOKEN");
@@ -128,6 +181,19 @@ async function main(): Promise<void> {
   setGitTestOrigin(config.gitTestOrigin ?? null);
   deps.apps = appLookup(deps);
   const app = createApp(deps);
+  const bootstrapFile = env("RTWEB_BOOTSTRAP_FILE");
+  if (bootstrapFile) {
+    await applyBootstrap(deps, bootstrapFile, {
+      read: (p) => readFile(p, "utf8"),
+      remove: (p) => rm(p, { force: true }),
+      writeSecret: async (c) => {
+        const f = join(dataDir, "bootstrap-credentials");
+        await writeFile(f, c, { mode: 0o600 });
+        return f;
+      },
+      log: (m) => console.log(m),
+    });
+  }
   const proxies = trustedProxies(env("RTWEB_TRUSTED_PROXIES"));
   const pending = new Set<Promise<unknown>>();
 

@@ -412,6 +412,128 @@ export const migrations: readonly Migration[] = [
       `ALTER TABLE orgs ADD COLUMN data_key_sealed BLOB`,
     ],
   },
+  {
+    // A link may authenticate as a GitHub App installation instead of a stored token.
+    version: 11,
+    name: "git-link-installation",
+    statements: [`ALTER TABLE git_links ADD COLUMN installation_id TEXT`],
+  },
+  {
+    version: 12,
+    name: "agent",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS agent_config (
+        org_id TEXT PRIMARY KEY,
+        base_url TEXT NOT NULL,
+        model TEXT NOT NULL,
+        key_sealed BLOB,
+        approval_mode TEXT NOT NULL DEFAULT 'manual',
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS agent_conversations (
+        id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        messages TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS agent_actions (
+        id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        args TEXT NOT NULL,
+        args_sealed BLOB,
+        summary TEXT NOT NULL,
+        status TEXT NOT NULL,
+        result TEXT,
+        error TEXT,
+        created_at INTEGER NOT NULL,
+        decided_at INTEGER
+      )`,
+      `CREATE INDEX IF NOT EXISTS agent_actions_conv ON agent_actions (conversation_id, status)`,
+    ],
+  },
+  {
+    // A GitHub App installation belongs to exactly one org: bound when an org admin completes GitHub's setup redirect.
+    version: 13,
+    name: "github-installations",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS github_installations (
+        installation_id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        account TEXT NOT NULL DEFAULT '',
+        created_by TEXT,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS github_installations_org ON github_installations (org_id)`,
+      `INSERT OR IGNORE INTO github_installations (installation_id, org_id, account, created_by, created_at)
+         SELECT installation_id, org_id, '', MIN(created_by), MIN(created_at) FROM git_links WHERE installation_id IS NOT NULL GROUP BY installation_id`,
+    ],
+  },
+  {
+    // Notices (new releases, security advisories) and which user dismissed which.
+    version: 14,
+    name: "notices",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS notices (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        severity TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        url TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS notice_dismissals (
+        notice_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        dismissed_at INTEGER NOT NULL,
+        PRIMARY KEY (notice_id, user_id)
+      )`,
+    ],
+  },
+  {
+    // Dependency scan snapshot, OSV answers (6h cache), acknowledged findings and the per-App lock policy.
+    version: 15,
+    name: "vulns",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS app_deps (
+        app_id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        scanned_at INTEGER NOT NULL,
+        deps TEXT NOT NULL,
+        findings TEXT NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS app_deps_org ON app_deps (org_id)`,
+      `CREATE TABLE IF NOT EXISTS vuln_cache (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        fetched_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS vuln_acks (
+        app_id TEXT NOT NULL,
+        osv_id TEXT NOT NULL,
+        org_id TEXT NOT NULL,
+        by_user TEXT,
+        at INTEGER NOT NULL,
+        until INTEGER,
+        PRIMARY KEY (app_id, osv_id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS vuln_policy (
+        app_id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        lock_enabled INTEGER NOT NULL DEFAULT 0,
+        level TEXT NOT NULL DEFAULT 'high',
+        locked_reason TEXT,
+        locked_level TEXT,
+        locked_since INTEGER
+      )`,
+    ],
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.reduce((max, m) => Math.max(max, m.version), 0);

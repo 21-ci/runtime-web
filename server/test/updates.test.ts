@@ -14,24 +14,27 @@ type Handler = (url: string, init?: RequestInit) => Response | Promise<Response>
 
 function stub(handler: Handler) {
   const calls: { url: string; headers: Headers }[] = [];
+  const advisoryCalls: string[] = [];
   const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    calls.push({ url: String(input), headers: new Headers(init?.headers) });
+    // These tests count release-list requests; the job's advisory requests are covered in updates/notices.test.ts.
+    if (String(input).includes("/security-advisories")) advisoryCalls.push(String(input));
+    else calls.push({ url: String(input), headers: new Headers(init?.headers) });
     return handler(String(input), init);
   }) as typeof fetch;
-  return { f, calls };
+  return { f, calls, advisoryCalls };
 }
 
 const fromGithub = (web: string, rt: string): Handler => (url) =>
   Response.json([release(url.includes("runtime-web") ? web : rt)], { headers: { etag: '"abc"' } });
 
 async function setup(handler: Handler, version = "0.1.0") {
-  const { f, calls } = stub(handler);
+  const { f, calls, advisoryCalls } = stub(handler);
   const app = testApp({ fetch: f, version });
   await ensureMigrated(app.deps.storage.db);
   await addUser(app, "root@x.test", { admin: true });
   await addUser(app, "plain@x.test");
   const tick = () => runJobs(app.deps, [UPDATE_CHECK_JOB]);
-  return { app, calls, tick, admin: await signIn(app, "root@x.test"), plain: await signIn(app, "plain@x.test") };
+  return { app, calls, advisoryCalls, tick, admin: await signIn(app, "root@x.test"), plain: await signIn(app, "plain@x.test") };
 }
 
 describe("version helpers", () => {
@@ -128,15 +131,22 @@ describe("update check job", () => {
     expect(row?.last_error).toBe("budget_exhausted");
   });
 
-  it("makes no request while disabled", async () => {
-    const { tick, calls, admin } = await setup(fromGithub("0.2.0", "0.9.0"));
+  it("makes no request while both the update check and the vuln scan are off", async () => {
+    const { tick, calls, advisoryCalls, admin } = await setup(fromGithub("0.2.0", "0.9.0"));
+    expect((await admin.call("PUT", "/api/admin/updates", { enabled: false, vuln_scan_enabled: false })).status).toBe(200);
+    await tick();
+    expect(calls).toHaveLength(0);
+    expect(advisoryCalls).toHaveLength(0);
+  });
+
+  it("still fetches advisories, but not releases, when only the update check is off", async () => {
+    const { tick, calls, advisoryCalls, admin } = await setup(fromGithub("0.2.0", "0.9.0"));
     expect((await admin.call("PUT", "/api/admin/updates", { enabled: false })).status).toBe(200);
     await tick();
     expect(calls).toHaveLength(0);
+    expect(advisoryCalls.length).toBeGreaterThan(0);
   });
-});
 
-describe("/api/admin/updates", () => {
   it("is instance-admin only", async () => {
     const { plain } = await setup(fromGithub("0.2.0", "0.9.0"));
     expect((await plain.call("GET", "/api/admin/updates")).status).toBe(403);

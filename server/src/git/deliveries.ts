@@ -16,6 +16,7 @@ import { rethrowBudget } from "../jobs/budget.ts";
 import type { Job, RunnerDeps } from "../jobs/runner.ts";
 import { getOrg } from "../orgs/orgs.ts";
 import { isNotFound, RuntimeError, RuntimeUnavailable, type Scoped } from "../runtime/client.ts";
+import { installationInOrg, installationToken } from "./github_app.ts";
 import { hookSecretContext, tokenContext, type LinkRow, type RuleRow } from "./links.ts";
 import { closePreview, ensurePreviewService, holdPreview, MAX_PREVIEWS, previewCount, previewEnvOf, previewOf } from "./previews.ts";
 import {
@@ -125,6 +126,37 @@ export async function receiveWebhook(deps: Deps, hook: string, req: Request, wai
   return json({ status: "queued" }, 202);
 }
 
+/**
+ * Deploys the head of the linked branch now, through the same step a push takes (target, activation, git
+ * metadata, status). The caller already holds deploy rights on the App. Null when the App has no link.
+ */
+export async function deployLinkedHead(deps: Deps, orgId: string, appId: string): Promise<{ sha: string; branch: string; version: number | null; state: string; error: string | null } | null> {
+  const db = await dbOf(deps);
+  const link = await db.first<LinkRow>("SELECT * FROM git_links WHERE app_id = ? AND org_id = ?", [appId, orgId]);
+  if (!link) return null;
+  const ctx = await context(deps, { hook_id: link.hook_id } as DeliveryRow);
+  if (!ctx) throw new AppError(409, "git_link_unusable", "the repository link cannot authenticate");
+  const head = await fetchHead(fetchOf(deps), link, link.branch, ctx.token);
+  if (head.kind !== "head") throw new AppError(502, "git_head_unavailable", "could not read the branch head from the Git host");
+  const ref = `refs/heads/${link.branch}`;
+  const now = deps.now();
+  // An explicit deploy redeploys even a commit already deployed.
+  await db.run("DELETE FROM git_refs WHERE hook_id = ? AND ref = ?", [link.hook_id, ref]);
+  await db.run(
+    `INSERT INTO git_deliveries (hook_id, event, ref, sha, delivery_id, state, received_at, next_at, fork)
+     VALUES (?, 'push', ?, ?, NULL, 'queued', ?, ?, 0)
+     ON CONFLICT (hook_id, event, ref, sha) DO UPDATE SET
+       state = 'queued', delivery_id = NULL, received_at = excluded.received_at, next_at = excluded.next_at, fork = 0, error = NULL, attempts = 0
+     WHERE git_deliveries.state IN ${TERMINAL}`,
+    [link.hook_id, ref, head.sha, now, now],
+  );
+  const row = await db.first<DeliveryRow>(`SELECT * FROM git_deliveries ${WHERE_ROW}`, [link.hook_id, "push", ref, head.sha]);
+  if (!row) throw new AppError(409, "deploy_in_progress", "a deploy of this commit is already in progress");
+  await step(deps, row);
+  const after = await db.first<{ state: string; version: number | null; error: string | null }>(`SELECT state, version, error FROM git_deliveries ${WHERE_ROW}`, key(row));
+  return { sha: head.sha, branch: link.branch, version: after?.version ?? null, state: after?.state ?? "queued", error: after?.error ?? null };
+}
+
 async function receivePull(deps: Deps, link: LinkRow, pull: PullEvent, headers: Headers, waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
   const db = await dbOf(deps);
   // A renamed repository can be taken over by name: the first signed event pins its number.
@@ -192,7 +224,10 @@ async function context(deps: GitDeps, r: DeliveryRow): Promise<{ link: LinkRow; 
   if (!link) return null;
   const org = await getOrg(await dbOf(deps), link.org_id);
   if (!org) return null;
-  const token = link.token_sealed ? await openSealed(deps, link.token_sealed, tokenContext(r.hook_id)) : null;
+  if (link.installation_id && !(await installationInOrg(deps as Deps, link.org_id, link.installation_id))) return null;
+  const token = link.installation_id
+    ? await installationToken(deps as Deps, link.installation_id)
+    : link.token_sealed ? await openSealed(deps, link.token_sealed, tokenContext(r.hook_id)) : null;
   return { link, cli: await orgClient(deps as Deps, org), token };
 }
 

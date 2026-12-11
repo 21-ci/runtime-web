@@ -26,6 +26,7 @@ import { PREVIEW_SWEEP_JOB } from "./git/previews.ts";
 import { runJobs, type Job, type RunnerDeps } from "./jobs/runner.ts";
 import { METRICS_JOB } from "./metrics/collect.ts";
 import { TELEMETRY_USERS_JOB } from "./telemetry/telemetry.ts";
+import { VULN_SCAN_JOB } from "./vulns/scan.ts";
 import { UPDATE_CHECK_JOB } from "./updates/updates.ts";
 
 export type JobDeps = RunnerDeps;
@@ -55,6 +56,7 @@ export const HOUSEKEEPING_JOBS: readonly Job[] = [
   GIT_DELIVERIES_JOB,
   PREVIEW_SWEEP_JOB,
   UPDATE_CHECK_JOB,
+  VULN_SCAN_JOB,
   TELEMETRY_USERS_JOB,
   ALERTS_SEND_JOB,
 ];

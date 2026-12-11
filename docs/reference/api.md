@@ -460,7 +460,16 @@ All routes require `instance.admin`. Every mutation is audited.
 | GET | `/api/admin/domains` | | `200 {items: (Domain & {org: {slug; name}})[]}` | |
 | GET | `/api/admin/audit` | `?org&actor&action&exclude_action&since&until&cursor&limit` (`since`, `until`: RFC 3339, inclusive) | `200 Page<AuditEntry>` (instance-wide) | |
 | GET | `/api/admin/updates` | | `200 {enabled; checked_at: number\|null; items: [{component: "runtime"\|"runtime_web"; repo; current: string\|null; latest: string\|null; outdated; check_failed; check_error: "http_<status>"\|"network"\|"bad_response"\|"unknown"\|null; notes_url: string\|null; commands: {bare; docker: string\|null}\|null}]}` | |
-| PUT | `/api/admin/updates` | `{enabled: boolean}` | `200` same as GET, audited as `updates.configure` | `422 invalid` |
+| PUT | `/api/admin/updates` | `{enabled?: boolean; vuln_scan_enabled?: boolean; auto_lock_default?: {enabled: boolean; level: "low"\|"medium"\|"high"}}` (at least one) | `200` same as GET (which also returns `vuln_scan_enabled`, `auto_lock_default`, `available`, `current`, `mode: "embedded"\|"standalone"`, `can_apply`), audited as `updates.configure` | `422 invalid` |
+| POST | `/api/admin/updates/apply` | `{version, password, code?}` (instance admin, re-authenticated with password and TOTP code when enabled) | `202 {version; mode; sha256; status: "deploying"\|"staged"}`. Downloads the release tarball and `SHA256SUMS`, verifies the sha256, then redeploys the console App (embedded) or stages it and exits `75` for the supervisor (standalone). Audited as `updates.apply` | `409 downgrade_refused\|version_unknown\|update_key_missing`, `401` (re-auth), `502 checksum_mismatch\|checksum_missing\|download_failed`, `422 invalid` |
+| GET | `/api/notices` | | `200 {items: [{id; kind: "update"\|"advisory"; severity: "low"\|"medium"\|"high"\|"critical"; title; body; url; created_at}]}`: the notices the caller has not dismissed. Read-only; notices are rebuilt by the update-check job and by changes to the update settings | |
+| POST | `/api/notices/:id/dismiss` | | `204`, per user | `404` |
+| GET | `/api/orgs/:org/projects/:project/apps/:app/dependencies` | | `200 {scanned_at: number\|null; items: [Dependency & {findings: [{id; aliases; severity; summary; fixed_in; url; acknowledged: {by; at; until}\|null}]}]; policy; scan_enabled; blocked: {reason; level; since}\|null}`: the stored snapshot, never scans (`{scanned_at: null, items: []}` before the first scan) | `404` |
+| POST | `/api/orgs/:org/projects/:project/apps/:app/dependencies/scan` | | `200` same as GET after rescanning the live version against OSV; audited as `vulns.scan` | `404` |
+| POST | `/api/orgs/:org/projects/:project/apps/:app/vulns/:osv_id/ack` | `{until?: number\|string}` (future) | `200` same as the dependencies view; re-evaluates the lock; audited as `vulns.ack` | `404`, `422 invalid` |
+| DELETE | `/api/orgs/:org/projects/:project/apps/:app/vulns/:osv_id/ack` | | `204`; audited as `vulns.unack` | `404` |
+| GET | `/api/orgs/:org/projects/:project/apps/:app/vuln-policy` | | `200 {lock_enabled: boolean; level: "low"\|"medium"\|"high"}` | `404` |
+| PUT | `/api/orgs/:org/projects/:project/apps/:app/vuln-policy` | `{lock_enabled: boolean; level}` | `200` policy; audited as `vulns.policy` | `404`, `422 invalid` |
 | POST | `/api/admin/updates/check` | | `200` same as GET. Checks now, unless the last check of that repository is under a minute old or checks are off | |
 | GET | `/api/admin/telemetry` | | `200 {sending: boolean\|null}`: whether the node sends its daily report; `null` when the node or its binding does not answer | |
 | GET | `/api/admin/settings` | | `200 InstanceSettings` | |
@@ -593,6 +602,35 @@ Redirects are not followed. More than 5 notifications due at once on a channel a
 | GET | `/api/runtime` | | `200 {connected, url?, version?, status: "ok"\|"unreachable"\|"unauthorized"\|"unconfigured", checkedAt?, mode}`; `url` only for instance admins | |
 | PUT | `/api/runtime` | `{url, token}`; instance admins, recent sign-in | `200` same shape | `403 reauth_required`, `409 mode_embedded`, `409 runtime_managed_by_env`, `422 runtime_unauthorized`, `422 runtime_unreachable`, `422 invalid` (`url`, `token`) |
 | DELETE | `/api/runtime` | instance admins, recent sign-in | `204` | `403 reauth_required`, `404`, `409 mode_embedded`, `409 runtime_managed_by_env` |
+
+### 6.4 GitHub App
+
+The instance's GitHub App (`app_id`, `slug`, `client_id`, sealed private key, webhook secret and OAuth client secret; secrets are never returned). The App must have "Request user authorization (OAuth) during installation" enabled: the setup redirect carries a `code` that is exchanged for a user token, and the installation must be among that user's installations. An installation belongs to exactly one org: an org admin connects it through GitHub's setup redirect, and only that org can list its repositories, link an App to it or mint tokens for it.
+
+| Method | Path | Action | Body / query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/admin/github-app` | instance admin | | `200 {app_id, slug, client_id, has_private_key, has_webhook_secret, has_client_secret}` | `403` |
+| PUT | `/api/admin/github-app` | instance admin | `{app_id?, slug?, client_id?, client_secret?, private_key?, webhook_secret?}` | `200` same shape | `403`, `422 invalid` |
+| POST | `/api/orgs/{org}/github/connect` | `org.update` | | `200 {url}`: GitHub install page carrying a one-time state (10 min) | `403`, `404`, `409 github_app_not_configured` |
+| GET | `/api/github/setup` | session | `installation_id`, `state`, `code` (GitHub's redirect) | `302` to the org settings; binds the installation to the org that issued the state | `400 github_state_invalid`, `400 github_code_required`, `403 github_installation_forbidden`, `409 github_installation_bound`, `409 github_app_not_configured`, `422 invalid`, `502 github_unavailable` |
+| GET | `/api/orgs/{org}/github/installations` | `org.read` | | `200 {items: {id, account}[]}`: only installations bound to the org | `404` |
+| GET | `/api/orgs/{org}/github/installations/{id}/repos` | `org.read` | | `200 {items: {full_name, default_branch, private}[]}` | `404` (also for an installation of another org), `502 github_unavailable` |
+
+`POST …/{app}/git` with `provider: "github"` accepts `installation_id` instead of `token`; an installation not bound to the org is `404`.
+
+### 6.5 Org agent
+
+Org admins (`org.update`) configure an OpenAI-compatible endpoint and chat with an agent that acts as the caller. Reads run at once; each write is held as a pending action in `manual` mode (the default) and runs only after approval, or runs at once in `auto` mode. Every executed write is audited as `agent.action.execute`.
+
+| Method | Path | Body | Success | Errors |
+|---|---|---|---|---|
+| GET | `/api/orgs/{org}/agent/config` | | `200 {base_url, model, has_key, approval_mode: "manual"\|"auto"}` | `403`, `404` |
+| PUT | `/api/orgs/{org}/agent/config` | `{base_url, model, api_key?, approval_mode?}`; the key is sealed and never returned | `200` same shape | `403`, `404`, `422 invalid` |
+| POST | `/api/orgs/{org}/agent/chat` | `{conversation_id?, message}` | `200 {conversation_id, messages: {role: "user"\|"assistant"\|"tool", content, tool?}[], pending: {id, tool, args, summary}[]}` | `403`, `404`, `409`, `422 invalid` |
+| POST | `/api/orgs/{org}/agent/actions/{id}/approve` | | `200 {status: "done"\|"failed", result?, error?}` | `403`, `404`, `409` |
+| POST | `/api/orgs/{org}/agent/actions/{id}/reject` | | `200 {status: "rejected"}` | `403`, `404`, `409` |
+
+The `trigger_deploy` tool deploys the head of the linked branch when the App has a Git link, and otherwise needs a public https archive `url`.
 
 ## 7. Orgs, members, tokens, projects
 

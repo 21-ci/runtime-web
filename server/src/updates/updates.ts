@@ -6,59 +6,29 @@ import type { Deps } from "../app.ts";
 import { readCapped } from "../git/provider.ts";
 import { BudgetExhausted } from "../jobs/budget.ts";
 import type { Job } from "../jobs/runner.ts";
+import { compareVersions, pickLatest, type LatestRelease } from "./version.ts";
 import { runtimeVersion } from "../keys/node.ts";
+import { applyHost } from "./apply.ts";
+import { refreshNotices, vulnScanEnabled } from "../notices/notices.ts";
 import type { Db } from "../storage/types.ts";
+import { defaultPolicy } from "../vulns/policy.ts";
+
+export { compareVersions, pickLatest };
+export type { LatestRelease };
 
 const SIX_HOURS_MS = 6 * 3_600_000;
 const CHECK_NOW_MIN_AGE_MS = 60_000;
 const SETTING_ENABLED = "updates.enabled";
+const SETTING_NOTICES_SYNCED = "notices.synced_at";
 const SETTING_STATE = "updates.state";
 const MAX_BODY_BYTES = 4_000_000;
 const MAX_ETAG_CHARS = 256;
 const UPSERT = "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
 
 // Same repositories as install.sh (REPO, RT_REPO).
-const RTWEB_REPO = "21-ci/runtime-web";
-const RT_REPO = "21-ci/runtime";
+export const RTWEB_REPO = "21-ci/runtime-web";
+export const RT_REPO = "21-ci/runtime";
 const REPOS = [RT_REPO, RTWEB_REPO] as const;
-
-const VERSION = /^v?(\d{1,9})\.(\d{1,9})\.(\d{1,9})(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-// The version from a tag is pasted into a root shell by an admin, so only digits and dots get through.
-const STABLE_TAG = /^v?\d{1,9}\.\d{1,9}\.\d{1,9}$/;
-
-function parse(v: string): { core: [number, number, number]; pre: boolean } | null {
-  const m = VERSION.exec(v);
-  if (!m) return null;
-  return { core: [Number(m[1]), Number(m[2]), Number(m[3])], pre: v.replace(/\+.*$/, "").includes("-") };
-}
-
-/** Negative, zero or positive like a sort comparator; null when either side is not a version ("dev"). */
-export function compareVersions(a: string, b: string): number | null {
-  const x = parse(a);
-  const y = parse(b);
-  if (!x || !y) return null;
-  for (const i of [0, 1, 2] as const) {
-    if (x.core[i] !== y.core[i]) return x.core[i] - y.core[i];
-  }
-  return Number(y.pre) - Number(x.pre);
-}
-
-export interface LatestRelease {
-  version: string;
-  tag: string;
-}
-
-/** The highest stable release. GitHub's own "latest" follows creation date, so a backport would win there. */
-export function pickLatest(releases: unknown[]): LatestRelease | null {
-  let best: LatestRelease | null = null;
-  for (const r of releases) {
-    const { tag_name: tag, draft, prerelease } = (r ?? {}) as { tag_name?: unknown; draft?: unknown; prerelease?: unknown };
-    if (typeof tag !== "string" || draft === true || prerelease === true || !STABLE_TAG.test(tag)) continue;
-    const version = tag.replace(/^v/, "");
-    if (!best || (compareVersions(version, best.version) ?? 0) > 0) best = { version, tag };
-  }
-  return best;
-}
 
 interface RepoState {
   checked_at: number;
@@ -70,11 +40,11 @@ interface RepoState {
 }
 type State = Record<string, RepoState>;
 
-async function readSetting(db: Db, key: string): Promise<string | null> {
+export async function readSetting(db: Db, key: string): Promise<string | null> {
   return (await db.first<{ value: string }>("SELECT value FROM settings WHERE key = ?", [key]))?.value ?? null;
 }
 
-async function readState(db: Db): Promise<State> {
+export async function readState(db: Db): Promise<State> {
   const raw = await readSetting(db, SETTING_STATE);
   return raw ? (JSON.parse(raw) as State) : {};
 }
@@ -129,12 +99,45 @@ export const UPDATE_CHECK_JOB: Job = {
   name: "update_check",
   everyMs: SIX_HOURS_MS,
   run: async ({ deps }) => {
-    await checkRepos(deps, deps.fetch, SIX_HOURS_MS);
+    await checkRepos(deps, deps.fetch ?? globalThis.fetch, SIX_HOURS_MS);
+    // Notices are rebuilt here and on admin changes, never on reads. Releases need the update check, advisories the
+    // vuln scan; with both off the console contacts GitHub not at all.
+    // Spread deps keep the console version at runtime.
+    if ((await checksEnabled(deps.storage.db)) || (await vulnScanEnabled(deps.storage.db))) {
+      await syncNotices(deps as Deps, deps.fetch ?? globalThis.fetch, false);
+    }
   },
 };
 
+/** Rebuilds the notice list from the stored release state and (when scanning is on) the repos' security advisories. */
+export async function syncNotices(deps: Deps, f: typeof fetch, force = true, network = true): Promise<void> {
+  const db = deps.storage.db;
+  // Release notices come from the stored state (no network); advisories are fetched at most every 6h unless forced.
+  const syncedAt = Number((await readSetting(db, SETTING_NOTICES_SYNCED)) ?? 0);
+  const fetchAdvisories = network && (force || deps.now() - syncedAt >= SIX_HOURS_MS);
+  const state = await readState(db);
+  const enabled = await checksEnabled(db);
+  const targets = [
+    { key: "rtweb", repo: RTWEB_REPO, current: deps.version },
+    { key: "rt", repo: RT_REPO, current: await currentRuntime(deps) },
+  ];
+  await refreshNotices(deps, f, {
+    releases: enabled
+      ? targets.flatMap((t) => {
+          const latest = state[t.repo]?.latest;
+          return latest && t.current && (compareVersions(latest.version, t.current) ?? 0) > 0 ? [{ ...t, ...latest }] : [];
+        })
+      : [],
+    advisoryTargets: targets,
+    fetchAdvisories,
+  });
+  if (fetchAdvisories) await db.run(UPSERT, [SETTING_NOTICES_SYNCED, String(deps.now())]);
+}
+
 /** "Check now". GitHub's anonymous limit is per address, so repeated clicks within a minute reuse the last answer. */
-export const checkNow = (deps: Deps) => checkRepos(deps, deps.fetch ?? globalThis.fetch, CHECK_NOW_MIN_AGE_MS);
+export const checkNow = async (deps: Deps): Promise<void> => {
+  await checkRepos(deps, deps.fetch ?? globalThis.fetch, CHECK_NOW_MIN_AGE_MS);
+};
 
 function installerCommand(v: string, host: string, docker: boolean): string {
   return [
@@ -158,6 +161,11 @@ async function currentRuntime(deps: Deps): Promise<string | null> {
   } catch {
     return null; // A node that does not answer must not break the sidebar.
   }
+}
+
+async function autoLockDefault(db: Db): Promise<{ enabled: boolean; level: string }> {
+  const p = await defaultPolicy(db);
+  return { enabled: p.lock_enabled, level: p.level };
 }
 
 export async function updatesView(deps: Deps) {
@@ -189,10 +197,18 @@ export async function updatesView(deps: Deps) {
     };
   };
   const times = REPOS.map((r) => state[r]?.checked_at ?? 0);
+  const web = item("runtime_web", RTWEB_REPO, deps.version);
+  const mode = deps.runtimeConnector ? "standalone" : "embedded";
   return {
     enabled,
+    vuln_scan_enabled: await vulnScanEnabled(db),
+    auto_lock_default: await autoLockDefault(db),
     checked_at: Math.max(...times) || null,
-    items: [item("runtime_web", RTWEB_REPO, deps.version), item("runtime", RT_REPO, await currentRuntime(deps))],
+    available: web.outdated ? web.latest : null,
+    current: deps.version,
+    mode,
+    can_apply: web.outdated && (mode === "standalone" || (!!deps.rtctl && !!applyHost.updateKey())),
+    items: [web, item("runtime", RT_REPO, await currentRuntime(deps))],
   };
 }
 

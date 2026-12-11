@@ -9,6 +9,7 @@ import { scheduled } from "./jobs.ts";
 import { argon2Hasher } from "./auth/password.ts";
 import { sdkRtCtl } from "./runtime/client.ts";
 import { appLookup } from "./apps/service.ts";
+import { applyBootstrap } from "./setup/bootstrap.ts";
 
 // Runtime entry (rt.json "entry"). Form B handler: `fetch` for HTTP, `scheduled`
 // for the one-minute tick that runs background jobs (src/jobs.ts).
@@ -27,8 +28,26 @@ setGitTestOrigin(deps.config.gitTestOrigin ?? null);
 deps.apps = appLookup(deps);
 const app = createApp(deps);
 
+// RTWEB_BOOTSTRAP_FILE: applied once on the first request, before it is served (a failed file is logged, not retried).
+const bootstrapFile = Deno.env.get("RTWEB_BOOTSTRAP_FILE");
+const bootstrapped: Promise<void> = bootstrapFile
+  ? applyBootstrap(deps, bootstrapFile, {
+      read: (p) => Deno.readTextFile(p),
+      remove: (p) => Deno.remove(p),
+      writeSecret: async (c) => {
+        await Deno.writeTextFile("bootstrap-credentials", c, { mode: 0o600 });
+        return "bootstrap-credentials";
+      },
+      log: (m) => console.log(m),
+    }).then(
+      () => undefined,
+      (e: unknown) => console.error("bootstrap failed:", e instanceof Error ? e.message : String(e)),
+    )
+  : Promise.resolve();
+
 export default {
-  fetch(req: Request, ctx: RtCtx): Promise<Response> {
+  async fetch(req: Request, ctx: RtCtx): Promise<Response> {
+    await bootstrapped;
     return app.fetch(req, { ...(ctx.client ? { clientIp: ctx.client.ip } : {}), waitUntil: (p) => ctx.waitUntil(p) });
   },
   scheduled(event: { payload?: unknown }): Promise<void> {

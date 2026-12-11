@@ -9,6 +9,7 @@ import { randomBytes, base64url } from "../crypto/random.ts";
 import { AppError, conflict, invalid } from "../http/errors.ts";
 import type { Row } from "../storage/types.ts";
 import { appFor, type OrgCtx } from "../apps/service.ts";
+import { assertInstallationInOrg } from "./github_app.ts";
 import { isGitTestOrigin, parseBaseUrl, PROVIDERS, validBranch, validPattern, validRepo, validSubdir, type Provider } from "./provider.ts";
 
 export const hookSecretContext = (hook: string) => `git.hook_secret:${hook}`;
@@ -32,6 +33,7 @@ export interface LinkRow extends Row {
   hook_id: string;
   hook_secret_sealed: Uint8Array;
   token_sealed: Uint8Array | null;
+  installation_id?: string | null;
   created_by: string;
   created_at: number;
   previews?: number;
@@ -59,6 +61,7 @@ function linkView(l: LinkRow) {
     paused: l.paused === 1,
     hook_id: l.hook_id,
     has_token: l.token_sealed !== null,
+    installation_id: l.installation_id ?? null,
     previews: l.previews === 1,
     created_at: l.created_at,
   };
@@ -91,7 +94,7 @@ export async function getLink(c: OrgCtx, slug: string) {
   };
 }
 
-const CREATE_FIELDS = new Set(["provider", "base_url", "repo", "branch", "subdir", "auto_promote", "token"]);
+const CREATE_FIELDS = new Set(["provider", "base_url", "repo", "branch", "subdir", "auto_promote", "token", "installation_id"]);
 
 export async function createLink(c: OrgCtx, slug: string, b: Record<string, unknown>) {
   const app = await appFor(c, slug, "app.git.manage");
@@ -106,8 +109,12 @@ export async function createLink(c: OrgCtx, slug: string, b: Record<string, unkn
   if (b.subdir !== undefined && b.subdir !== null && !validSubdir(b.subdir)) fields.subdir = "pattern";
   if (b.auto_promote !== undefined && typeof b.auto_promote !== "boolean") fields.auto_promote = "not_boolean";
   if (b.token !== undefined && (typeof b.token !== "string" || !TOKEN_RE.test(b.token))) fields.token = "pattern";
+  if (b.installation_id !== undefined && (typeof b.installation_id !== "string" && typeof b.installation_id !== "number" || !/^[0-9]{1,20}$/.test(String(b.installation_id)))) fields.installation_id = "pattern";
+  if (b.installation_id !== undefined && provider !== "github") fields.installation_id = "github_only";
+  if (b.installation_id !== undefined && b.token !== undefined) fields.token = "exclusive_with_installation";
   if (Object.keys(fields).length) throw invalid(fields);
   if (await linkOf(c, app.id)) throw conflict("git_link_exists", "this app already has a repository link");
+  if (b.installation_id !== undefined) await assertInstallationInOrg(c.deps, c.org.id, String(b.installation_id));
   try {
     if (!isGitTestOrigin(base as string)) await assertPublicHost(c.deps, new URL(base as string).hostname.replace(/\.+$/, ""));
   } catch {
@@ -121,12 +128,13 @@ export async function createLink(c: OrgCtx, slug: string, b: Record<string, unkn
   const db = await dbOf(c.deps);
   try {
     await db.run(
-      `INSERT INTO git_links (app_id, org_id, provider, base_url, repo, branch, subdir, auto_promote, hook_id, hook_secret_sealed, token_sealed, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO git_links (app_id, org_id, provider, base_url, repo, branch, subdir, auto_promote, hook_id, hook_secret_sealed, token_sealed, created_by, created_at, installation_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         app.id, c.org.id, provider as string, base as string, b.repo as string, b.branch as string,
         (b.subdir as string | null | undefined) ?? null, b.auto_promote === false ? 0 : 1, hook,
         await s.seal(enc.encode(secret), hookSecretContext(hook)), token, c.sub.userId, c.deps.now(),
+        b.installation_id === undefined ? null : String(b.installation_id),
       ],
     );
   } catch (e) {
@@ -136,6 +144,7 @@ export async function createLink(c: OrgCtx, slug: string, b: Record<string, unkn
   return {
     provider, base_url: base, repo: b.repo, branch: b.branch, subdir: b.subdir ?? null, auto_promote: b.auto_promote !== false, paused: false,
     hook_id: hook, hook_secret: secret, webhook_url: webhookUrl(c.deps, hook), has_token: token !== null,
+    installation_id: b.installation_id === undefined ? null : String(b.installation_id),
   };
 }
 
