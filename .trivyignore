@@ -14,3 +14,7 @@ GHSA-5j98-2g5x-46v6 exp:2027-01-31
 # console use rustls, not OpenSSL. Drop these when dependabot bumps both digests.
 CVE-2026-107494 exp:2026-12-31
 CVE-2026-124709 exp:2026-12-31
+# glibc 2.41-12+deb13u5 (OUTPUT_CHARSET, needs local env control) and zstd 1.5.7+dfsg-1 in the same base digests;
+# fixed in deb13u6 / +deb13u1, same upstream rebuild lag as above.
+CVE-2026-124851 exp:2026-12-31
+CVE-2026-136270 exp:2026-12-31
