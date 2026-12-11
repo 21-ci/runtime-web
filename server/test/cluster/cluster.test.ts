@@ -161,16 +161,30 @@ describe("admin cluster proxy: runtime errors map 1:1", () => {
     });
   }
 
-  it("not_leader keeps the 307 and its Location header", async () => {
+  it("not_leader is a 503 with the leader id and never a redirect", async () => {
+    const { w, answers } = await setup();
+    answers.set("PUT /v1/cluster/nodes/n-2", {
+      status: 503,
+      body: { error: { code: "not_leader", message: "m", details: { leader_id: "n-1" } } },
+    });
+    const res = await w.admin.call("PUT", `${BASE}/nodes/n-2`, { priority: 5 });
+    expect(res.status).toBe(503);
+    expect(res.headers.get("location")).toBeNull();
+    const e = await errOf(res);
+    expect(e.code).toBe("not_leader");
+    expect(e.details).toEqual({ leader_id: "n-1" });
+  });
+
+  it("a runtime 307 is not relayed", async () => {
     const { w, answers } = await setup();
     answers.set("PUT /v1/cluster/nodes/n-2", {
       status: 307,
-      headers: { location: "https://leader.example.com/api/admin/cluster/nodes/n-2" },
+      headers: { location: "https://leader.example.com/x" },
       body: { error: { code: "not_leader", message: "m" } },
     });
     const res = await w.admin.call("PUT", `${BASE}/nodes/n-2`, { priority: 5 });
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("https://leader.example.com/api/admin/cluster/nodes/n-2");
+    expect(res.status).not.toBe(307);
+    expect(res.headers.get("location")).toBeNull();
   });
 });
 

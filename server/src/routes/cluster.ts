@@ -206,20 +206,14 @@ export function parseEventsLimit(raw: string | null): number | undefined {
   return n;
 }
 
-/** 2xx answers pass through; every other runtime answer keeps its status and code. */
+/** 2xx answers pass through; every other runtime answer keeps its status, code and details (`not_leader` is a 503 whose `details.leader_id` names the leader; redirects are never followed or relayed). */
 function failure(res: CtlRes): Response {
   const err = decodeError(res);
-  const loc = res.headers["location"];
-  if (res.status === 307 && loc) {
-    const r = json({ error: { code: err.code, message: "not the leader" } }, 307);
-    r.headers.set("location", loc);
-    return r;
-  }
   const details = err.details && typeof err.details === "object" && !Array.isArray(err.details) && Object.keys(err.details).length
     ? (err.details as Record<string, unknown>)
     : undefined;
   const bare = err.message.replace(/^runtime: \d+ [a-z_0-9]+: /, "");
-  throw new AppError(res.status, err.code, bare || err.code, details);
+  throw new AppError(res.status >= 300 && res.status < 400 ? 502 : res.status, err.code, bare || err.code, details);
 }
 
 export function registerCluster(r: Router, deps: Deps): void {
