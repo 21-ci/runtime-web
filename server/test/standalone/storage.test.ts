@@ -88,13 +88,18 @@ describe("diskAssets", () => {
     await writeFile(join(d, "assets", "z.unknown"), "q");
     const m = await diskAssets(d);
     expect(Object.keys(m).sort()).toEqual(["/assets/a.js", "/assets/i.png", "/assets/z.unknown", "/index.html"]);
-    expect(m["/assets/a.js"].type).toMatch(/javascript/);
-    expect(m["/assets/a.js"].enc).toBe("text");
-    expect((await m["/assets/a.js"].load()).default).toBe("x=1");
-    expect(m["/assets/i.png"].enc).toBe("b64");
-    expect((await m["/assets/i.png"].load()).default).toBe(Buffer.from([1, 2, 3]).toString("base64"));
-    expect(m["/assets/z.unknown"].type).toBe("application/octet-stream");
-    expect(m["/index.html"].etag).toMatch(/^"[0-9a-f]{32}"$/);
+    const a = (k: string) => {
+      const v = m[k];
+      if (!v || !("enc" in v)) throw new Error(`no text/b64 asset ${k}`);
+      return v;
+    };
+    expect(a("/assets/a.js").type).toMatch(/javascript/);
+    expect(a("/assets/a.js").enc).toBe("text");
+    expect((await a("/assets/a.js").load()).default).toBe("x=1");
+    expect(a("/assets/i.png").enc).toBe("b64");
+    expect((await a("/assets/i.png").load()).default).toBe(Buffer.from([1, 2, 3]).toString("base64"));
+    expect(a("/assets/z.unknown").type).toBe("application/octet-stream");
+    expect(a("/index.html").etag).toMatch(/^"[0-9a-f]{32}"$/);
   });
   it("requires index.html", async () => {
     const d = await tmp();
