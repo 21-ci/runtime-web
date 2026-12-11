@@ -1,0 +1,125 @@
+{
+  "title": "Klaster",
+  "cancel": "Bekor qilish",
+  "role": {
+    "voter": "Ovoz beruvchi",
+    "replica": "Replika",
+    "witness": "Guvoh"
+  },
+  "state": {
+    "up": "Ishlayapti",
+    "suspect": "Shubhali",
+    "down": "Ishlamayapti",
+    "draining": "Ishdan chiqarilmoqda",
+    "joining": "Qo‘shilmoqda"
+  },
+  "form": {
+    "advertise": "Aloqa manzili (advertise)",
+    "advertiseInvalid": "Aloqa manzili IP yoki domen bo‘lishi kerak, port ixtiyoriy, sxemasiz.",
+    "region": "Hudud",
+    "priority": "Ustuvorlik (0–100)",
+    "priorityInvalid": "Ustuvorlik 0 dan 100 gacha butun son bo‘lishi kerak."
+  },
+  "create": {
+    "title": "Klaster yaratish",
+    "description": "Bu tugunni yangi klasterning birinchi a’zosiga aylantiring.",
+    "name": "Klaster nomi",
+    "nameRequired": "Klaster nomini kiriting.",
+    "submit": "Klaster yaratish",
+    "done": "Klaster yaratildi"
+  },
+  "join": {
+    "title": "Klasterga qo‘shilish",
+    "description": "Bu tugunni mavjud klasterga token orqali ulang.",
+    "token": "Token",
+    "tokenRequired": "Qo‘shilish tokenini kiriting.",
+    "address": "Manzil (ixtiyoriy)",
+    "addressHint": "Klaster tugunining IP yoki domeni, port ixtiyoriy. Bo‘sh qoldirilsa, token ichidagi manzillar ishlatiladi.",
+    "addressInvalid": "Manzil IP yoki domen bo‘lishi kerak, port ixtiyoriy, sxema va yo‘lsiz.",
+    "submit": "Klasterga qo‘shilish",
+    "done": "Qo‘shilish boshlandi"
+  },
+  "status": {
+    "title": "Klaster",
+    "description": "Ushbu klaster holati.",
+    "leader": "Lider",
+    "term": "Davr",
+    "voters": "Ovoz beruvchilar",
+    "quorum": "Kvorum",
+    "quorumOk": "Kvorum bor",
+    "quorumLost": "Kvorum yo‘q",
+    "leave": "Klasterdan chiqish",
+    "left": "Klasterdan chiqildi"
+  },
+  "leave": {
+    "title": "Klasterdan chiqasizmi?",
+    "description": "Tugun klaster a’zosi bo‘lishdan to‘xtaydi va faqat o‘z ma’lumotlarini saqlaydi.",
+    "confirm": "Klasterdan chiqish"
+  },
+  "nodes": {
+    "title": "Tugunlar",
+    "node": "Tugun",
+    "role": "Rol",
+    "state": "Holat",
+    "priority": "Ustuvorlik",
+    "weight": "Og‘irlik",
+    "lag": "Kechikish",
+    "load": "CPU / Xotira",
+    "actions": "Amallar",
+    "leader": "Lider",
+    "save": "Saqlash",
+    "saved": "Tugun yangilandi",
+    "drain": "Ishdan chiqarish",
+    "undrain": "Ishga qaytarish",
+    "makeLeader": "Lider qilish",
+    "transferred": "Liderlik topshirildi",
+    "forcePromote": "Majburan ko‘tarish",
+    "remove": "O‘chirish",
+    "removed": "Tugun o‘chirildi"
+  },
+  "remove": {
+    "title": "Tugun o‘chirilsinmi?",
+    "description": "{{name}} klasterdan o‘chiriladi va trafik olmaydi.",
+    "confirm": "Tugunni o‘chirish"
+  },
+  "promote": {
+    "title": "Majburan ko‘tarish",
+    "description": "{{name}} ni joriy liderni kutmasdan lider qiling. Eski lider qabul qilgan, ammo replikatsiya qilinmagan yozuvlar yo‘qolishi mumkin.",
+    "type": "Tasdiqlash uchun {{value}} deb yozing",
+    "confirm": "Ko‘tarish",
+    "done": "Tugun ko‘tarildi"
+  },
+  "add": {
+    "open": "Tugun qo‘shish",
+    "title": "Tugun qo‘shish",
+    "description": "Yangi tugun qo‘shilishi uchun bir martalik token yarating.",
+    "role": "Rol",
+    "ttl": "Amal qilish muddati (soniya)",
+    "ttlInvalid": "Muddatni 60 dan 86400 soniyagacha kiriting.",
+    "issue": "Token yaratish",
+    "once": "Faqat bir marta ko‘rsatiladi. Tokenga ega har kim muddat tugaguncha tugun qo‘sha oladi.",
+    "copy": "Tokenni nusxalash",
+    "copied": "Token nusxalandi",
+    "copyFailed": "Tokenni nusxalab bo‘lmadi",
+    "done": "Tayyor"
+  },
+  "settings": {
+    "title": "Klaster sozlamalari",
+    "description": "Nosozlikda almashish va ochiq holat tekshiruvi.",
+    "saved": "Sozlamalar saqlandi",
+    "exposeHeartbeat": "Heartbeat’ni ochish",
+    "exposeHint": "Quyidagi manzilda ochiq holat tekshiruvi — balanslovchilar va DNS almashtirish uchun.",
+    "autoFailover": "Avtomatik almashish",
+    "autoFailoverHint": "Joriy lider javob bermay qolganda yangi lider saylash.",
+    "autoFailback": "Avtomatik qaytish",
+    "autoFailbackHint": "Eng yuqori ustuvorlikdagi tugun yetib olgach, liderlikni unga qaytarish.",
+    "heartbeatMs": "Heartbeat (ms)",
+    "electionMs": "Saylov taymauti (ms)",
+    "timingInvalid": "Heartbeat 100–10000 ms, saylov taymauti kamida 4× heartbeat va ko‘pi bilan 60000 ms bo‘lishi kerak.",
+    "saveTiming": "Intervallarni saqlash"
+  },
+  "events": {
+    "title": "Hodisalar",
+    "empty": "Hozircha hodisa yo‘q."
+  }
+}

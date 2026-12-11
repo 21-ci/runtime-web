@@ -16,6 +16,7 @@ import { BrandingSection } from "@/components/features/branding/branding-section
 import { TelemetryNotice } from "@/components/features/admin/telemetry-notice";
 import { GithubAppSettings } from "@/components/features/admin/github-app-settings";
 import { TelegramSettings } from "@/components/features/admin/telegram-settings";
+import { ClusterSection } from "@/components/features/admin/cluster/cluster-section";
 import { UpdatesSection } from "@/components/features/admin/update-notice";
 import { QueryError } from "@/components/features/empty/query-error";
 import { SettingsSection } from "@/components/layout/settings-section";
@@ -59,6 +60,7 @@ function AdminSettingsPage() {
         <UpdatesSection />
         <GithubAppSettings />
         <TelegramSettings />
+        <ClusterSection />
         <TelemetryNotice />
       </div>
       <BrandingSection />

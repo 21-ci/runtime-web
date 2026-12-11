@@ -15,6 +15,7 @@ import branches from "./en/branches.json";
 import operator from "./en/operator.json";
 import plans from "./en/plans.json";
 import platform from "./en/platform.json";
+import cluster from "./en/cluster.json";
 import branding from "./en/branding.json";
 import common from "./en/common.json";
 import domains from "./en/domains.json";
@@ -51,6 +52,7 @@ export const en = {
   operator,
   plans,
   platform,
+  cluster,
   branding,
   common,
   domains,

@@ -1,0 +1,125 @@
+{
+  "title": "Cluster",
+  "cancel": "Cancel",
+  "role": {
+    "voter": "Voter",
+    "replica": "Replica",
+    "witness": "Witness"
+  },
+  "state": {
+    "up": "Up",
+    "suspect": "Suspect",
+    "down": "Down",
+    "draining": "Draining",
+    "joining": "Joining"
+  },
+  "form": {
+    "advertise": "Advertise address",
+    "advertiseInvalid": "Advertise address must be an IP or domain with an optional port, without a scheme.",
+    "region": "Region",
+    "priority": "Priority (0–100)",
+    "priorityInvalid": "Priority must be a whole number from 0 to 100."
+  },
+  "create": {
+    "title": "Create cluster",
+    "description": "Make this node the first member of a new cluster.",
+    "name": "Cluster name",
+    "nameRequired": "Enter a cluster name.",
+    "submit": "Create cluster",
+    "done": "Cluster created"
+  },
+  "join": {
+    "title": "Join cluster",
+    "description": "Join this node to an existing cluster with a join token.",
+    "token": "Token",
+    "tokenRequired": "Paste the join token.",
+    "address": "Address (optional)",
+    "addressHint": "IP or domain of a cluster node, with an optional port. Leave empty to use the addresses inside the token.",
+    "addressInvalid": "Address must be an IP or domain with an optional port, without a scheme or path.",
+    "submit": "Join cluster",
+    "done": "Join started"
+  },
+  "status": {
+    "title": "Cluster",
+    "description": "Health of this cluster.",
+    "leader": "Leader",
+    "term": "Term",
+    "voters": "Voters",
+    "quorum": "Quorum",
+    "quorumOk": "Quorum",
+    "quorumLost": "No quorum",
+    "leave": "Leave cluster",
+    "left": "Left the cluster"
+  },
+  "leave": {
+    "title": "Leave the cluster?",
+    "description": "This node stops serving as a cluster member and keeps only its own data.",
+    "confirm": "Leave cluster"
+  },
+  "nodes": {
+    "title": "Nodes",
+    "node": "Node",
+    "role": "Role",
+    "state": "State",
+    "priority": "Priority",
+    "weight": "Weight",
+    "lag": "Lag",
+    "load": "CPU / Memory",
+    "actions": "Actions",
+    "leader": "Leader",
+    "save": "Save",
+    "saved": "Node updated",
+    "drain": "Drain",
+    "undrain": "Undrain",
+    "makeLeader": "Make leader",
+    "transferred": "Leadership transferred",
+    "forcePromote": "Force promote",
+    "remove": "Remove",
+    "removed": "Node removed"
+  },
+  "remove": {
+    "title": "Remove node?",
+    "description": "{{name}} is removed from the cluster and stops receiving traffic.",
+    "confirm": "Remove node"
+  },
+  "promote": {
+    "title": "Force promote",
+    "description": "Make {{name}} the leader without waiting for the current leader. Writes the old leader accepted but did not replicate can be lost.",
+    "type": "Type {{value}} to confirm",
+    "confirm": "Promote",
+    "done": "Node promoted"
+  },
+  "add": {
+    "open": "Add node",
+    "title": "Add node",
+    "description": "Issue a one-time token the new node uses to join.",
+    "role": "Role",
+    "ttl": "Valid for (seconds)",
+    "ttlInvalid": "Enter a validity from 60 to 86400 seconds.",
+    "issue": "Issue token",
+    "once": "Shown once. Anyone with this token can join a node until it expires.",
+    "copy": "Copy token",
+    "copied": "Token copied",
+    "copyFailed": "Could not copy the token",
+    "done": "Done"
+  },
+  "settings": {
+    "title": "Cluster settings",
+    "description": "Failover behaviour and the public health endpoint.",
+    "saved": "Settings saved",
+    "exposeHeartbeat": "Expose heartbeat",
+    "exposeHint": "Serve a public health check at the URL below, for load balancers and DNS failover.",
+    "autoFailover": "Automatic failover",
+    "autoFailoverHint": "Elect a new leader when the current one stops responding.",
+    "autoFailback": "Automatic failback",
+    "autoFailbackHint": "Hand leadership back to the highest-priority node once it has caught up.",
+    "heartbeatMs": "Heartbeat (ms)",
+    "electionMs": "Election timeout (ms)",
+    "timingInvalid": "Heartbeat must be 100–10000 ms and the election timeout at least 4× the heartbeat, at most 60000 ms.",
+    "saveTiming": "Save timing"
+  },
+  "events": {
+    "title": "Events",
+    "empty": "No events yet."
+  }
+}
