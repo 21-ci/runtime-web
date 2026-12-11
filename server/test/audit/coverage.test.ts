@@ -89,6 +89,13 @@ const AUDITED: Record<string, string[]> = {
   "DELETE /api/admin/branding": ["branding.reset"],
   "PUT /api/admin/branding/assets/:kind": ["branding.asset_update"],
   "DELETE /api/admin/branding/assets/:kind": ["branding.asset_delete"],
+  "PUT /api/me/password": ["me.password_change"],
+  "POST /api/me/sessions/revoke-others": ["me.sessions_revoke_others"],
+  "DELETE /api/me/sessions/:id": ["me.session_revoke"],
+  "POST /api/me/totp/confirm": ["me.totp_enable"],
+  "POST /api/me/totp/disable": ["me.totp_disable"],
+  "POST /api/me/recovery-codes": ["me.recovery_codes_regenerate"],
+  "DELETE /api/me/identities/:id": ["me.identity_unlink"],
   // Setup's first org is audited by createOrg.
   "POST /api/setup": ["org.create"],
 };
@@ -102,14 +109,8 @@ const NOT_AUDITED: Record<string, string> = {
   "POST /api/auth/login": "session lifecycle; sessions table is the record",
   "POST /api/auth/mfa": "session lifecycle",
   "POST /api/auth/logout": "session lifecycle",
-  "PUT /api/me/password": "self-service on own account; no org scope",
-  "POST /api/me/sessions/revoke-others": "self-service session management",
-  "DELETE /api/me/sessions/:id": "self-service session management",
-  "POST /api/me/totp/enroll": "self-service 2FA",
-  "POST /api/me/totp/confirm": "self-service 2FA",
-  "POST /api/me/totp/disable": "self-service 2FA",
-  "POST /api/me/recovery-codes": "self-service 2FA",
-  "POST /api/me/oauth/:provider/link": "starts an OAuth redirect; no state change yet",
+  "POST /api/me/totp/enroll": "a pending enrolment; confirming it is audited",
+  "POST /api/me/oauth/:provider/link": "starts an OAuth redirect; the callback audits me.identity_link",
   "PUT /api/internal/assets/:id/:part": "internal asset upload chunks; the deploy that uses them is audited",
 };
 

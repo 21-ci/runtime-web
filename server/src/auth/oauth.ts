@@ -13,13 +13,16 @@
 // resolved here: the runtime's egress guard refuses private addresses at fetch.
 
 import { constantTimeEqual, sha256 } from "../crypto/hash.ts";
-import { base64url, randomToken } from "../crypto/random.ts";
+import { base64url, newId, randomToken } from "../crypto/random.ts";
+import { auditStmt } from "../audit/audit.ts";
 import { clearCookie, getCookie, oauthStateCookieName, setCookie } from "../http/cookies.ts";
 import { AppError, conflict, invalid, notFound } from "../http/errors.ts";
 import type { Db, Stmt } from "../storage/types.ts";
 import { loginUser, type Client, type LoginOutcome } from "./login.ts";
+import { recordLogin } from "./events.ts";
+import { getPolicy } from "./policy.ts";
 import { lookupSession, sessionCookie } from "./session.ts";
-import { dbOf, getUserByEmail, normalizeEmail, sealerOf, type AuthDeps } from "./types.ts";
+import { dbOf, getUserByEmail, getUserById, normalizeEmail, sealerOf, type AuthDeps } from "./types.ts";
 import { openCompat } from "../crypto/seal.ts";
 import { dohAddrs } from "../domains/doh.ts";
 
@@ -257,13 +260,16 @@ export function isPrivateHost(host: string): boolean {
  * link-local, ULA or metadata address. A failed lookup fails closed. The runtime's own fetch resolves
  * again, so this narrows rather than closes DNS rebinding; only an admin can set the issuer.
  */
-export async function assertPublicHost(deps: AuthDeps, host: string): Promise<void> {
+export const assertPublicHost = (deps: AuthDeps, host: string): Promise<void> => assertResolvesPublic(fetchOf(deps), host);
+
+/** assertPublicHost with the DoH lookup made through f. */
+export async function assertResolvesPublic(f: typeof fetch, host: string): Promise<void> {
   const h = host.toLowerCase().replace(/^\[|\]$/g, "");
   if (isPrivateHost(h)) throw new Error("oauth: host is not public");
   if (/^[\d.]+$/.test(h) || h.includes(":")) return; // an address literal: nothing to resolve
   let addrs: string[];
   try {
-    addrs = await dohAddrs(fetchOf(deps))(h);
+    addrs = await dohAddrs(f)(h);
   } catch (e) {
     throw new Error(`oauth: cannot resolve ${h}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
   }
@@ -410,7 +416,16 @@ export async function oauthCallback(deps: AuthDeps, providerId: string, req: Req
     const idn = await db.first<{ user_id: string }>("SELECT user_id FROM identities WHERE provider = ? AND subject = ?", [p.id, ident.subject]);
     if (idn && idn.user_id !== st.linkUser) return done(`${back}${back.includes("?") ? "&" : "?"}error=identity_taken`);
     if (!idn) {
-      await db.run("INSERT INTO identities (provider, subject, user_id, email) VALUES (?, ?, ?, ?)", [p.id, ident.subject, st.linkUser, ident.email]);
+      const now = deps.now();
+      const id = newId("idn", now);
+      await db.batch([
+        {
+          sql: "INSERT INTO identities (id, provider, subject, user_id, email, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+          args: [id, p.id, ident.subject, st.linkUser, ident.email, now],
+        },
+        auditStmt(now, { actor: { userId: st.linkUser }, action: "me.identity_link", target: st.linkUser, detail: { id, provider: p.id } }),
+      ]);
+      await recordLogin(db, now, { userId: st.linkUser, email: cur.user.email, ip: client.ip, ua: client.ua, method: "oauth", result: "linked" });
     }
     return done(back);
   }
@@ -484,6 +499,45 @@ async function link(deps: AuthDeps, provider: ProviderId, ident: Identity): Prom
   if (idn) return { userId: idn.user_id };
   const u = await getUserByEmail(db, ident.email);
   return u ? "link_required" : "no_account";
+}
+
+/** api-web §5.1 Identity: a provider sign-in linked to the caller. */
+export interface IdentityJson {
+  id: string;
+  provider: string;
+  /** The provider account's email, or its subject when there is none. */
+  display: string;
+  created_at: number | null;
+}
+
+export async function listIdentities(db: Db, userId: string): Promise<IdentityJson[]> {
+  const rows = await db.all<{ id: string; provider: string; subject: string; email: string | null; created_at: number | null }>(
+    "SELECT id, provider, subject, email, created_at FROM identities WHERE user_id = ? ORDER BY created_at, provider, subject",
+    [userId],
+  );
+  return rows.map((r) => ({ id: r.id, provider: r.provider, display: r.email || r.subject, created_at: r.created_at === null ? null : Number(r.created_at) }));
+}
+
+/**
+ * Removes one of userId's linked identities. Refused (409 last_sign_in_method) when it is the only way left
+ * to sign in: no usable password (none set, or password sign-in disabled for non-admins) and no other identity.
+ */
+export async function unlinkIdentity(deps: AuthDeps, userId: string, id: string): Promise<void> {
+  const db = await dbOf(deps);
+  const rows = await db.all<{ id: string; provider: string }>("SELECT id, provider FROM identities WHERE user_id = ?", [userId]);
+  const hit = rows.find((r) => r.id === id);
+  if (!hit) throw notFound();
+  if (rows.length === 1) {
+    const u = await getUserById(db, userId);
+    if (!u) throw notFound();
+    const passwordWorks = u.pw_hash !== "" && (Number(u.instance_admin) !== 0 || !(await getPolicy(db)).passwordLoginDisabled);
+    if (!passwordWorks) throw conflict("last_sign_in_method", "this is the only way left to sign in");
+  }
+  const now = deps.now();
+  await db.batch([
+    { sql: "DELETE FROM identities WHERE id = ? AND user_id = ?", args: [id, userId] },
+    auditStmt(now, { actor: { userId }, action: "me.identity_unlink", target: userId, detail: { id, provider: hit.provider } }),
+  ]);
 }
 
 /** 409 sso_not_configured guard for callers saving policy + providers together. */

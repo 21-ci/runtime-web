@@ -2,11 +2,13 @@
 
 import type { Deps } from "../app.ts";
 import { oauthCallback, oauthStart } from "../auth/oauth.ts";
-import { authOf, requireSession } from "../auth/middleware.ts";
+import { authOf, requireSession, withRetryAfter } from "../auth/middleware.ts";
+import { reauthenticate } from "../auth/totp.ts";
 import { setSessionCookie } from "../auth/session.ts";
 import { json, readJson } from "../http/json.ts";
 import type { Router } from "../http/router.ts";
 import { clientOf } from "./auth.ts";
+import { codeAs422 } from "./me.ts";
 
 function redirect(location: string, cookies: string[]): Response {
   const h = new Headers({ location, "cache-control": "no-store" });
@@ -20,15 +22,19 @@ export function registerOAuth(r: Router, deps: Deps): void {
     return redirect(out.location, [out.setCookie]);
   });
 
-  // Linking is only possible from a signed-in session (never by matching email at login).
+  // Linking is only possible from a signed-in session (never by matching email at login), and needs the
+  // password or a current TOTP code: a stolen session must not plant a lasting way back in.
   r.post(
     "/api/me/oauth/:provider/link",
-    requireSession(deps, async (ctx) => {
+    requireSession(deps, withRetryAfter(codeAs422(async (ctx) => {
       const body = await readJson(ctx.req);
       const next = typeof body.next === "string" ? body.next : "/me/security";
-      const out = await oauthStart(deps, ctx.params.provider ?? "", next, authOf(ctx).user.id);
+      const userId = authOf(ctx).user.id;
+      const str = (v: unknown) => (typeof v === "string" ? v : "");
+      await reauthenticate(deps, userId, str(body.password), str(body.code));
+      const out = await oauthStart(deps, ctx.params.provider ?? "", next, userId);
       return json({ location: out.location }, 200, { "set-cookie": out.setCookie });
-    }),
+    }))),
   );
 
   r.get("/api/auth/oauth/:provider/callback", async (ctx) => {

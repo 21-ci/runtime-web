@@ -352,7 +352,7 @@ Notes:
 | GET | `/api/auth/oauth/{provider}/start` | public | `?next=<path>` | `302` to the provider; sets the state+PKCE cookie (10 min) | `404 not_found` (provider not configured) |
 | GET | `/api/auth/oauth/{provider}/callback` | public | `?code&state` | `302` to `next` (full session), or to `/login/mfa` (MFA-pending cookie) | redirects to `/login?error=<code>` |
 
-| POST | `/api/me/oauth/{provider}/link` | session | `{next?: string}` (default `/me/security`) | `200 {location: string}` (navigate there) + state cookie; the callback attaches the identity to the signed-in user and redirects to `next` without a new session | `404 not_found` (provider not configured); callback redirects to `next?error=identity_taken` when the identity belongs to another user |
+| POST | `/api/me/oauth/{provider}/link` | session | `{password?: string; code?: string; next?: string}` (default `/me/security`); the current password, or a current TOTP `code` when 2FA is on | `200 {location: string}` (navigate there) + state cookie; the callback attaches the identity to the signed-in user (audit `me.identity_link`, login event `result: "linked"`) and redirects to `next` without a new session | `401 invalid_credentials` (wrong or missing password), `422 invalid_code`, `429 rate_limited` (both count toward the per-user lockout), `404 not_found` (provider not configured); callback redirects to `next?error=identity_taken` when the identity belongs to another user |
 
 `{provider}` is `github`, `google` or `oidc`. Callback error codes (shown on the login page):
 `oauth_state_invalid`, `email_unverified`, `no_account` (no user has that verified email; **no user is
@@ -383,6 +383,10 @@ endpoints must be `https`. Discovery is cached per issuer for 10 minutes.
 | POST | `/api/me/totp/disable` | session | `{password: string; code: string}` | `204` | `401 invalid_credentials`, `422 invalid_code`, `409 totp_not_enabled` |
 | POST | `/api/me/recovery-codes` | session | `{password: string}` | `200 {recovery_codes: string[]}` (old ones invalidated) | `401 invalid_credentials`, `409 totp_not_enabled` |
 | GET | `/api/me/logins` | session | `?limit` (default 50, max 200) | `200 {items: LoginEvent[]}` (own only, newest first) | |
+| GET | `/api/me/identities` | session | | `200 {items: Identity[]}` (own only, oldest first) | |
+| DELETE | `/api/me/identities/{id}` | session | `{password?: string; code?: string}` as for linking | `204` | `401 invalid_credentials`, `422 invalid_code`, `404 not_found` (not the caller's identity), `409 last_sign_in_method` (no usable password, i.e. password sign-in is disabled for non-admins, and no other identity) |
+
+Password change, session revocation, 2FA confirm/disable, recovery-code regeneration and identity link/unlink each write an instance-wide audit row (`me.*`) with the caller as actor and target. An admin password reset also removes the user's linked identities.
 
 ```ts
 type SessionInfo = {
@@ -394,7 +398,13 @@ type SessionInfo = {
 type LoginEvent = {
   id: string; at: number; ip: string; ua: string;
   method: "password" | "oauth" | "invite";
-  result: "ok" | "bad_password" | "bad_totp" | "rate_limited" | "disabled" | "sso_only" | "mfa_pending";
+  result: "ok" | "bad_password" | "bad_totp" | "rate_limited" | "disabled" | "sso_only" | "mfa_pending" | "linked";
+};
+type Identity = {
+  id: string;
+  provider: "github" | "google" | "oidc";
+  display: string;            // the provider account's email, or its subject when it has none
+  created_at: number | null;  // null for identities linked before this was recorded
 };
 ```
 

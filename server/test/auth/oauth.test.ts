@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { isPrivateHost, resetDiscoveryCache, safeNext, setProvider, type ProviderInput } from "../../src/auth/oauth.ts";
-import { addUser, enableTotp, setupAdmin, testApp, type Client } from "./helpers.ts";
+import { addUser, codeFor, enableTotp, errCode, PW, setupAdmin, signIn, testApp, type Client } from "./helpers.ts";
+import { setPolicy } from "../../src/auth/policy.ts";
 import type { TestApp } from "../harness.ts";
 
 const ISSUER = "https://idp.example.com";
@@ -77,8 +78,8 @@ async function linkedUser(app: TestApp, email: string, provider = "oidc", subjec
 }
 
 /** Runs the link flow for a signed-in client; returns the callback response. */
-async function linkFlow(app: TestApp, c: Client, provider = "oidc", next = "/me/security"): Promise<Response> {
-  const res = await c.call("POST", `/api/me/oauth/${provider}/link`, { next });
+async function linkFlow(app: TestApp, c: Client, provider = "oidc", next = "/me/security", auth: Record<string, string> = { password: PW }): Promise<Response> {
+  const res = await c.call("POST", `/api/me/oauth/${provider}/link`, { next, ...auth });
   expect(res.status).toBe(200);
   const start = ((await res.json()) as { location: string }).location;
   const state = new URL(start).searchParams.get("state") as string;
@@ -148,10 +149,91 @@ describe("oauth", () => {
     await withProvider(app);
     expect((await app.call("POST", "/api/me/oauth/oidc/link", { body: {}, headers: { origin: "https://console.test" } })).status).toBe(401);
     const admin = await setupAdmin(app);
-    expect((await admin.call("POST", "/api/me/oauth/oidc/link", {}, { "x-csrf-token": "bad" })).status).toBe(403);
-    expect((await admin.call("POST", "/api/me/oauth/bogus/link", {})).status).toBe(404);
+    expect((await admin.call("POST", "/api/me/oauth/oidc/link", { password: PW }, { "x-csrf-token": "bad" })).status).toBe(403);
+    expect((await admin.call("POST", "/api/me/oauth/bogus/link", { password: PW })).status).toBe(404);
     await linkedUser(app, "u@example.com", "oidc", "sub-1");
     expect(loc(await linkFlow(app, admin))).toBe("/me/security?error=identity_taken");
+  });
+
+  it("link needs the current password, or a TOTP code once 2FA is on", async () => {
+    await withProvider(app);
+    const admin = await setupAdmin(app);
+    for (const body of [{}, { password: "wrong password!" }]) {
+      const res = await admin.call("POST", "/api/me/oauth/oidc/link", body);
+      expect(res.status).toBe(401);
+      expect(await errCode(res)).toBe("invalid_credentials");
+    }
+    // a code means nothing without 2FA: the password is still asked for
+    expect((await admin.call("POST", "/api/me/oauth/oidc/link", { code: "123456" })).status).toBe(401);
+    const { url } = await enableTotp(app, admin);
+    expect((await admin.call("POST", "/api/me/oauth/oidc/link", { code: "000000" })).status).toBe(422);
+    idp.userinfo = { sub: "sub-9", email: "x@example.com", email_verified: true };
+    expect(loc(await linkFlow(app, admin, "oidc", "/me/security", { code: await codeFor(app, url) }))).toBe("/me/security");
+    expect(await app.deps.storage.db.first("SELECT 1 AS x FROM identities WHERE subject = 'sub-9'")).not.toBeNull();
+  });
+
+  it("a link writes an audit row and a login event", async () => {
+    await withProvider(app);
+    const admin = await setupAdmin(app);
+    idp.userinfo = { sub: "sub-9", email: "x@example.com", email_verified: true };
+    await linkFlow(app, admin);
+    const db = app.deps.storage.db;
+    const idn = await db.first<{ id: string; user_id: string; created_at: number }>("SELECT id, user_id, created_at FROM identities WHERE subject = 'sub-9'");
+    expect(idn?.id).toMatch(/^idn/);
+    expect(Number(idn?.created_at)).toBe(app.deps.now());
+    const a = await db.first<{ actor_id: string; target: string; data: string; org_id: string | null }>("SELECT actor_id, target, data, org_id FROM audit WHERE action = 'me.identity_link'");
+    expect(a).toMatchObject({ actor_id: idn?.user_id, target: idn?.user_id, org_id: null });
+    expect(JSON.parse(a?.data ?? "{}")).toEqual({ id: idn?.id, provider: "oidc" });
+    const ev = await db.first<{ method: string; result: string }>("SELECT method, result FROM login_events WHERE user_id = ? AND result = 'linked'", [idn?.user_id ?? ""]);
+    expect(ev).toMatchObject({ method: "oauth", result: "linked" });
+    // linking the same identity again writes nothing new
+    await linkFlow(app, admin);
+    expect(Number((await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM audit WHERE action = 'me.identity_link'"))?.n)).toBe(1);
+  });
+
+  it("lists and unlinks identities; the last sign-in method stays", async () => {
+    await withProvider(app);
+    await setupAdmin(app);
+    await addUser(app, "u@example.com");
+    let u = await signIn(app, "u@example.com");
+    idp.userinfo = { sub: "sub-a", email: "a@corp.example", email_verified: true };
+    await linkFlow(app, u);
+    app.tick(1000);
+    idp.userinfo = { sub: "sub-b", email: "b@corp.example", email_verified: true };
+    await linkFlow(app, u);
+    await app.deps.storage.db.run("UPDATE identities SET email = NULL WHERE subject = 'sub-b'");
+    const list = await u.call("GET", "/api/me/identities");
+    expect(list.status).toBe(200);
+    const items = ((await list.json()) as { items: { id: string; provider: string; display: string; created_at: number }[] }).items;
+    expect(items.map((i) => [i.provider, i.display])).toEqual([["oidc", "a@corp.example"], ["oidc", "sub-b"]]);
+    const [a, b] = items as [(typeof items)[0], (typeof items)[0]];
+
+    // re-authentication, and only the caller's own identity
+    expect((await u.call("DELETE", `/api/me/identities/${a.id}`, {})).status).toBe(401);
+    const admin = await signIn(app, "admin@example.com");
+    expect((await admin.call("DELETE", `/api/me/identities/${a.id}`, { password: PW })).status).toBe(404);
+    expect((await u.call("DELETE", `/api/me/identities/${a.id}`, { password: PW })).status).toBe(204);
+    const row = await app.deps.storage.db.first<{ data: string }>("SELECT data FROM audit WHERE action = 'me.identity_unlink'");
+    expect(JSON.parse(row?.data ?? "{}")).toEqual({ id: a.id, provider: "oidc" });
+
+    // With password sign-in off for non-admins, the one identity left is the only way in.
+    await setPolicy(app.deps.storage.db, { require2fa: false, passwordLoginDisabled: true }, true);
+    const res = await u.call("DELETE", `/api/me/identities/${b.id}`, { password: PW });
+    expect(res.status).toBe(409);
+    expect(await errCode(res)).toBe("last_sign_in_method");
+    await setPolicy(app.deps.storage.db, { require2fa: false, passwordLoginDisabled: false }, true);
+    u = await signIn(app, "u@example.com");
+    expect((await u.call("DELETE", `/api/me/identities/${b.id}`, { password: PW })).status).toBe(204);
+    expect(((await (await u.call("GET", "/api/me/identities")).json()) as { items: unknown[] }).items).toEqual([]);
+  });
+
+  it("an admin password reset removes linked identities", async () => {
+    await withProvider(app);
+    const admin = await setupAdmin(app);
+    const uid = await linkedUser(app, "u@example.com");
+    expect((await admin.call("POST", `/api/admin/users/${uid}/reset-password`, {})).status).toBe(200);
+    expect(await app.deps.storage.db.first("SELECT 1 AS x FROM identities WHERE user_id = ?", [uid])).toBeNull();
+    expect(loc(await flow(app))).toBe("/login?error=link_required");
   });
 
   it("never creates a user: no_account", async () => {

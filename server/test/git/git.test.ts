@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { resetGitResolveCache } from "../../src/git/provider.ts";
 import { errOf, APPS } from "../apps/helpers.ts";
 import { TEST_ORIGIN } from "../harness.ts";
 import { delivery, GIT, gitWorld, SHA_NEW, SHA_OLD, TOKEN } from "./helpers.ts";
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  resetGitResolveCache();
+});
 
 describe("link CRUD", () => {
   it("creates a link, shows the secret once and never returns the token", async () => {
@@ -234,6 +238,24 @@ describe("webhook", () => {
 });
 
 describe("deploy job", () => {
+  it("re-resolves the host before every fetch: a name now pointing at a private address is not called", async () => {
+    const w = await gitWorld();
+    const { hook, secret } = await w.link();
+    // The link was made while the name was public; the attacker then repoints it.
+    w.host.dns["api.github.com"] = ["169.254.169.254"];
+    resetGitResolveCache();
+    await w.push(hook, secret, SHA_NEW);
+    await w.tick();
+    expect(w.host.calls).toEqual([]);
+    expect(w.fake.fromUrlCalls).toHaveLength(0);
+    expect(await delivery(w, SHA_NEW)).toMatchObject({ state: "queued", error: "head_check_unavailable" });
+    // Public again: the retry goes through.
+    w.host.dns["api.github.com"] = ["140.82.112.5"];
+    w.app.tick(60 * 60_000);
+    await w.tick();
+    expect(w.fake.fromUrlCalls).toHaveLength(1);
+  });
+
   it("deploys the head to the app with after_build and posts a commit status with the URL", async () => {
     const w = await gitWorld({ config: { origin: TEST_ORIGIN, sealKey: new Uint8Array(32).fill(7), insecureCookies: false, setupToken: "test-setup-token-0123456789abcdef", runtimePublicUrl: "https://apps.test", defaultPlan: "free" } });
     const { hook, secret } = await w.link();

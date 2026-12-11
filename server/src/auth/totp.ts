@@ -161,6 +161,15 @@ async function checkPassword(deps: AuthDeps, userId: string, password: string): 
   }
 }
 
+/**
+ * Re-authentication for account sign-in changes: the current password, or a current TOTP code when 2FA is on.
+ * Throws 401 invalid_credentials (wrong password) or InvalidCodeError (wrong code); both count toward the lockout.
+ */
+export async function reauthenticate(deps: AuthDeps, userId: string, password: string, code: string): Promise<void> {
+  if (code !== "" && (await totpEnabled(await dbOf(deps), userId))) return verifyTotpCode(deps, userId, code);
+  await checkPassword(deps, userId, password);
+}
+
 /** Statements that delete userId's TOTP and recovery codes. */
 export const clear2faStatements = (userId: string): Stmt[] => [
   { sql: "DELETE FROM recovery_codes WHERE user_id = ?", args: [userId] },

@@ -264,9 +264,11 @@ async function resolveStep(deps: GitDeps, r: DeliveryRow): Promise<void> {
     activate = true;
   }
 
+  const url = await archiveUrl(f, link, sha);
+  if (!url) return retryLater(deps, r, "host_not_public");
   const headers = authHeaders(link.provider, token);
   const body = {
-    url: archiveUrl(link, sha),
+    url,
     ...(headers ? { headers } : {}),
     strip_components: 1,
     ...(link.subdir ? { subdir: link.subdir } : {}),
@@ -323,10 +325,12 @@ async function previewStep(deps: GitDeps, r: DeliveryRow, link: LinkRow, cli: Sc
   const svc = await ensurePreviewService(deps, cli, link, pr, r.ref, sha, fork, existing);
   await cli.putEnv(svc.service_id, !fork || existing?.approved_with_env === 1 ? await previewEnvOf(deps, link) : {});
 
+  const url = await archiveUrl(f, link, sha);
+  if (!url) return retryLater(deps, r, "host_not_public");
   const headers = authHeaders(link.provider, token);
   const meta = head.kind === "head" ? head : { author: "", message: "" };
   const body = {
-    url: archiveUrl(link, sha),
+    url,
     ...(headers ? { headers } : {}),
     strip_components: 1,
     ...(link.subdir ? { subdir: link.subdir } : {}),

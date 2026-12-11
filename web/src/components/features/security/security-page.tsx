@@ -37,6 +37,7 @@ const RESULT_KEY = {
   disabled: "logins.results.disabled",
   sso_only: "logins.results.sso_only",
   mfa_pending: "logins.results.mfa_pending",
+  linked: "logins.results.linked",
 } as const satisfies Record<LoginEvent["result"], string>;
 
 const METHOD_KEY = {

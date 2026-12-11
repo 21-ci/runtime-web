@@ -2,7 +2,7 @@
 // Every call refuses redirects, because the guard strips only some credential headers on a hop and a
 // redirect from a self-hosted instance could otherwise carry the token elsewhere.
 
-import { isPrivateHost } from "../auth/oauth.ts";
+import { assertResolvesPublic, isPrivateHost } from "../auth/oauth.ts";
 import type { WebhookProvider } from "../hooks/verify.ts";
 import { rethrowBudget } from "../jobs/budget.ts";
 
@@ -32,6 +32,35 @@ export function setGitTestOrigin(origin: string | null): void {
 export const gitHostAllowed = (u: URL) => publicLiteral(u.hostname) || isGitTestOrigin(u.origin);
 
 export const isGitTestOrigin = (origin: string) => testOrigin !== null && origin === testOrigin;
+
+const RESOLVE_TTL_MS = 30_000;
+/** Host → when its last public DoH answer stops counting. Only public answers are kept. */
+const resolvedPublic = new Map<string, number>();
+
+/** Forgets every cached DoH answer (tests). */
+export const resetGitResolveCache = () => resolvedPublic.clear();
+
+/**
+ * Whether url may be fetched now: allowed as written and, unless it is the harness's origin, resolving (over DoH)
+ * only to public addresses. Checked before every fetch, since a name that was public when the link was made can
+ * be repointed at a private address later; a public answer is reused for RESOLVE_TTL_MS.
+ */
+export async function gitUrlReachable(f: typeof fetch, url: URL): Promise<boolean> {
+  if (!gitHostAllowed(url)) return false;
+  if (isGitTestOrigin(url.origin)) return true;
+  const host = url.hostname.replace(/\.+$/, "").toLowerCase();
+  const now = Date.now();
+  if ((resolvedPublic.get(host) ?? 0) > now) return true;
+  try {
+    await assertResolvesPublic(f, host);
+  } catch (e) {
+    rethrowBudget(e);
+    resolvedPublic.delete(host);
+    return false;
+  }
+  resolvedPublic.set(host, now + RESOLVE_TTL_MS);
+  return true;
+}
 
 /** The canonical origin of a base URL, or null: https, no credentials, path, query or fragment, not private as written. */
 export function parseBaseUrl(raw: unknown): string | null {
@@ -77,7 +106,7 @@ function api(r: Repo): string {
 
 const repoPath = (r: Repo) => (r.provider === "gitlab" ? `/projects/${encodeURIComponent(r.repo)}` : `/repos/${r.repo}`);
 
-export function archiveUrl(r: Repo, sha: string): string {
+function archiveUrlOf(r: Repo, sha: string): string {
   const base = `${api(r)}${repoPath(r)}`;
   switch (r.provider) {
     case "github":
@@ -87,6 +116,12 @@ export function archiveUrl(r: Repo, sha: string): string {
     case "gitea":
       return `${base}/archive/${sha}.tar.gz`;
   }
+}
+
+/** The archive URL the runtime will fetch, or null when its host does not resolve to public addresses now. */
+export async function archiveUrl(f: typeof fetch, r: Repo, sha: string): Promise<string | null> {
+  const url = archiveUrlOf(r, sha);
+  return (await gitUrlReachable(f, new URL(url))) ? url : null;
 }
 
 export function authHeaders(provider: Provider, token: string | null): Record<string, string> | undefined {
@@ -103,8 +138,8 @@ export function authHeaders(provider: Provider, token: string | null): Record<st
 
 /** Returns the answer, or null for a network failure. The cap holds against a self-hosted server sending without end. */
 async function call(f: typeof fetch, url: string, token: string | null, r: Repo, init: RequestInit = {}): Promise<{ status: number; headers: Headers; body: unknown } | null> {
-  if (!gitHostAllowed(new URL(url))) return null;
   try {
+    if (!(await gitUrlReachable(f, new URL(url)))) return null;
     const res = await f(url, {
       ...init,
       redirect: "error",

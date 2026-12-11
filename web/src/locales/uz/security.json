@@ -81,7 +81,8 @@
       "rate_limited": "Limit oshib ketdi",
       "disabled": "Hisob oʻchirilgan",
       "sso_only": "Faqat SSO orqali",
-      "mfa_pending": "2FA kutilmoqda"
+      "mfa_pending": "2FA kutilmoqda",
+      "linked": "Provayder bogʻlandi"
     }
   },
   "linked": {
@@ -91,7 +92,18 @@
     "failed": "Bogʻlashni boshlab boʻlmadi. Qayta urinib koʻring.",
     "none": "Tashqi kirish provayderlari sozlanmagan.",
     "link": "Bogʻlash",
-    "linkLabel": "{{name}} ni bogʻlash"
+    "linkLabel": "{{name}} ni bogʻlash",
+    "reauth": "Provayderni bogʻlash yoki uzish uchun parolingizni kiriting.",
+    "reauthTotp": "Provayderni bogʻlash yoki uzish uchun parolingizni yoki joriy tasdiqlash kodini kiriting.",
+    "needReauth": "Avval parolingizni kiriting.",
+    "linkedTitle": "Bogʻlangan hisoblar",
+    "noneLinked": "Hali hech qanday provayder bogʻlanmagan.",
+    "linkedAt": "Bogʻlangan: {{time}}",
+    "unlink": "Uzish",
+    "unlinkLabel": "{{name}} ({{account}}) ni uzish",
+    "unlinked": "Provayder uzildi.",
+    "unlinkFailed": "Uzib boʻlmadi. Qayta urinib koʻring.",
+    "lastMethod": "Bu sizning yagona kirish usulingiz, uni uzib boʻlmaydi."
   },
   "toast": {
     "signedOut_one": "Boshqa seansdan chiqildi: {{count}} ta.",
