@@ -39,6 +39,18 @@
 #   --skip-dns-check       do not check that the domains point at this host (the check asks api.ipify.org for
 #                          this host's public address)
 #   -h, --help
+# First-boot bootstrap (all optional; applied once, only while the console has no user):
+#   --admin-email ADDR     e-mail of the first instance admin (turns bootstrap on)
+#   --admin-password-file F  file with the admin's password (min 12 chars); without it one is generated and
+#                          written (0600) to /etc/rtweb/admin-password, never printed
+#   --org SLUG[:NAME]      create this org, the admin as its owner
+#   --users-file F         lines "email[,role[,password]]" (role owner|admin|member, default member); users
+#                          without a password get a generated one in the console data dir (bootstrap-credentials)
+#   --vuln-scan on|off     advisory/component vulnerability scanning (default on)
+#   --update-check on|off  release update checks (default on)
+#   --auto-lock off|low|medium|high  block public traffic of an App on an unacknowledged finding of that severity
+#   --non-interactive      never ask (implies --yes)
+# The settings are written to a 0600 JSON file the console reads once (RTWEB_BOOTSTRAP_FILE) and then deletes.
 # Bare mode only:
 #   --public-url URL       public base of app URLs, RTWEB_APPS_URL (default: https://<apps-domain>)
 #   --default-plan NAME    runtime plan for new org tenants, RTWEB_DEFAULT_PLAN (default: unlimited, the plan in
@@ -178,6 +190,16 @@ RESTORE=""
 RESTORE_MASTER_KEY=""
 RESTORE_REVOKE=""
 
+ADMIN_EMAIL=""
+ADMIN_PW_FILE=""
+ORG_SPEC=""
+USERS_FILE=""
+VULN_SCAN=""
+UPDATE_CHECK=""
+AUTO_LOCK=""
+BOOTSTRAP_FILE=""
+ADMIN_PW_GENERATED=""
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --mode) need_arg "$@"; MODE=$2; shift 2 ;;
@@ -207,7 +229,14 @@ while [ "$#" -gt 0 ]; do
     --dns-token-file) need_arg "$@"; DNS_TOKEN_FILE=$2; WILDCARD=${WILDCARD:-1}; shift 2 ;;
     --per-app-certs) WILDCARD=0; shift ;;
     --caddy-sha256) need_arg "$@"; CADDY_SHA256=$2; shift 2 ;;
-    --yes | -y) ASSUME_YES=1; shift ;;
+    --yes | -y | --non-interactive) ASSUME_YES=1; shift ;;
+    --admin-email) need_arg "$@"; ADMIN_EMAIL=$2; shift 2 ;;
+    --admin-password-file) need_arg "$@"; ADMIN_PW_FILE=$2; shift 2 ;;
+    --org) need_arg "$@"; ORG_SPEC=$2; shift 2 ;;
+    --users-file) need_arg "$@"; USERS_FILE=$2; shift 2 ;;
+    --vuln-scan) need_arg "$@"; VULN_SCAN=$2; shift 2 ;;
+    --update-check) need_arg "$@"; UPDATE_CHECK=$2; shift 2 ;;
+    --auto-lock) need_arg "$@"; AUTO_LOCK=$2; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     --restore) need_arg "$@"; RESTORE=$2; shift 2 ;;
     --master-key) need_arg "$@"; RESTORE_MASTER_KEY=$2; shift 2 ;;
@@ -378,6 +407,7 @@ fi
 if [ -n "$DEFAULT_PLAN" ]; then
   printf '%s' "$DEFAULT_PLAN" | grep -Eq '^[a-z0-9][a-z0-9_-]*$' || die "bad --default-plan '$DEFAULT_PLAN'"
 fi
+check_bootstrap_args
 printf '%s' "$SLUG" | grep -Eq '^[a-z0-9][a-z0-9-]*$' || die "bad RTWEB_SLUG '$SLUG'"
 printf '%s' "$PROJECT" | grep -Eq '^[a-z0-9][a-z0-9_-]*$' || die "bad RTWEB_COMPOSE_PROJECT '$PROJECT'"
 if [ "$MODE" = docker ]; then
@@ -565,6 +595,85 @@ mask_token() {
   fi
 }
 
+# json_str: a JSON string literal for $1 (backslash, quote and control characters escaped).
+json_str() {
+  printf '%s' "$1" | awk 'BEGIN { ORS = "" } { gsub(/\\/, "\\\\\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); gsub(/\r/, ""); if (NR > 1) printf "\\n"; printf "%s", $0 }' |
+    { printf '"'; cat; printf '"'; }
+}
+
+onoff() { case "$2" in on | true | yes | 1) printf true ;; off | false | no | 0) printf false ;; *) die "bad $1 '$2' (on or off)" ;; esac; }
+
+check_bootstrap_args() {
+  [ -n "$ADMIN_EMAIL$ADMIN_PW_FILE$ORG_SPEC$USERS_FILE$VULN_SCAN$UPDATE_CHECK$AUTO_LOCK" ] || return 0
+  [ -n "$ADMIN_EMAIL" ] || die "--admin-email is required with the other bootstrap options"
+  printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[^[:space:]@]+@[^[:space:]@]+$' || die "bad --admin-email"
+  [ -z "$ADMIN_PW_FILE" ] || [ -f "$ADMIN_PW_FILE" ] || die "--admin-password-file: $ADMIN_PW_FILE not found"
+  [ -z "$USERS_FILE" ] || [ -f "$USERS_FILE" ] || die "--users-file: $USERS_FILE not found"
+  [ -z "$USERS_FILE" ] || [ -n "$ORG_SPEC" ] || die "--users-file needs --org (users get their role in that org)"
+  [ -z "$VULN_SCAN" ] || onoff --vuln-scan "$VULN_SCAN" >/dev/null
+  [ -z "$UPDATE_CHECK" ] || onoff --update-check "$UPDATE_CHECK" >/dev/null
+  case "$AUTO_LOCK" in "" | off | low | medium | high) ;; *) die "bad --auto-lock '$AUTO_LOCK' (off, low, medium or high)" ;; esac
+  if [ -n "$ORG_SPEC" ]; then
+    printf '%s' "${ORG_SPEC%%:*}" | grep -Eq '^[a-z0-9][a-z0-9-]*$' || die "bad --org '$ORG_SPEC' (SLUG or SLUG:NAME, slug lowercase)"
+  fi
+}
+
+# write_bootstrap FILE: the bootstrap JSON (0600). Passwords are read from files and never printed or put in argv.
+write_bootstrap() {
+  [ -n "$ADMIN_EMAIL" ] || return 0
+  if [ "$DRY_RUN" = 1 ]; then step "would write $1 (0600) for the first boot"; return 0; fi
+  pw_file=$ADMIN_PW_FILE
+  if [ -z "$pw_file" ]; then
+    pw_file=$ETC/admin-password
+    if [ ! -s "$pw_file" ]; then
+      install -d -m 0700 "$ETC"
+      (umask 077 && printf '%s\n' "$(random_hex 16)" >"$pw_file")
+      ADMIN_PW_GENERATED=$pw_file
+    fi
+  fi
+  pw=$(tr -d '\r\n' <"$pw_file")
+  [ "${#pw}" -ge 12 ] || die "the admin password needs at least 12 characters ($pw_file)"
+  (
+    umask 077
+    {
+      printf '{"admin":{"email":%s,"password":%s}' "$(json_str "$ADMIN_EMAIL")" "$(json_str "$pw")"
+      if [ -n "$ORG_SPEC" ]; then
+        slug=${ORG_SPEC%%:*}
+        case "$ORG_SPEC" in *:*) oname=${ORG_SPEC#*:} ;; *) oname=$slug ;; esac
+        printf ',"org":{"slug":%s,"name":%s}' "$(json_str "$slug")" "$(json_str "$oname")"
+      fi
+      if [ -n "$USERS_FILE" ]; then
+        printf ',"users":['
+        first=1
+        while IFS=, read -r ue ur up || [ -n "$ue" ]; do
+          ue=$(printf '%s' "$ue" | tr -d '[:space:]')
+          case "$ue" in "" | '#'*) continue ;; esac
+          [ "$first" = 1 ] || printf ','
+          first=0
+          printf '{"email":%s,"role":%s' "$(json_str "$ue")" "$(json_str "$(printf '%s' "${ur:-member}" | tr -d '[:space:]')")"
+          [ -z "$up" ] || printf ',"password":%s' "$(json_str "$up")"
+          printf '}'
+        done <"$USERS_FILE"
+        printf ']'
+      fi
+      printf ',"settings":{'
+      sep=""
+      if [ -n "$VULN_SCAN" ]; then printf '%s"vuln_scan_enabled":%s' "$sep" "$(onoff --vuln-scan "$VULN_SCAN")"; sep=,; fi
+      if [ -n "$UPDATE_CHECK" ]; then printf '%s"update_check_enabled":%s' "$sep" "$(onoff --update-check "$UPDATE_CHECK")"; sep=,; fi
+      case "$AUTO_LOCK" in
+      "") ;;
+      off) printf '%s"auto_lock":{"enabled":false,"level":"high"}' "$sep" ;;
+      *) printf '%s"auto_lock":{"enabled":true,"level":"%s"}' "$sep" "$AUTO_LOCK" ;;
+      esac
+      printf '}}\n'
+    } >"$1.new"
+  )
+  chmod 0600 "$1.new"
+  mv "$1.new" "$1"
+  unset pw
+  ok "wrote $1 (0600; the console applies it on first boot, then deletes it)"
+}
+
 need_arg() { [ "$#" -ge 2 ] || die "$1 needs a value (see --help)"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 need() { have "$1" || die "this installer needs '$1' on PATH"; }
@@ -583,6 +692,8 @@ usage() {
   cat <<'EOF'
 usage: install.sh [--mode bare|docker] [--domain HOST] [--apps-domain HOST] [--email ADDR]
                   [--tls auto|staging|internal|none] [--version X.Y.Z] [--yes] [--dry-run] [--skip-dns-check]
+         bootstrap: [--admin-email ADDR] [--admin-password-file F] [--org SLUG[:NAME]] [--users-file F]
+                  [--vuln-scan on|off] [--update-check on|off] [--auto-lock off|low|medium|high] [--non-interactive]
          bare:    [--public-url URL] [--default-plan NAME] [--runtime-version X.Y.Z] [--tarball PATH [--sha256 HEX]]
          docker:  [--image REF] [--install-docker] [--http-port N] [--https-port N] [--docker-subnet CIDR]
                   [--insecure-skip-signature]
@@ -1083,6 +1194,12 @@ install_bare() {
   fi
   # The token goes through the environment of one child process only: never argv, never the terminal. The output
   # goes to a 0600 file in the private temp dir so the setup token can be shown once, in the summary.
+  if [ -n "$ADMIN_EMAIL" ]; then
+    install -d -m 0700 -o rt -g rt "$ETC/bootstrap"
+    write_bootstrap "$ETC/bootstrap/bootstrap.json"
+    chown rt:rt "$ETC/bootstrap/bootstrap.json"
+    export RTWEB_BOOTSTRAP_FILE="$ETC/bootstrap/bootstrap.json"
+  fi
   if (
     RT_ROOT_TOKEN=$(root_token)
     export RT_ROOT_TOKEN
@@ -1099,6 +1216,7 @@ install_bare() {
   rm -f "$tmp/install.log"
 
   wait_for "the console" 60 curl -fsS -H "Host: $DOMAIN" http://127.0.0.1:8080/api/healthz || die "the console does not answer on the node (journalctl -u rt)"
+  rm -f "$ETC/bootstrap/bootstrap.json"
   ok "console answers on the node"
 }
 
@@ -1406,6 +1524,11 @@ install_docker() {
   else
     rm -rf "$DOCKER_DIR/caddy" "$DOCKER_DIR/secrets/dns_token"
   fi
+  if [ -n "$ADMIN_EMAIL" ] && [ "$DRY_RUN" != 1 ]; then
+    install -d -m 0700 -o 10001 -g 10001 "$DOCKER_DIR/bootstrap"
+  fi
+  write_bootstrap "$DOCKER_DIR/bootstrap/bootstrap.json"
+  [ -z "$ADMIN_EMAIL" ] || chown 10001:10001 "$DOCKER_DIR/bootstrap/bootstrap.json"
   write_compose >"$DOCKER_DIR/compose.yaml.new"
   [ "$TLS" = none ] || write_docker_caddyfile >"$DOCKER_DIR/Caddyfile"
   chmod 0600 "$DOCKER_DIR/compose.yaml.new"
@@ -1436,6 +1559,7 @@ install_docker() {
   wait_for "the console container to become healthy" 180 sh -c "[ \"\$(docker inspect -f '{{.State.Health.Status}}' $cid)\" = healthy ]" ||
     die "rtweb did not become healthy: docker compose -p $PROJECT logs rtweb"
   ok "rtweb is healthy"
+  rm -f "$DOCKER_DIR/bootstrap/bootstrap.json"
   # The file exists until setup is done (rtweb-entry deletes it on the next start after setup).
   SETUP_TOKEN=$(docker cp "$cid:/data/rtweb/secrets/setup-token" - 2>/dev/null | tar -xO 2>/dev/null | tr -d '\n' || true)
   if [ -z "$SETUP_TOKEN" ]; then
@@ -1516,6 +1640,7 @@ services:
 EOF
   [ "$TLS" = none ] || printf '      # On-demand TLS check for custom domains, asked by Caddy over the compose network (never published).\n      RTWEB_TLS_ASK_LISTEN: ":8079"\n'
   [ -z "$DEFAULT_PLAN" ] || printf '      RTWEB_DEFAULT_PLAN: %s\n' "$DEFAULT_PLAN"
+  [ -z "$ADMIN_EMAIL" ] || printf '      RTWEB_BOOTSTRAP_FILE: /run/rtweb-bootstrap/bootstrap.json\n'
   if [ "$FILE_SECRETS" = 1 ]; then
     cat <<'EOF'
       RT_ROOT_TOKEN_FILE: /run/secrets/rt_root_token
@@ -1530,6 +1655,9 @@ EOF
   cat <<'EOF'
     volumes:
       - rtweb-data:/data
+EOF
+  [ -z "$ADMIN_EMAIL" ] || printf '      - ./bootstrap:/run/rtweb-bootstrap:rw\n'
+  cat <<'EOF'
     # rt and rtweb-entry write only /data (SQLite temp files go to /data/tmp); this small tmpfs is a safety net.
     tmpfs:
       - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
@@ -1723,6 +1851,10 @@ finish() {
   kv "Console" "$CONSOLE_URL"
   kv "Apps" "$(app_url_pattern)"
   kv "Setup page" "$CONSOLE_URL/setup"
+  if [ -n "$ADMIN_EMAIL" ]; then
+    kv "Admin" "$ADMIN_EMAIL (bootstrapped on first boot; setup page not needed)"
+    [ -z "$ADMIN_PW_GENERATED" ] || kv "Admin password" "generated, in $ADMIN_PW_GENERATED (0600; not printed; delete after the first sign-in)"
+  fi
   if [ -n "$SETUP_TOKEN" ]; then
     printf '  %-14s %s%s%s\n' "Setup token" "$B$G" "$SETUP_TOKEN" "$N" >&2
     say "                 works once; copy it now (it is not shown again)"

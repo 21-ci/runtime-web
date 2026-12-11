@@ -173,6 +173,12 @@ async function ensureService(tenant, cron) {
     await put("RTWEB_SEAL_KEY", randomBytes(32).toString("base64"));
     step(5, "set secret RTWEB_SEAL_KEY (new random key)");
   }
+  // Embedded live update: a tenant key of the console's own tenant that can read services and deploy, nothing else.
+  if (!secrets.has("RTWEB_UPDATE_KEY")) {
+    const { data: key } = await api("POST", `/v1/tenants/${tenant}/keys`, { body: { name: "rtweb-update", scopes: ["services:read", "deploy"] } });
+    await put("RTWEB_UPDATE_KEY", key.secret);
+    step(5, "set secret RTWEB_UPDATE_KEY (tenant key: services:read + deploy)");
+  }
   let setupToken = null;
   if (!secrets.has("RTWEB_SETUP_TOKEN")) {
     setupToken = randomBytes(24).toString("base64url");
@@ -196,6 +202,7 @@ async function setEnv(tenant, svc, extra) {
     RTWEB_APPS_URL: PUBLIC_URL,
     ...(DEFAULT_PLAN ? { RTWEB_DEFAULT_PLAN: DEFAULT_PLAN } : {}),
     ...(VERSION ? { RTWEB_VERSION: VERSION } : {}),
+    ...(process.env.RTWEB_BOOTSTRAP_FILE ? { RTWEB_BOOTSTRAP_FILE: process.env.RTWEB_BOOTSTRAP_FILE } : {}),
     ...extra,
   };
   if (JSON.stringify(Object.entries(env).sort()) !== JSON.stringify(Object.entries(next).sort())) {
