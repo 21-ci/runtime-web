@@ -13,12 +13,22 @@ import { registerTokens } from "./routes/tokens.ts";
 import { registerProjects } from "./routes/projects.ts";
 import { registerLimitsUsage } from "./routes/limits_usage.ts";
 import { registerAdminNode } from "./routes/admin_node.ts";
+import { registerUpdates } from "./routes/updates.ts";
+import { registerNotices } from "./routes/notices.ts";
 import { registerApps } from "./routes/apps.ts";
 import { registerDomains } from "./routes/domains.ts";
 import { registerAudit } from "./routes/audit.ts";
 import { registerSettings } from "./routes/settings.ts";
 import { registerBranding } from "./routes/branding.ts";
 import { registerInternal } from "./routes/internal.ts";
+import { registerRuntime } from "./routes/runtime.ts";
+import type { RuntimeConnector } from "./runtime/connection.ts";
+import { registerGit } from "./routes/git.ts";
+import { registerGithubApp } from "./routes/github_app.ts";
+import { registerTelegram } from "./routes/telegram.ts";
+import { registerAlerts } from "./routes/alerts.ts";
+import { registerAgent } from "./routes/agent.ts";
+import { registerVulns } from "./routes/vulns.ts";
 import type { AppLookup, TxtLookup } from "./domains/types.ts";
 import { appLookup } from "./apps/service.ts";
 import type { RouteInfo } from "./http/router.ts";
@@ -44,10 +54,12 @@ export interface Deps {
   apps?: AppLookup;
   /** TXT lookups for domain verification; defaults to DNS-over-HTTPS. */
   txt?: TxtLookup;
+  /** Standalone mode: the stored runtime connection; absent when the console runs on its runtime (embedded). */
+  runtimeConnector?: RuntimeConnector;
 }
 
 export interface App {
-  fetch(req: Request, info?: { clientIp?: string }): Promise<Response>;
+  fetch(req: Request, info?: { clientIp?: string; waitUntil?: (p: Promise<unknown>) => void }): Promise<Response>;
   /** Registered routes (contract guard). */
   routes(): RouteInfo[];
 }
@@ -68,8 +80,17 @@ export function createApp(deps: Deps): App {
   registerDomains(router, deps);
   registerAudit(router, deps);
   registerSettings(router, deps);
+  registerUpdates(router, deps);
+  registerNotices(router, deps);
   registerBranding(router, deps);
   registerInternal(router, deps);
+  registerGit(router, deps);
+  registerGithubApp(router, deps);
+  registerTelegram(router, deps);
+  registerAlerts(router, deps);
+  registerAgent(router, deps);
+  registerVulns(router, deps);
+  registerRuntime(router, deps);
   registerSpa(router, deps); // keep last: installs the SPA fallback
   const appOrigin = appFrameSources(deps.config.runtimePublicUrl);
   return {
@@ -80,6 +101,7 @@ export function createApp(deps: Deps): App {
           // The runtime-resolved address only (ctx.client.ip, else its x-rt-client-ip, which
           // clients cannot set). X-Forwarded-For is never consulted.
           clientIp: info?.clientIp ?? req.headers.get("x-rt-client-ip") ?? undefined,
+          ...(info?.waitUntil ? { waitUntil: info.waitUntil } : {}),
         }),
         deps.config.origin,
         appOrigin,

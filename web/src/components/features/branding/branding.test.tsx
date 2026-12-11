@@ -1,3 +1,4 @@
+import { defaultIcon } from "./brand";
 import { configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -68,9 +69,23 @@ describe("branding on public pages", () => {
       const { queryClient } = renderAt("/login").options.context;
       await waitFor(() => expect(link.getAttribute("href")).toBe("/api/branding/assets/icon?v=new"));
       queryClient.setQueryData(["branding"], { ...acme, icon_url: null });
-      await waitFor(() => expect(link.getAttribute("href")).toBe("favicon.svg"));
+      await waitFor(() => expect(link.getAttribute("href")).toBe("/favicon.svg"));
     } finally {
       link.remove();
+    }
+  });
+
+  it("resolves the bundled icon from the root, or from <base href> under a path route", () => {
+    window.history.pushState({}, "", "/acme/apps/hello/logs");
+    expect(defaultIcon()).toBe("/favicon.svg");
+    const base = document.createElement("base");
+    base.setAttribute("href", "/s/console/");
+    document.head.appendChild(base);
+    try {
+      expect(defaultIcon()).toBe("/s/console/favicon.svg");
+    } finally {
+      base.remove();
+      window.history.pushState({}, "", "/");
     }
   });
 
@@ -90,11 +105,13 @@ describe("branding on public pages", () => {
 });
 
 describe("branding in the shell", () => {
-  it("shows the sidebar brand and help links in the account menu", async () => {
+  it("shows the brand icon in the top bar and help links in the account menu", async () => {
     useShellHandlers();
-    server.use(http.get("/api/branding", () => HttpResponse.json({ ...acme, logo_light_url: null })));
+    const icon_url = "/api/branding/assets/icon?v=abc";
+    server.use(http.get("/api/branding", () => HttpResponse.json({ ...acme, logo_light_url: null, icon_url })));
     renderAt("/acme");
-    expect(await screen.findByTestId("sidebar-brand")).toHaveTextContent("Acme Cloud");
+    const brand = await screen.findByTestId("shell-brand");
+    await waitFor(() => expect(brand.querySelector("img")).toHaveAttribute("src", icon_url));
     await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
     expect(await screen.findByRole("menuitem", { name: "Get help" })).toHaveAttribute("href", "https://help.acme.test");
     expect(screen.getByRole("menuitem", { name: "Email support" })).toHaveAttribute("href", "mailto:help@acme.test");

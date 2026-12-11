@@ -103,16 +103,16 @@ describe("code editor", () => {
     const cm = EditorView.findFromDOM(editor);
     if (!cm) throw new Error("no EditorView");
     act(() => cm.dispatch({ changes: { from: 0, insert: "// edit\n" } }));
-    await screen.findByRole("button", { name: /save \*/i });
-    act(() => void router.navigate({ to: "/$org/apps/$app/versions", params: { org: "acme", app: "hello" } }));
+    await screen.findByRole("button", { name: /save draft \*/i });
+    act(() => void router.navigate({ to: "/$org/apps/$app/deployments", params: { org: "acme", app: "hello" } }));
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText("Leave without saving?")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: /cancel/i }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(router.state.location.pathname).toBe("/acme/apps/hello/code");
-    act(() => void router.navigate({ to: "/$org/apps/$app/versions", params: { org: "acme", app: "hello" } }));
+    act(() => void router.navigate({ to: "/$org/apps/$app/deployments", params: { org: "acme", app: "hello" } }));
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard changes" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/acme/apps/hello/versions"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/acme/apps/hello/deployments"));
   });
 
   it("cmd+s triggers save mutation", async () => {
@@ -151,22 +151,25 @@ describe("code editor", () => {
     expect(await screen.findByText(/building/i)).toBeInTheDocument();
     built = true;
     const saved = await screen.findByRole("link", { name: /saved v2, not live/i });
-    expect(saved.getAttribute("href")).toContain("/acme/apps/hello/versions");
+    expect(saved.getAttribute("href")).toContain("/acme/apps/hello/deployments");
     // The preview stays on the live version: the runtime cannot address a saved one.
     expect(screen.getByText(/preview shows the live version \(v1\)/i)).toBeInTheDocument();
-    const frame = screen.getByTitle(/preview/i);
-    expect(frame.getAttribute("src")).toContain("https://run.example.test/s/hello/");
+    // Nothing calls the app until someone asks.
+    expect(screen.queryByTitle(/preview/i)).toBeNull();
+    expect(screen.getByRole("link", { name: "https://run.example.test/s/hello/" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /load preview/i })).toBeInTheDocument();
     let promoted: unknown = null;
     server.use(
       http.put(`${BASE}/live`, async ({ request }) => {
         promoted = { body: await request.json(), ifMatch: request.headers.get("if-match") };
-        return HttpResponse.json({ live_version: 2, etag: '"e3"' });
+        return HttpResponse.json({ id: "swt_1", kind: "promote", state: "preparing", to_version: 2 }, { status: 202 });
       }),
+      http.get(`${BASE}/switches/swt_1`, () => HttpResponse.json({ id: "swt_1", kind: "promote", state: "draining", to_version: 2 })),
     );
-    await userEvent.click(screen.getByRole("button", { name: /deploy v2/i }));
+    await userEvent.click(screen.getByRole("button", { name: /deploy changes/i }));
     expect(await screen.findByRole("link", { name: /live v2/i })).toBeInTheDocument();
     expect(promoted).toEqual({ body: { version: 2 }, ifMatch: '"e2"' });
-    expect(screen.queryByRole("button", { name: /deploy v2/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /deploy changes/i })).toBeNull();
   });
 
   it("stale save shows reload dialog", async () => {
@@ -197,7 +200,7 @@ describe("code editor", () => {
     const cm = EditorView.findFromDOM(editor);
     if (!cm) throw new Error("no EditorView");
     act(() => cm.dispatch({ changes: { from: 0, insert: "// one\n" } }));
-    await screen.findByRole("button", { name: /save \*/i });
+    await screen.findByRole("button", { name: /save draft \*/i });
     pressSave();
     act(() => cm.dispatch({ changes: { from: 0, insert: "// two\n" } }));
     release();
@@ -205,7 +208,7 @@ describe("code editor", () => {
     expect(cm.state.doc.toString()).toContain("// two");
     expect(cm.state.doc.toString()).toContain("// one");
     // The text typed during the save is still unsaved.
-    expect(screen.getByRole("button", { name: /save \*/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save draft \*/i })).toBeInTheDocument();
   });
 
   it("diagnostics from 422 shown inline", async () => {

@@ -156,7 +156,7 @@ describe("auth pages", { timeout: 15_000 }, () => {
     renderAt("/me/security");
 
     expect(await screen.findByRole("heading", { name: "Account security" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open navigation" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Organization" })).toBeInTheDocument();
   });
 
   it("fresh instance: / goes to /setup instead of /login", async () => {

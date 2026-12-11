@@ -1,17 +1,109 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
-import { APP_SECTIONS } from "@/components/layout/sidebar";
+import { APP_SECTIONS, APP_TOOLS } from "@/components/layout/nav-config";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+import { EntityTile } from "@/components/ui/icon-tile";
+import { Skeleton } from "@/components/ui/skeleton";
+import { UrlBar } from "@/components/ui/url-bar";
 import type { AppSummary } from "@/hooks/orgs";
+import { cn } from "@/lib/utils";
 
-// AppTabs is the phone-width app navigation: a snap-scrolling tab strip under the top bar with
-// the same sections the sidebar lists on wider screens (where this strip is hidden).
-export function AppTabs({ org, app }: { org: string; app: AppSummary }) {
+import type { AppView } from "./hooks";
+
+const STATE_VARIANT = { ready: "success", failed: "danger", building: "warning", pending: "warning" } as const;
+type KnownState = keyof typeof STATE_VARIANT;
+const isKnownState = (s: string): s is KnownState => s in STATE_VARIANT;
+
+// AppHeader heads the app overview: tile, name (the page h1), state, access, live version and URL. It holds
+// its height while the app loads, so the page below does not jump.
+export function AppHeader({ org, slug, app, view }: { org: string; slug: string; app?: AppSummary | undefined; view?: AppView | undefined }) {
+  const { t } = useTranslation("app-header");
+  const state = app?.status.build_state;
+  return (
+    <div data-testid="app-header" className="mx-auto flex w-full max-w-[1200px] flex-col gap-3 border-b border-line px-4 pt-6 pb-4 md:flex-row md:items-start md:px-8">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <EntityTile kind="app" name={slug} size="md" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="truncate text-2xl font-semibold leading-8 tracking-[-0.4px]">{app?.name ?? slug}</h1>
+          <div className="flex min-h-5 flex-wrap items-center gap-1.5">
+            {!app ? (
+              <Skeleton className="h-5 w-32" />
+            ) : (
+              <>
+                <Badge variant={state && isKnownState(state) ? STATE_VARIANT[state] : "default"} dot title={app.status.last_error ?? undefined}>
+                  {state && isKnownState(state) ? t(`state.${state}`) : state}
+                </Badge>
+                {view ? <Badge variant="blue">{t(`access.${view.access}`)}</Badge> : null}
+                {app.live_version !== null ? (
+                  <Link
+                    to="/$org/apps/$app/deployments"
+                    params={{ org, app: slug }}
+                    title={t("openDeployments")}
+                    className="rounded-md outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
+                  >
+                    <Badge variant="outline">{t("live", { version: app.live_version })}</Badge>
+                  </Link>
+                ) : (
+                  <Badge variant="outline">{t("noLive")}</Badge>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      {view ? <UrlBar url={view.url} className="w-full md:w-[380px] md:shrink-0" /> : <Skeleton className="h-10 w-full md:w-[380px] md:shrink-0" />}
+    </div>
+  );
+}
+
+// useTabShortcuts: "g" then a section's key opens that tab. Never while typing or with a modifier held.
+function useTabShortcuts(org: string, slug: string) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let armedAt = 0;
+    function onKey(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      const armed = Date.now() - armedAt < 1000;
+      armedAt = 0;
+      if (!armed) {
+        if (e.key === "g") armedAt = Date.now();
+        return;
+      }
+      const section = [...APP_SECTIONS, ...APP_TOOLS].find((s) => s.shortcut === e.key);
+      if (section) void navigate({ to: section.to as "/$org/apps/$app", params: { org, app: slug } });
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [navigate, org, slug]);
+}
+
+const TAB =
+  "-mb-px flex h-11 shrink-0 snap-start items-center gap-1 border-b-2 border-transparent px-2.5 text-sm text-muted outline-none transition-colors duration-[120ms] hover:text-text focus-visible:ring-2 focus-visible:ring-focus md:h-10";
+
+// AppTabs is the app navigation at every width: Overview, Deployments, Logs and Settings, then the
+// Tools menu (Code, Data, Analytics; "More" on phones). It sticks to the top while the page scrolls.
+export function AppTabs({ org, slug }: { org: string; slug: string }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const navRef = useRef<HTMLElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
   const { t } = useTranslation("shell");
+  useTabShortcuts(org, slug);
+
+  const base = `/${org}/apps/${slug}`;
+  const rest = location.pathname.replace(/\/$/, "").slice(base.length);
+  const activeTool = APP_TOOLS.find((s) => rest === s.to.slice("/$org/apps/$app".length));
 
   // Fade only the edges that have tabs hidden beyond them.
   function measure() {
@@ -22,41 +114,73 @@ export function AppTabs({ org, app }: { org: string; app: AppSummary }) {
     setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
   }
 
-  // Keep the active tab on screen on narrow widths; the tab bar scrolls, the page does not.
-  useEffect(() => {
-    measure();
-    const active = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    active?.scrollIntoView({ inline: "center", block: "nearest", behavior: "auto" });
-  }, [location.pathname]);
-
   useEffect(() => {
     window.addEventListener("resize", measure);
+    measure();
     return () => window.removeEventListener("resize", measure);
   }, []);
+
+  // Keep the active tab visible when the strip scrolls (phones).
+  useEffect(() => {
+    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ inline: "center", block: "nearest" });
+  }, [location.pathname]);
 
   const fade = edges.start || edges.end ? fadeMask(edges) : undefined;
 
   return (
-    <div className="sticky top-12 z-[5] border-b border-line bg-bg md:hidden">
+    <div className="sticky top-0 z-10 border-b border-line bg-surface">
       <nav
         ref={navRef}
         aria-label={t("nav.appSections")}
         onScroll={measure}
         style={fade}
-        className="flex snap-x snap-mandatory scroll-px-3 gap-1 overflow-x-auto px-3 [scrollbar-width:none]"
+        className="mx-auto flex max-w-[1200px] snap-x gap-0.5 overflow-x-auto px-2 [scrollbar-width:none] md:px-6"
       >
-        {APP_SECTIONS.map((s) => (
-          <Link
-            key={s.to}
-            to={s.to}
-            params={{ org, app: app.slug }}
-            activeOptions={{ exact: s.exact ?? false }}
-            className="-mb-px flex h-10 shrink-0 snap-start items-center border-b-2 border-transparent px-2 text-sm font-medium text-muted outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-focus"
-            activeProps={{ className: "border-text text-text", "aria-current": "page" }}
-          >
-            {t(s.labelKey)}
-          </Link>
-        ))}
+        {APP_SECTIONS.map((s) => {
+          const current = s.also?.some((p) => rest === p || rest.startsWith(`${p}/`)) ?? false;
+          return (
+            <Link
+              key={s.to}
+              to={s.to}
+              params={{ org, app: slug }}
+              title={`g ${s.shortcut}`}
+              activeOptions={{ exact: s.exact ?? false, includeSearch: false }}
+              aria-current={current ? "page" : undefined}
+              className={cn(TAB, current && "border-text text-text")}
+              activeProps={{ className: "border-text text-text", "aria-current": "page" }}
+            >
+              {t(s.labelKey)}
+            </Link>
+          );
+        })}
+        <DropdownMenu>
+          <DropdownMenuTrigger className={cn(TAB, "cursor-pointer", activeTool && "border-text text-text")}>
+            {activeTool ? (
+              t(activeTool.labelKey)
+            ) : (
+              <>
+                <span className="sm:hidden">{t("appNav.more")}</span>
+                <span className="hidden sm:inline">{t("appNav.tools")}</span>
+              </>
+            )}
+            <ChevronDown aria-hidden="true" className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-[200px]">
+            {APP_TOOLS.map((s) => (
+              <DropdownMenuItem
+                key={s.to}
+                onSelect={() => void navigate({ to: s.to as "/$org/apps/$app", params: { org, app: slug } })}
+                className="justify-between"
+              >
+                <span className="flex items-center gap-2">
+                  <s.icon aria-hidden="true" />
+                  {t(s.labelKey)}
+                </span>
+                <kbd className="font-mono text-[11px] text-muted">g {s.shortcut}</kbd>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </nav>
     </div>
   );

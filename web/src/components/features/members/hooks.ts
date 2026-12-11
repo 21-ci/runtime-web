@@ -11,8 +11,9 @@ export type Member = {
   grants: Record<string, string>;
 };
 
-export function useMembers(org: string) {
+export function useMembers(org: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["members", org],
     queryFn: () => api.get<{ items: Member[] }>(`/orgs/${encodeURIComponent(org)}/members`).then((r) => r.items),
   });

@@ -6,6 +6,7 @@
 import type { Deps } from "../app.ts";
 import { dbOf, sealerOf } from "../auth/types.ts";
 import { AppError, conflict, invalid, notFound } from "../http/errors.ts";
+import { rethrowBudget } from "../jobs/budget.ts";
 import { isNotFound, isRuntimeError } from "../runtime/client.ts";
 import type { Scope } from "../runtime/types.ts";
 import { newId } from "../crypto/random.ts";
@@ -15,7 +16,12 @@ import { defaultKey, defaultKeyContext, type Org as OrgRow } from "../orgs/orgs.
 import { runtimeOf } from "../orgs/common.ts";
 
 export const DEFAULT_KEY_NAME = "rtweb-default";
-/** Every tenant scope except keys:write (the default key scopes). */
+/** Holds data:read and nothing else; see apps/data.ts. */
+export const DATA_KEY_NAME = "rtweb-data-browser";
+/**
+ * Every tenant scope except keys:write and data:read (the default key scopes). The runtime grants data:read only to
+ * a key that names it, and row contents must stay out of reach of whatever acts with the default key.
+ */
 export const KEY_SCOPES = [
   "services:read",
   "logs:read",
@@ -28,6 +34,13 @@ export const KEY_SCOPES = [
   "data:admin",
   "sockets:write",
 ] as const satisfies readonly Scope[];
+
+/**
+ * A console-only token scope: it lets a token post to POST /api/orgs/{org}/notify/telegram. The runtime does not know
+ * it, so it is not sent when the key is minted; a token with no other scope gets services:read there (the runtime
+ * refuses a key without scopes).
+ */
+export const NOTIFY_SCOPE = "notify";
 
 /** Retry delay for a failed default-key revoke (RetryInterval in Go). */
 export const REVOKE_BASE_MS = 60_000;
@@ -60,7 +73,7 @@ export interface TokenJson {
 
 export interface TokenReq {
   name: string;
-  scopes: Scope[];
+  scopes: (Scope | typeof NOTIFY_SCOPE)[];
   projects: string[];
   environments: string[];
   expiresAt: number | null;
@@ -88,11 +101,11 @@ export function parseTokenReq(body: unknown, now: number): TokenReq {
   const errs: Record<string, string> = {};
   const name = typeof b.name === "string" ? b.name.trim() : "";
   if (!name) errs.name = "required";
-  const allowed = KEY_SCOPES as readonly string[];
-  let scopes: Scope[] = [];
+  const allowed: readonly string[] = [...KEY_SCOPES, NOTIFY_SCOPE];
+  let scopes: TokenReq["scopes"] = [];
   if (!Array.isArray(b.scopes) || b.scopes.length === 0) errs.scopes = "required";
   else if (b.scopes.some((s) => typeof s !== "string" || !allowed.includes(s))) errs.scopes = "unknown scope";
-  else scopes = [...new Set(b.scopes as string[])] as Scope[];
+  else scopes = [...new Set(b.scopes as string[])] as TokenReq["scopes"];
   const projects = strList(b.projects);
   if (projects === null) errs.projects = "must be a list of slugs";
   const environments = strList(b.environments);
@@ -123,6 +136,11 @@ function fieldOf(msg: string): string {
   return "scopes";
 }
 
+const runtimeScopes = (scopes: TokenReq["scopes"]): Scope[] => {
+  const own = scopes.filter((x): x is Scope => x !== NOTIFY_SCOPE);
+  return own.length ? own : ["services:read"];
+};
+
 /** Mints a custom token and records it. The secret is returned once. */
 export async function createToken(
   deps: Deps,
@@ -146,7 +164,7 @@ export async function createToken(
     .op()
     .createTenantKey(org.tenantId, {
     name: req.name,
-    scopes: req.scopes,
+    scopes: runtimeScopes(req.scopes),
     ...(projectIds.length ? { project_ids: projectIds } : {}),
     ...(req.environments.length ? { environments: req.environments } : {}),
     ...(req.expiresAt !== null ? { expires_at: new Date(req.expiresAt).toISOString() } : {}),
@@ -274,7 +292,8 @@ async function revokePending(deps: Pick<Deps, "storage" | "now" | "rtctl">, row:
   const db = await dbOf(deps);
   try {
     await revokeRuntimeKey(deps, row.tenant_id, row.runtime_key_id);
-  } catch {
+  } catch (e) {
+    rethrowBudget(e);
     const attempts = (row.attempts ?? 0) + 1;
     await db.run("UPDATE pending_key_revokes SET attempts = ?, next_at = ? WHERE runtime_key_id = ?", [
       attempts,

@@ -3,6 +3,7 @@
     "overview": "Overview",
     "members": "Members",
     "tokens": "Tokens",
+    "alerts": "Alerts",
     "auditLog": "Audit log",
     "settings": "Settings",
     "projects": "Projects",
@@ -12,27 +13,40 @@
     "appNavigation": "App navigation",
     "appSections": "App sections",
     "project": "Project",
-    "allAppsInProject": "All apps in project"
+    "allAppsInProject": "All apps in project",
+    "organization": "Organization",
+    "configure": "Configure",
+    "apps": "Apps"
   },
   "appNav": {
     "overview": "Overview",
+    "analytics": "Analytics",
     "code": "Code",
     "logs": "Logs",
+    "dependencies": "Dependencies",
     "triggers": "Triggers",
-    "versions": "Versions",
-    "env": "Env & Secrets",
+    "versions": "Deployments",
+    "branches": "Branches",
+    "env": "Environment",
     "domains": "Domains",
-    "settings": "Settings"
+    "settings": "Settings",
+    "data": "Data",
+    "deployments": "Deployments",
+    "tools": "Tools",
+    "more": "More"
   },
   "instance": {
     "title": "Instance",
     "users": "Users",
     "organizations": "Organizations",
     "auditLog": "Audit log",
-    "node": "Node",
+    "node": "Node health",
     "cache": "Cache",
+    "backups": "Backups",
+    "alerts": "Alerts",
     "domains": "Domains",
-    "settings": "Settings"
+    "settings": "Settings",
+    "runtime": "Runtime"
   },
   "sidebar": {
     "label": "Sidebar",
@@ -59,7 +73,8 @@
     "consoleNavigation": "Console navigation",
     "expandSidebar": "Expand sidebar",
     "expandSidebarTitle": "Expand sidebar (⌘\\)",
-    "search": "Search"
+    "search": "Search",
+    "home": "Home"
   },
   "account": {
     "menu": "Account menu",
@@ -71,7 +86,8 @@
     "help": "Help",
     "getHelp": "Get help",
     "emailSupport": "Email support",
-    "logOut": "Log out"
+    "logOut": "Log out",
+    "instance": "Instance"
   },
   "themeToggle": {
     "label": "Theme",
@@ -105,21 +121,27 @@
     "apps": "Apps",
     "hintNavigate": "↑↓ to navigate",
     "hintSelect": "↵ to select",
-    "hintClose": "esc to close"
+    "hintClose": "esc to close",
+    "goToMembers": "Go to Members",
+    "goToTokens": "Go to Tokens"
   },
   "settings": {
     "org": "Organization settings",
     "members": "Members",
     "tokens": "Tokens",
+    "alerts": "Alerts",
     "auditLog": "Audit log",
     "accountSecurity": "Account security",
     "instanceUsers": "Instance: users",
     "instanceOrgs": "Instance: organizations",
     "instanceAudit": "Instance: audit log",
-    "instanceNode": "Instance: node",
+    "instanceNode": "Instance: node health",
     "instanceCache": "Instance: cache",
+    "instanceBackups": "Instance: backups",
+    "instanceAlerts": "Instance: alerts",
     "instanceDomains": "Instance: domains",
-    "instanceSettings": "Instance: settings"
+    "instanceSettings": "Instance: settings",
+    "instanceRuntime": "Instance: runtime"
   },
   "home": {
     "title": "Runtime Console",
@@ -131,5 +153,14 @@
   "runtimeStatus": {
     "busy": "The runtime is busy. Retry in a moment.",
     "unavailable": "The runtime is unreachable. Changes are not applied until it recovers."
+  },
+  "appSettings": {
+    "env": "Environment & secrets",
+    "domains": "Domains",
+    "triggers": "Triggers",
+    "git": "Git"
+  },
+  "orgNav": {
+    "usage": "Usage"
   }
 }

@@ -1,0 +1,15 @@
+{
+  "dismiss": "Yopish",
+  "open": "Batafsil",
+  "region": "Bildirishnomalar",
+  "severity": {
+    "low": "Past",
+    "medium": "O‘rta",
+    "high": "Yuqori",
+    "critical": "Kritik"
+  },
+  "kind": {
+    "update": "Yangilanish",
+    "advisory": "Xavfsizlik ogohlantirishi"
+  }
+}

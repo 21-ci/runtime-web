@@ -24,6 +24,8 @@
 #   --version X.Y.Z        Runtime Web release (default: the latest)
 #   --yes, -y              never ask; use the flags and the defaults
 #   --dry-run              print every step instead of changing the host (needs no root, no network)
+#   --restore ARCHIVE      bare mode: restore an rt backup into this new node before it first starts; needs
+#                          --master-key FILE (the key that sealed the data), optional --revoke-keys-before TIME
 #   --uninstall            remove Runtime Web (mode from --mode or detected); data volumes stay unless --purge
 #   --purge                with --uninstall --mode docker: also delete the data volumes and the secrets
 #   --wildcard-cert        one wildcard certificate for *.<apps-domain> (Let's Encrypt DNS-01): the default when a
@@ -37,6 +39,18 @@
 #   --skip-dns-check       do not check that the domains point at this host (the check asks api.ipify.org for
 #                          this host's public address)
 #   -h, --help
+# First-boot bootstrap (all optional; applied once, only while the console has no user):
+#   --admin-email ADDR     e-mail of the first instance admin (turns bootstrap on)
+#   --admin-password-file F  file with the admin's password (min 12 chars); without it one is generated and
+#                          written (0600) to /etc/rtweb/admin-password, never printed
+#   --org SLUG[:NAME]      create this org, the admin as its owner
+#   --users-file F         lines "email[,role[,password]]" (role owner|admin|member, default member); users
+#                          without a password get a generated one in the console data dir (bootstrap-credentials)
+#   --vuln-scan on|off     advisory/component vulnerability scanning (default on)
+#   --update-check on|off  release update checks (default on)
+#   --auto-lock off|low|medium|high  block public traffic of an App on an unacknowledged finding of that severity
+#   --non-interactive      never ask (implies --yes)
+# The settings are written to a 0600 JSON file the console reads once (RTWEB_BOOTSTRAP_FILE) and then deletes.
 # Bare mode only:
 #   --public-url URL       public base of app URLs, RTWEB_APPS_URL (default: https://<apps-domain>)
 #   --default-plan NAME    runtime plan for new org tenants, RTWEB_DEFAULT_PLAN (default: unlimited, the plan in
@@ -56,6 +70,11 @@
 #   --http-port N          host port for HTTP (default 80; with --tls none: 8080 on 127.0.0.1)
 #   --https-port N         host port for HTTPS (default 443)
 #   --docker-subnet CIDR   subnet of the compose network, trusted for X-Forwarded-For (default 172.31.221.0/24)
+# Upgrade the node only (bare mode; takes no other install flags):
+#   --upgrade-runtime --runtime-version X.Y.Z
+#                          replace /usr/bin/rt with that verified release and restart it; config and data stay. It needs
+#                          cosign unless X.Y.Z is the pinned version, keeps the old binary at /usr/bin/rt.previous and
+#                          puts it back if the new one does not stay up. An existing rt is otherwise left alone.
 # Both:
 #   --insecure-skip-signature
 #                          install without verifying the Sigstore signature (checksums only). Without this flag
@@ -138,6 +157,8 @@ MODE=""
 TLS=""
 VERSION=""
 RT_VERSION=""
+RT_VERSION_SET=0
+UPGRADE_RT=0
 DOMAIN=""
 APPS_DOMAIN=""
 EMAIL=""
@@ -165,12 +186,26 @@ CADDY_SHA256=""
 DNS_TOKEN=""
 BASE_DOMAIN=""
 
+RESTORE=""
+RESTORE_MASTER_KEY=""
+RESTORE_REVOKE=""
+
+ADMIN_EMAIL=""
+ADMIN_PW_FILE=""
+ORG_SPEC=""
+USERS_FILE=""
+VULN_SCAN=""
+UPDATE_CHECK=""
+AUTO_LOCK=""
+ADMIN_PW_GENERATED=""
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --mode) need_arg "$@"; MODE=$2; shift 2 ;;
     --tls) need_arg "$@"; TLS=$2; shift 2 ;;
     --version) need_arg "$@"; VERSION=${2#v}; shift 2 ;;
-    --runtime-version) need_arg "$@"; RT_VERSION=${2#v}; shift 2 ;;
+    --runtime-version) need_arg "$@"; RT_VERSION=${2#v}; RT_VERSION_SET=1; shift 2 ;;
+    --upgrade-runtime) UPGRADE_RT=1; shift ;;
     --domain) need_arg "$@"; DOMAIN=$2; shift 2 ;;
     --apps-domain) need_arg "$@"; APPS_DOMAIN=$2; shift 2 ;;
     --email) need_arg "$@"; EMAIL=$2; shift 2 ;;
@@ -193,8 +228,18 @@ while [ "$#" -gt 0 ]; do
     --dns-token-file) need_arg "$@"; DNS_TOKEN_FILE=$2; WILDCARD=${WILDCARD:-1}; shift 2 ;;
     --per-app-certs) WILDCARD=0; shift ;;
     --caddy-sha256) need_arg "$@"; CADDY_SHA256=$2; shift 2 ;;
-    --yes | -y) ASSUME_YES=1; shift ;;
+    --yes | -y | --non-interactive) ASSUME_YES=1; shift ;;
+    --admin-email) need_arg "$@"; ADMIN_EMAIL=$2; shift 2 ;;
+    --admin-password-file) need_arg "$@"; ADMIN_PW_FILE=$2; shift 2 ;;
+    --org) need_arg "$@"; ORG_SPEC=$2; shift 2 ;;
+    --users-file) need_arg "$@"; USERS_FILE=$2; shift 2 ;;
+    --vuln-scan) need_arg "$@"; VULN_SCAN=$2; shift 2 ;;
+    --update-check) need_arg "$@"; UPDATE_CHECK=$2; shift 2 ;;
+    --auto-lock) need_arg "$@"; AUTO_LOCK=$2; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --restore) need_arg "$@"; RESTORE=$2; shift 2 ;;
+    --master-key) need_arg "$@"; RESTORE_MASTER_KEY=$2; shift 2 ;;
+    --revoke-keys-before) need_arg "$@"; RESTORE_REVOKE=$2; shift 2 ;;
     --uninstall) UNINSTALL=1; shift ;;
     --purge) PURGE=1; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -204,6 +249,8 @@ done
 
 init_ui
 init_tty
+
+check_restore_args
 
 # --- uninstall -----------------------------------------------------------------------------------------------------
 if [ "$UNINSTALL" = 1 ]; then
@@ -215,6 +262,22 @@ if [ "$UNINSTALL" = 1 ]; then
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT INT TERM
   if [ "$MODE" = docker ]; then uninstall_docker; else uninstall_bare; fi
+  exit 0
+fi
+
+# --- upgrade rt only -----------------------------------------------------------------------------------------------
+if [ "$UPGRADE_RT" = 1 ]; then
+  if [ "$MODE" = docker ] || [ -f "$DOCKER_DIR/compose.yaml" ]; then
+    die "--upgrade-runtime is for bare mode: in Docker mode rt is part of the image"
+  fi
+  [ "$RT_VERSION_SET" = 1 ] || die "--upgrade-runtime needs --runtime-version X.Y.Z"
+  MODE=bare
+  platform_checks
+  need awk
+  need tar
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT INT TERM
+  upgrade_rt
   exit 0
 fi
 
@@ -343,6 +406,7 @@ fi
 if [ -n "$DEFAULT_PLAN" ]; then
   printf '%s' "$DEFAULT_PLAN" | grep -Eq '^[a-z0-9][a-z0-9_-]*$' || die "bad --default-plan '$DEFAULT_PLAN'"
 fi
+check_bootstrap_args
 printf '%s' "$SLUG" | grep -Eq '^[a-z0-9][a-z0-9-]*$' || die "bad RTWEB_SLUG '$SLUG'"
 printf '%s' "$PROJECT" | grep -Eq '^[a-z0-9][a-z0-9_-]*$' || die "bad RTWEB_COMPOSE_PROJECT '$PROJECT'"
 if [ "$MODE" = docker ]; then
@@ -530,6 +594,85 @@ mask_token() {
   fi
 }
 
+# json_str: a JSON string literal for $1 (backslash, quote and control characters escaped).
+json_str() {
+  printf '%s' "$1" | awk 'BEGIN { ORS = "" } { gsub(/\\/, "\\\\\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); gsub(/\r/, ""); if (NR > 1) printf "\\n"; printf "%s", $0 }' |
+    { printf '"'; cat; printf '"'; }
+}
+
+onoff() { case "$2" in on | true | yes | 1) printf true ;; off | false | no | 0) printf false ;; *) die "bad $1 '$2' (on or off)" ;; esac; }
+
+check_bootstrap_args() {
+  [ -n "$ADMIN_EMAIL$ADMIN_PW_FILE$ORG_SPEC$USERS_FILE$VULN_SCAN$UPDATE_CHECK$AUTO_LOCK" ] || return 0
+  [ -n "$ADMIN_EMAIL" ] || die "--admin-email is required with the other bootstrap options"
+  printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[^[:space:]@]+@[^[:space:]@]+$' || die "bad --admin-email"
+  [ -z "$ADMIN_PW_FILE" ] || [ -f "$ADMIN_PW_FILE" ] || die "--admin-password-file: $ADMIN_PW_FILE not found"
+  [ -z "$USERS_FILE" ] || [ -f "$USERS_FILE" ] || die "--users-file: $USERS_FILE not found"
+  [ -z "$USERS_FILE" ] || [ -n "$ORG_SPEC" ] || die "--users-file needs --org (users get their role in that org)"
+  [ -z "$VULN_SCAN" ] || onoff --vuln-scan "$VULN_SCAN" >/dev/null
+  [ -z "$UPDATE_CHECK" ] || onoff --update-check "$UPDATE_CHECK" >/dev/null
+  case "$AUTO_LOCK" in "" | off | low | medium | high) ;; *) die "bad --auto-lock '$AUTO_LOCK' (off, low, medium or high)" ;; esac
+  if [ -n "$ORG_SPEC" ]; then
+    printf '%s' "${ORG_SPEC%%:*}" | grep -Eq '^[a-z0-9][a-z0-9-]*$' || die "bad --org '$ORG_SPEC' (SLUG or SLUG:NAME, slug lowercase)"
+  fi
+}
+
+# write_bootstrap FILE: the bootstrap JSON (0600). Passwords are read from files and never printed or put in argv.
+write_bootstrap() {
+  [ -n "$ADMIN_EMAIL" ] || return 0
+  if [ "$DRY_RUN" = 1 ]; then step "would write $1 (0600) for the first boot"; return 0; fi
+  pw_file=$ADMIN_PW_FILE
+  if [ -z "$pw_file" ]; then
+    pw_file=$ETC/admin-password
+    if [ ! -s "$pw_file" ]; then
+      install -d -m 0700 "$ETC"
+      (umask 077 && printf '%s\n' "$(random_hex 16)" >"$pw_file")
+      ADMIN_PW_GENERATED=$pw_file
+    fi
+  fi
+  pw=$(tr -d '\r\n' <"$pw_file")
+  [ "${#pw}" -ge 12 ] || die "the admin password needs at least 12 characters ($pw_file)"
+  (
+    umask 077
+    {
+      printf '{"admin":{"email":%s,"password":%s}' "$(json_str "$ADMIN_EMAIL")" "$(json_str "$pw")"
+      if [ -n "$ORG_SPEC" ]; then
+        slug=${ORG_SPEC%%:*}
+        case "$ORG_SPEC" in *:*) oname=${ORG_SPEC#*:} ;; *) oname=$slug ;; esac
+        printf ',"org":{"slug":%s,"name":%s}' "$(json_str "$slug")" "$(json_str "$oname")"
+      fi
+      if [ -n "$USERS_FILE" ]; then
+        printf ',"users":['
+        first=1
+        while IFS=, read -r ue ur up || [ -n "$ue" ]; do
+          ue=$(printf '%s' "$ue" | tr -d '[:space:]')
+          case "$ue" in "" | '#'*) continue ;; esac
+          [ "$first" = 1 ] || printf ','
+          first=0
+          printf '{"email":%s,"role":%s' "$(json_str "$ue")" "$(json_str "$(printf '%s' "${ur:-member}" | tr -d '[:space:]')")"
+          [ -z "$up" ] || printf ',"password":%s' "$(json_str "$up")"
+          printf '}'
+        done <"$USERS_FILE"
+        printf ']'
+      fi
+      printf ',"settings":{'
+      sep=""
+      if [ -n "$VULN_SCAN" ]; then printf '%s"vuln_scan_enabled":%s' "$sep" "$(onoff --vuln-scan "$VULN_SCAN")"; sep=,; fi
+      if [ -n "$UPDATE_CHECK" ]; then printf '%s"update_check_enabled":%s' "$sep" "$(onoff --update-check "$UPDATE_CHECK")"; sep=,; fi
+      case "$AUTO_LOCK" in
+      "") ;;
+      off) printf '%s"auto_lock":{"enabled":false,"level":"high"}' "$sep" ;;
+      *) printf '%s"auto_lock":{"enabled":true,"level":"%s"}' "$sep" "$AUTO_LOCK" ;;
+      esac
+      printf '}}\n'
+    } >"$1.new"
+  )
+  chmod 0600 "$1.new"
+  mv "$1.new" "$1"
+  unset pw
+  ok "wrote $1 (0600; the console applies it on first boot, then deletes it)"
+}
+
 need_arg() { [ "$#" -ge 2 ] || die "$1 needs a value (see --help)"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 need() { have "$1" || die "this installer needs '$1' on PATH"; }
@@ -548,15 +691,54 @@ usage() {
   cat <<'EOF'
 usage: install.sh [--mode bare|docker] [--domain HOST] [--apps-domain HOST] [--email ADDR]
                   [--tls auto|staging|internal|none] [--version X.Y.Z] [--yes] [--dry-run] [--skip-dns-check]
+         bootstrap: [--admin-email ADDR] [--admin-password-file F] [--org SLUG[:NAME]] [--users-file F]
+                  [--vuln-scan on|off] [--update-check on|off] [--auto-lock off|low|medium|high] [--non-interactive]
          bare:    [--public-url URL] [--default-plan NAME] [--runtime-version X.Y.Z] [--tarball PATH [--sha256 HEX]]
          docker:  [--image REF] [--install-docker] [--http-port N] [--https-port N] [--docker-subnet CIDR]
                   [--insecure-skip-signature]
+       install.sh --restore ARCHIVE --master-key FILE [--revoke-keys-before TIME] --mode bare [other flags]
        install.sh --uninstall [--mode bare|docker] [--purge] [--dry-run]
 
 Installs Runtime Web, the 21 Cloud console, with HTTPS from Let's Encrypt: as a systemd service with Caddy on the
 host (bare) or as containers with docker compose (docker). With a terminal it asks for what is missing; with --yes
 or without a terminal it never asks. Release signatures are verified with cosign (Sigstore).
 EOF
+}
+
+# check_restore_args: refuses a bad --restore before anything is installed.
+check_restore_args() {
+  if [ -z "$RESTORE" ]; then
+    [ -z "$RESTORE_MASTER_KEY$RESTORE_REVOKE" ] || die "--master-key and --revoke-keys-before go with --restore"
+    return 0
+  fi
+  [ "$UNINSTALL" = 0 ] || die "--restore does not go with --uninstall"
+  [ "$MODE" = bare ] || die "--restore needs --mode bare (docker: run 'rt backup restore' in the image, see docs/admin/operations.md)"
+  [ -f "$RESTORE" ] || die "--restore: no such archive: $RESTORE"
+  [ -n "$RESTORE_MASTER_KEY" ] || die "--restore needs --master-key FILE: the archive never holds the master key"
+  [ -f "$RESTORE_MASTER_KEY" ] || die "--master-key: no such file: $RESTORE_MASTER_KEY"
+  if [ -n "$RESTORE_REVOKE" ]; then
+    printf '%s' "$RESTORE_REVOKE" | grep -Eq '^[0-9A-Za-z:.+-]{1,40}$' || die "bad --revoke-keys-before '$RESTORE_REVOKE'"
+  fi
+}
+
+# restore_data: runs once rt is installed and before it first starts. rt checks the archive's MAC and refuses a
+# data directory that is not empty, so a node with data is never overwritten. The key goes in place afterwards.
+restore_data() {
+  [ -n "$RESTORE" ] || return 0
+  if [ "$DRY_RUN" = 0 ]; then
+    /usr/bin/rt backup restore --help >/dev/null 2>&1 ||
+      die "rt $RT_VERSION has no 'backup restore': pass --runtime-version with the version that made the backup"
+    [ -z "$(ls -A /var/lib/rt 2>/dev/null)" ] || die "--restore needs an empty /var/lib/rt: this node already has data"
+  fi
+  step "restoring $RESTORE into /var/lib/rt"
+  if [ -n "$RESTORE_REVOKE" ]; then
+    run env RT_MASTER_KEY_FILE="$RESTORE_MASTER_KEY" /usr/bin/rt backup restore "$RESTORE" --data-dir /var/lib/rt --revoke-keys-before "$RESTORE_REVOKE"
+  else
+    run env RT_MASTER_KEY_FILE="$RESTORE_MASTER_KEY" /usr/bin/rt backup restore "$RESTORE" --data-dir /var/lib/rt
+  fi
+  run install -m 0400 -o rt -g rt "$RESTORE_MASTER_KEY" /var/lib/rt/master.key
+  run chown -R rt:rt /var/lib/rt
+  ok "restored. Bump the console session epoch and rotate tenant keys if the backup predates a revocation"
 }
 
 valid_version() { printf '%s' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; }
@@ -890,8 +1072,10 @@ install_bare() {
   section "Runtime node (rt)"
   if have rt; then
     ok "found $(rt --version 2>/dev/null || echo rt)"
+    [ "$RT_VERSION_SET" = 0 ] || warn "--runtime-version does not replace an existing rt: use --upgrade-runtime --runtime-version $RT_VERSION"
   else
     install_rt
+    restore_data
   fi
 
   if [ "$DRY_RUN" = 1 ]; then
@@ -1009,6 +1193,12 @@ install_bare() {
   fi
   # The token goes through the environment of one child process only: never argv, never the terminal. The output
   # goes to a 0600 file in the private temp dir so the setup token can be shown once, in the summary.
+  if [ -n "$ADMIN_EMAIL" ]; then
+    install -d -m 0700 -o rt -g rt "$ETC/bootstrap"
+    write_bootstrap "$ETC/bootstrap/bootstrap.json"
+    chown rt:rt "$ETC/bootstrap/bootstrap.json"
+    export RTWEB_BOOTSTRAP_FILE="$ETC/bootstrap/bootstrap.json"
+  fi
   if (
     RT_ROOT_TOKEN=$(root_token)
     export RT_ROOT_TOKEN
@@ -1025,6 +1215,7 @@ install_bare() {
   rm -f "$tmp/install.log"
 
   wait_for "the console" 60 curl -fsS -H "Host: $DOMAIN" http://127.0.0.1:8080/api/healthz || die "the console does not answer on the node (journalctl -u rt)"
+  rm -f "$ETC/bootstrap/bootstrap.json"
   ok "console answers on the node"
 }
 
@@ -1040,7 +1231,7 @@ master_key_credential() {
   [ -f "$RT_CRED_DROPIN" ] && { ok "master key: $RT_CRED_DIR/rt-master-key ($RT_CRED_DROPIN)"; return 0; }
   if grep -Eq '^RT_MASTER_KEY(_FILE)?=' "$RT_ENV" 2>/dev/null || [ -f /var/lib/rt/master.key ] ||
     grep -Eq '^[[:space:]]*master_key_file[[:space:]]*=[[:space:]]*"[^"]' "$RT_TOML" 2>/dev/null; then
-    step "master key: kept where it is (see docs/design/data-protection.md to move it to a systemd credential)"
+    step "master key: kept where it is (see docs/getting-started/install.md to move it to a systemd credential)"
     return 0
   fi
   sdv=$(systemctl --version 2>/dev/null | awk 'NR==1 {print $2}')
@@ -1076,10 +1267,84 @@ master_key_credential() {
 # install_rt: the rt binary from its GitHub release tarball, the production rt.toml from the same tarball, and the
 # unit from this (already verified) Runtime Web release. Never runs a script downloaded from the runtime repository.
 install_rt() {
+  fetch_verified_rt
+  run install -m 0755 "$tmp/rt/$name/rt" /usr/bin/rt
+  if [ "$DRY_RUN" = 0 ] && ! id rt >/dev/null 2>&1; then
+    useradd --system --user-group --home-dir /var/lib/rt --no-create-home --shell /usr/sbin/nologin rt
+  fi
+  run install -d -m 0755 /etc/rt
+  run install -d -m 0750 /var/lib/rt
+  run chown rt:rt /var/lib/rt
+  if [ ! -f "$RT_TOML" ]; then run install -m 0644 "$tmp/rt/$name/defconfigs/production.toml" "$RT_TOML"; fi
+  run install -m 0644 "$APP/deploy/rt.service" /etc/systemd/system/rt.service
+}
+
+# version_older A B: whether X.Y.Z A is below B. A suffix is ignored: a prerelease counts as its release.
+version_older() {
+  awk -v a="${1%%-*}" -v b="${2%%-*}" 'BEGIN {
+    split(a, x, "."); split(b, y, ".")
+    for (i = 1; i <= 3; i++) { if (x[i] + 0 < y[i] + 0) exit 0; if (x[i] + 0 > y[i] + 0) exit 1 }
+    exit 1
+  }'
+}
+
+# upgrade_rt: replaces the binary of a bare node with a verified release, keeping its config and data. The previous
+# binary stays at /usr/bin/rt.previous, and comes back if the new one does not answer.
+upgrade_rt() {
+  section "Upgrade the runtime node (rt)"
+  if ! have rt; then
+    [ "$DRY_RUN" = 1 ] || die "no rt on this host: run the installer without --upgrade-runtime"
+    warn "no rt on this host; continuing the dry run"
+  fi
+  have curl || [ "$DRY_RUN" = 1 ] || die "this installer needs 'curl' on PATH"
+  if have sha256sum; then
+    sha256() { sha256sum "$1" | awk '{print $1}'; }
+  elif have shasum; then
+    sha256() { shasum -a 256 "$1" | awk '{print $1}'; }
+  else
+    die "this installer needs sha256sum or shasum to verify downloads"
+  fi
+  HAVE_COSIGN=0
+  have cosign && HAVE_COSIGN=1
+  if [ "$HAVE_COSIGN" = 0 ] && [ "$RT_VERSION" != "$RT_PINNED_VERSION" ] && [ "$DRY_RUN" = 0 ]; then
+    die "cosign is required to verify rt $RT_VERSION (https://docs.sigstore.dev/cosign/system_config/installation/)"
+  fi
+  current=$(rt --version 2>/dev/null | awk '{print $NF}' | sed 's/^v//')
+  if [ "$current" = "$RT_VERSION" ]; then
+    ok "rt $RT_VERSION is already installed"
+    return 0
+  fi
+  # A newer node may have migrated its data past what an older binary reads. See the downgrade steps in the docs.
+  if valid_version "$current" && version_older "$RT_VERSION" "$current"; then
+    die "rt $current is newer than $RT_VERSION: a downgrade needs a restore from backup (docs/admin/operations.md)"
+  fi
+  step "rt ${current:-unknown} -> $RT_VERSION"
+  fetch_verified_rt
+  if [ "$DRY_RUN" = 0 ]; then
+    new=$("$tmp/rt/$name/rt" --version 2>/dev/null | awk '{print $NF}' | sed 's/^v//')
+    [ "$new" = "$RT_VERSION" ] || die "the downloaded binary reports version '$new', not $RT_VERSION: refusing to install"
+  fi
+  run cp -p /usr/bin/rt /usr/bin/rt.previous
+  run install -m 0755 "$tmp/rt/$name/rt" /usr/bin/rt
+  run systemctl restart rt
+  [ "$DRY_RUN" = 0 ] || return 0
+  if wait_for "rt" 60 systemctl is-active --quiet rt && sleep 3 && systemctl is-active --quiet rt; then
+    ok "rt $RT_VERSION is running (previous binary kept at /usr/bin/rt.previous)"
+    return 0
+  fi
+  warn "rt $RT_VERSION did not stay up: putting the previous binary back"
+  run install -m 0755 /usr/bin/rt.previous /usr/bin/rt
+  run systemctl restart rt
+  die "upgrade failed and rt was rolled back: see journalctl -u rt"
+}
+
+# fetch_verified_rt: downloads the rt release into $tmp/rt and verifies it (pinned checksums and, with cosign, the
+# Sigstore signature); sets name. Nothing is installed here.
+fetch_verified_rt() {
   target="$arch-unknown-linux-gnu"
   name="rt-$RT_VERSION-$target"
   url="$RT_BASE_URL/v$RT_VERSION"
-  step "installing rt $RT_VERSION ($target) from $RT_REPO release assets"
+  step "fetching rt $RT_VERSION ($target) from $RT_REPO release assets"
   mkdir -p "$tmp/rt"
   fetch "$url/SHA256SUMS" "$tmp/rt/SHA256SUMS"
   fetch "$url/$name.tar.gz" "$tmp/rt/$name.tar.gz"
@@ -1106,15 +1371,6 @@ install_rt() {
   fi
   check_sum "$tmp/rt/SHA256SUMS" "$tmp/rt/$name.tar.gz" "$name.tar.gz"
   run tar -xzf "$tmp/rt/$name.tar.gz" -C "$tmp/rt" --no-same-owner
-  run install -m 0755 "$tmp/rt/$name/rt" /usr/bin/rt
-  if [ "$DRY_RUN" = 0 ] && ! id rt >/dev/null 2>&1; then
-    useradd --system --user-group --home-dir /var/lib/rt --no-create-home --shell /usr/sbin/nologin rt
-  fi
-  run install -d -m 0755 /etc/rt
-  run install -d -m 0750 /var/lib/rt
-  run chown rt:rt /var/lib/rt
-  if [ ! -f "$RT_TOML" ]; then run install -m 0644 "$tmp/rt/$name/defconfigs/production.toml" "$RT_TOML"; fi
-  run install -m 0644 "$APP/deploy/rt.service" /etc/systemd/system/rt.service
 }
 
 # install_caddy_dns: Caddy with the DNS provider module, from Caddy's official build server, pinned Caddy and module
@@ -1267,6 +1523,11 @@ install_docker() {
   else
     rm -rf "$DOCKER_DIR/caddy" "$DOCKER_DIR/secrets/dns_token"
   fi
+  if [ -n "$ADMIN_EMAIL" ] && [ "$DRY_RUN" != 1 ]; then
+    install -d -m 0700 -o 10001 -g 10001 "$DOCKER_DIR/bootstrap"
+  fi
+  write_bootstrap "$DOCKER_DIR/bootstrap/bootstrap.json"
+  [ -z "$ADMIN_EMAIL" ] || chown 10001:10001 "$DOCKER_DIR/bootstrap/bootstrap.json"
   write_compose >"$DOCKER_DIR/compose.yaml.new"
   [ "$TLS" = none ] || write_docker_caddyfile >"$DOCKER_DIR/Caddyfile"
   chmod 0600 "$DOCKER_DIR/compose.yaml.new"
@@ -1297,6 +1558,7 @@ install_docker() {
   wait_for "the console container to become healthy" 180 sh -c "[ \"\$(docker inspect -f '{{.State.Health.Status}}' $cid)\" = healthy ]" ||
     die "rtweb did not become healthy: docker compose -p $PROJECT logs rtweb"
   ok "rtweb is healthy"
+  rm -f "$DOCKER_DIR/bootstrap/bootstrap.json"
   # The file exists until setup is done (rtweb-entry deletes it on the next start after setup).
   SETUP_TOKEN=$(docker cp "$cid:/data/rtweb/secrets/setup-token" - 2>/dev/null | tar -xO 2>/dev/null | tr -d '\n' || true)
   if [ -z "$SETUP_TOKEN" ]; then
@@ -1377,6 +1639,7 @@ services:
 EOF
   [ "$TLS" = none ] || printf '      # On-demand TLS check for custom domains, asked by Caddy over the compose network (never published).\n      RTWEB_TLS_ASK_LISTEN: ":8079"\n'
   [ -z "$DEFAULT_PLAN" ] || printf '      RTWEB_DEFAULT_PLAN: %s\n' "$DEFAULT_PLAN"
+  [ -z "$ADMIN_EMAIL" ] || printf '      RTWEB_BOOTSTRAP_FILE: /run/rtweb-bootstrap/bootstrap.json\n'
   if [ "$FILE_SECRETS" = 1 ]; then
     cat <<'EOF'
       RT_ROOT_TOKEN_FILE: /run/secrets/rt_root_token
@@ -1391,6 +1654,9 @@ EOF
   cat <<'EOF'
     volumes:
       - rtweb-data:/data
+EOF
+  [ -z "$ADMIN_EMAIL" ] || printf '      - ./bootstrap:/run/rtweb-bootstrap:rw\n'
+  cat <<'EOF'
     # rt and rtweb-entry write only /data (SQLite temp files go to /data/tmp); this small tmpfs is a safety net.
     tmpfs:
       - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
@@ -1584,6 +1850,10 @@ finish() {
   kv "Console" "$CONSOLE_URL"
   kv "Apps" "$(app_url_pattern)"
   kv "Setup page" "$CONSOLE_URL/setup"
+  if [ -n "$ADMIN_EMAIL" ]; then
+    kv "Admin" "$ADMIN_EMAIL (bootstrapped on first boot; setup page not needed)"
+    [ -z "$ADMIN_PW_GENERATED" ] || kv "Admin password" "generated, in $ADMIN_PW_GENERATED (0600; not printed; delete after the first sign-in)"
+  fi
   if [ -n "$SETUP_TOKEN" ]; then
     printf '  %-14s %s%s%s\n' "Setup token" "$B$G" "$SETUP_TOKEN" "$N" >&2
     say "                 works once; copy it now (it is not shown again)"

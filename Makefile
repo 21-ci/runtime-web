@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help ci ci-local ci-security clean web web-test web-lint web-audit e2e budget server-deps server-assets server-ci server-test server-deploy server-install coverage
+.PHONY: help ci ci-local ci-security clean web web-test web-lint web-audit e2e budget server-deps server-assets server-ci server-test server-deploy server-install coverage console-standalone console-image
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-15s %s\n", $$1, $$2}'
@@ -51,6 +51,12 @@ server-test: server-deps ## Run server unit tests (Vitest)
 
 server-ci: server-deps ## Server typecheck + lint + unit tests
 	cd server && node scripts/gen-assets.mjs && npm run ci
+
+console-standalone: web server-deps ## Run the standalone console locally (needs RTWEB_ORIGIN; RTWEB_INSECURE_COOKIES=1 for http)
+	cd server && npm run start:standalone
+
+console-image: ## Build the standalone console image (Dockerfile.console)
+	docker build -f Dockerfile.console -t runtime-web-console .
 
 server-deploy: server-deps ## Dev deploy of server/ to the local runtime (needs RT_ROOT_TOKEN)
 	cd server && node scripts/gen-assets.mjs && node scripts/deploy.mjs

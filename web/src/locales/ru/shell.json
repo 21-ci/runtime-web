@@ -3,6 +3,7 @@
     "overview": "Обзор",
     "members": "Участники",
     "tokens": "Токены",
+    "alerts": "Оповещения",
     "auditLog": "Журнал аудита",
     "settings": "Настройки",
     "projects": "Проекты",
@@ -12,27 +13,40 @@
     "appNavigation": "Навигация по приложению",
     "appSections": "Разделы приложения",
     "project": "Проект",
-    "allAppsInProject": "Все приложения проекта"
+    "allAppsInProject": "Все приложения проекта",
+    "organization": "Организация",
+    "configure": "Настройка",
+    "apps": "Приложения"
   },
   "appNav": {
     "overview": "Обзор",
+    "analytics": "Аналитика",
     "code": "Код",
     "logs": "Логи",
+    "dependencies": "Зависимости",
     "triggers": "Триггеры",
-    "versions": "Версии",
-    "env": "Окружение и секреты",
+    "versions": "Развёртывания",
+    "branches": "Ветки",
+    "env": "Окружение",
     "domains": "Домены",
-    "settings": "Настройки"
+    "settings": "Настройки",
+    "data": "Данные",
+    "deployments": "Развёртывания",
+    "tools": "Инструменты",
+    "more": "Ещё"
   },
   "instance": {
     "title": "Инстанс",
     "users": "Пользователи",
     "organizations": "Организации",
     "auditLog": "Журнал аудита",
-    "node": "Узел",
+    "node": "Состояние узла",
     "cache": "Кэш",
+    "backups": "Резервные копии",
+    "alerts": "Оповещения",
     "domains": "Домены",
-    "settings": "Настройки"
+    "settings": "Настройки",
+    "runtime": "Среда выполнения"
   },
   "sidebar": {
     "label": "Боковая панель",
@@ -59,7 +73,8 @@
     "consoleNavigation": "Навигация по консоли",
     "expandSidebar": "Развернуть боковую панель",
     "expandSidebarTitle": "Развернуть боковую панель (⌘\\)",
-    "search": "Поиск"
+    "search": "Поиск",
+    "home": "Главная"
   },
   "account": {
     "menu": "Меню аккаунта",
@@ -71,7 +86,8 @@
     "help": "Помощь",
     "getHelp": "Получить помощь",
     "emailSupport": "Написать в поддержку",
-    "logOut": "Выйти"
+    "logOut": "Выйти",
+    "instance": "Инстанс"
   },
   "themeToggle": {
     "label": "Тема",
@@ -105,21 +121,27 @@
     "apps": "Приложения",
     "hintNavigate": "↑↓ выбор",
     "hintSelect": "↵ открыть",
-    "hintClose": "esc закрыть"
+    "hintClose": "esc закрыть",
+    "goToMembers": "Перейти к участникам",
+    "goToTokens": "Перейти к токенам"
   },
   "settings": {
     "org": "Настройки организации",
     "members": "Участники",
     "tokens": "Токены",
+    "alerts": "Оповещения",
     "auditLog": "Журнал аудита",
     "accountSecurity": "Безопасность аккаунта",
     "instanceUsers": "Инстанс: пользователи",
     "instanceOrgs": "Инстанс: организации",
     "instanceAudit": "Инстанс: журнал аудита",
-    "instanceNode": "Инстанс: узел",
+    "instanceNode": "Инстанс: состояние узла",
     "instanceCache": "Инстанс: кэш",
+    "instanceBackups": "Инстанс: резервные копии",
+    "instanceAlerts": "Экземпляр: оповещения",
     "instanceDomains": "Инстанс: домены",
-    "instanceSettings": "Инстанс: настройки"
+    "instanceSettings": "Инстанс: настройки",
+    "instanceRuntime": "Инстанс: среда выполнения"
   },
   "home": {
     "title": "Консоль Runtime",
@@ -131,5 +153,14 @@
   "runtimeStatus": {
     "busy": "Среда выполнения занята. Повторите через минуту.",
     "unavailable": "Среда выполнения недоступна. Изменения применятся, когда она восстановится."
+  },
+  "appSettings": {
+    "env": "Окружение и секреты",
+    "domains": "Домены",
+    "triggers": "Триггеры",
+    "git": "Git"
+  },
+  "orgNav": {
+    "usage": "Использование"
   }
 }

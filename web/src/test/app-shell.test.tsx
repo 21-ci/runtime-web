@@ -13,12 +13,12 @@ beforeEach(() => {
 });
 
 describe("app shell", { timeout: 15_000 }, () => {
-  it("sidebar lists projects then apps", async () => {
+  it("projects grid lists projects with their apps", async () => {
     useShellHandlers();
     renderAt("/acme");
-    const web = await screen.findByRole("link", { name: "Web" });
-    const hello = await screen.findByRole("link", { name: "Hello" });
-    expect(web.compareDocumentPosition(hello) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const main = within(await screen.findByRole("main"));
+    expect(await main.findByRole("link", { name: /^Web/ })).toBeDefined();
+    expect(await main.findByRole("link", { name: "Hello" })).toBeDefined();
   });
 
   it("cmd+k navigates to app", async () => {
@@ -34,7 +34,7 @@ describe("app shell", { timeout: 15_000 }, () => {
   it("org switcher changes scope and clears query cache", async () => {
     useShellHandlers();
     const router = renderAt("/acme");
-    await screen.findByRole("link", { name: "Web" });
+    await screen.findByRole("link", { name: /^Web/ });
     const cache = router.options.context.queryClient.getQueryCache();
     expect(cache.find({ queryKey: ["projects", "acme"] })).toBeDefined();
 
@@ -76,34 +76,36 @@ describe("app shell", { timeout: 15_000 }, () => {
     useShellHandlers();
     renderAt("/beta");
     await screen.findByRole("heading", { name: /no projects yet/i });
+    // Usage is its own page now; the overview keeps no usage card for anyone.
     expect(screen.queryByRole("region", { name: /usage/i })).toBeNull();
   });
 
-  it("usage card shown for owners", async () => {
+  it("usage page is linked from the org tabs and opens for owners", async () => {
     useShellHandlers();
     renderAt("/acme");
-    expect(await screen.findByRole("region", { name: /usage/i })).toBeDefined();
+    const tabs = within(await screen.findByRole("navigation", { name: "Organization" }));
+    await userEvent.click(await tabs.findByRole("link", { name: "Usage" }));
+    expect(await screen.findByRole("heading", { name: /usage/i, level: 1 })).toBeDefined();
   });
 
-  it("overview shows retry on projects error and recovers", async () => {
+  it("overview shows retry on apps error and recovers", async () => {
     useShellHandlers();
-    server.use(http.get("/api/orgs/:org/projects", () => apiError(500, "internal")));
+    server.use(http.get("/api/orgs/:org/apps", () => apiError(500, "internal")));
     renderAt("/acme");
-    const main = await screen.findByRole("heading", { name: "Projects" });
-    const retry = await within(main.parentElement as HTMLElement).findByRole("button", { name: "Retry" });
+    const main = within(await screen.findByRole("main"));
+    const retry = await main.findByRole("button", { name: "Retry" });
 
     useShellHandlers();
     await userEvent.click(retry);
-    expect(await screen.findByRole("link", { name: "Web" })).toBeDefined();
+    expect(await main.findByRole("link", { name: "Hello" })).toBeDefined();
   });
 
-  it("sidebar shows an error with retry when projects fail", async () => {
+  it("projects grid shows an error with retry when projects fail", async () => {
     useShellHandlers();
     server.use(http.get("/api/orgs/:org/projects", () => apiError(500, "internal")));
     renderAt("/acme");
-    const nav = await screen.findByRole("navigation", { name: /sidebar/i });
-    expect(await within(nav).findByText(/could not load projects/i)).toBeDefined();
-    expect(within(nav).getByRole("button", { name: "Retry" })).toBeDefined();
+    const main = within(await screen.findByRole("main"));
+    expect(await main.findByRole("button", { name: "Retry" })).toBeDefined();
   });
 
   it("quota bar shows retry on limits error", async () => {
@@ -169,19 +171,20 @@ describe("app shell", { timeout: 15_000 }, () => {
     useShellHandlers();
     renderAt("/acme/apps/hello");
     const crumbs = await screen.findByRole("navigation", { name: "Breadcrumb" });
-    await within(crumbs).findByRole("link", { name: "Web" });
-    expect(within(crumbs).getByRole("link", { name: "Acme" })).toBeDefined();
-    expect(within(crumbs).getByText("Hello").getAttribute("aria-current")).toBe("page");
+    await within(crumbs).findByRole("link", { name: /Web$/ });
+    expect(within(crumbs).getByRole("link", { name: /Acme$/ })).toBeDefined();
+    expect(within(crumbs).getByText("Hello").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
   });
 
-  it("sidebar offers New app per project to owners and collapses", async () => {
+  it("projects grid offers New app per project to owners", async () => {
     useShellHandlers();
     renderAt("/acme");
-    const nav = await screen.findByRole("navigation", { name: /sidebar/i });
-    expect(await within(nav).findByRole("button", { name: "New app in Web" })).toBeDefined();
-    await userEvent.click(within(nav).getByRole("button", { name: "Collapse sidebar" }));
-    expect(await screen.findByRole("button", { name: "Expand sidebar" })).toBeDefined();
-    await userEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    const main = within(await screen.findByRole("main"));
+    await main.findByRole("link", { name: /^Web/ });
+    await waitFor(() => {
+      const links = main.getAllByRole("link", { name: /new app/i });
+      expect(links.some((l) => l.getAttribute("href")?.includes("project=web"))).toBe(true);
+    });
   });
 
   it("command menu hides admin settings from non-admins", async () => {
@@ -208,7 +211,7 @@ describe("app shell", { timeout: 15_000 }, () => {
     useShellHandlers(logout);
     setCsrfToken("csrf-token-1");
     const router = renderAt("/acme");
-    await screen.findByRole("link", { name: "Web" });
+    await screen.findByRole("link", { name: /^Web/ });
     await userEvent.click(screen.getByRole("button", { name: /account/i }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /log out/i }));
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
@@ -220,7 +223,7 @@ describe("app shell", { timeout: 15_000 }, () => {
     useShellHandlers();
     setCsrfToken("csrf-token-1");
     const router = renderAt("/acme");
-    await screen.findByRole("link", { name: "Web" });
+    await screen.findByRole("link", { name: /^Web/ });
     await userEvent.click(screen.getByRole("button", { name: /account/i }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /log out/i }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
@@ -237,14 +240,14 @@ describe("app shell", { timeout: 15_000 }, () => {
     await act(async () => {
       await router.load();
     });
-    expect(screen.queryByRole("link", { name: "Web" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Web/ })).toBeNull();
     expect(screen.queryByText("Acme")).toBeNull();
   });
 
   it("a 401 redirect to login clears the query cache", async () => {
     useShellHandlers();
     const router = renderAt("/acme");
-    await screen.findByRole("link", { name: "Web" });
+    await screen.findByRole("link", { name: /^Web/ });
     // The session expires: the next uncached fetch (org beta) answers 401.
     server.use(http.get("/api/orgs/:org/projects", () => apiError(401, "unauthenticated")));
     await router.navigate({ href: "/beta" });
@@ -255,6 +258,6 @@ describe("app shell", { timeout: 15_000 }, () => {
     await act(async () => {
       await router.load();
     });
-    expect(screen.queryByRole("link", { name: "Web" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Web/ })).toBeNull();
   });
 });

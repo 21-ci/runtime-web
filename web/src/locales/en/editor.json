@@ -2,16 +2,27 @@
   "breadcrumb": "Code",
   "readOnlyAccess": "You have read-only access to this app's code.",
   "readOnlyVersion": "This version is read-only.",
+  "firstPush": "Nothing has been pushed here yet. Edit this starter and save to push the first version.",
   "wasm": "This version is a WebAssembly component. Its source is not editable here; deploy a new build from your toolchain.",
-  "save": "Save",
-  "saveDirty": "Save *",
+  "save": "Save draft",
+  "saveDirty": "Save draft *",
   "saved": "Saved version {{version}}",
   "preview": {
     "button": "Preview",
     "toggle": "Show or hide the response pane",
     "label": "Preview",
+    "load": "Load preview",
+    "loadHint": "This sends one real request to the live app. It counts in usage and metrics, and runs what the app does on GET /.",
+    "pretty": "Pretty-print",
+    "body": "Response body",
+    "needsKey": "This app needs a key, and the preview calls it without one.",
+    "truncated": "Showing the first part of the response.",
+    "blockedTitle": "Preview can't be embedded here",
+    "blockedBody": "The console's security policy does not allow framing this app's origin. Open it in a new tab instead.",
+    "openApp": "Open app",
     "frame": "App preview",
-    "liveOnly": "The preview shows the live version (v{{version}}). Deploy to see your saved changes."
+    "liveOnly": "The preview shows the live version (v{{version}}). Deploy to see your saved changes.",
+    "needsKeyClear": "This app needs an API key, so the console cannot load it here. Call it with a key:"
   },
   "files": {
     "title": "Files",
@@ -45,10 +56,11 @@
   "appNotFound": "App not found",
   "appNotFoundHint": "It may have been deleted or you lack access.",
   "savedNotLive": "Saved version {{version}} (not live). Deploy it to make it live.",
-  "deploy": "Deploy v{{version}}",
+  "deploy": "Deploy changes",
   "leave": {
     "title": "Leave without saving?",
     "description": "Your unsaved changes to this app's code will be lost.",
     "confirm": "Discard changes"
-  }
+  },
+  "deployTitle": "Deploy v{{version}}"
 }

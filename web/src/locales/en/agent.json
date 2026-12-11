@@ -1,0 +1,56 @@
+{
+  "title": "Agent",
+  "button": "Agent",
+  "description": "Ask the agent to inspect and change this org. Changes wait for your approval unless auto mode is on.",
+  "genericError": "Something went wrong. Try again.",
+  "tabs": {
+    "chat": "Chat",
+    "settings": "Settings"
+  },
+  "chat": {
+    "empty": {
+      "title": "Ask the agent anything",
+      "description": "It can look up apps, projects and members. Changes need approval."
+    },
+    "placeholder": "Message the agent",
+    "send": "Send",
+    "sending": "Agent is thinking…",
+    "pendingTitle": "Waiting for approval",
+    "newConversation": "New conversation",
+    "roles": {
+      "user": "You",
+      "assistant": "Agent",
+      "tool": "Tool"
+    }
+  },
+  "action": {
+    "args": "Arguments",
+    "approve": "Approve",
+    "approving": "Approving…",
+    "reject": "Reject",
+    "rejecting": "Rejecting…",
+    "done": "Action completed",
+    "rejected": "Action rejected",
+    "failed": "Action failed"
+  },
+  "settings": {
+    "baseUrl": "Base URL",
+    "model": "Model",
+    "apiKey": "API key",
+    "apiKeySet": "A key is saved.",
+    "apiKeyMissing": "No key saved yet.",
+    "apiKeyHint": "Stored sealed and never shown again. Leave empty to keep the current key.",
+    "approvalMode": "Approval mode",
+    "approvalModes": {
+      "manual": "Manual",
+      "auto": "Auto"
+    },
+    "approvalHint": {
+      "manual": "Every action waits for an admin's approval.",
+      "auto": "Actions run without waiting for approval."
+    },
+    "save": "Save settings",
+    "saving": "Saving…",
+    "saved": "Agent settings saved."
+  }
+}
