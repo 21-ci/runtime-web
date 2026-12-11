@@ -35,7 +35,7 @@ export function NoticesPopup() {
   if (items.length === 0) return null;
 
   return (
-    <div role="region" aria-label={t("region")} className="pointer-events-none fixed right-4 top-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2">
+    <div role="region" aria-label={t("region")} className="pointer-events-none fixed bottom-4 right-4 z-50 flex max-h-[calc(100dvh-6rem)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 overflow-y-auto">
       {items.map((n) => (
         <article key={n.id} className="pointer-events-auto flex flex-col gap-2 rounded-lg border border-line bg-surface p-3 shadow-lg">
           <div className="flex items-start gap-2">
