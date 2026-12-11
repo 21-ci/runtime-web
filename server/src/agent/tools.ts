@@ -152,7 +152,8 @@ export const TOOLS: Tool[] = [
     write: true,
     run: async (c, a) => {
       const slug = appSlug(a);
-      const svc = await A.updateApp(c, slug, A.toServicePatch(record(a.patch)), "");
+      const cur = await A.getApp(c, slug);
+      const svc = await A.updateApp(c, slug, A.toServicePatch(record(a.patch)), A.quoteEtag(cur.etag || cur.value.etag));
       return A.appView(svc, svc.etag, c.deps.config.runtimePublicUrl);
     },
     summary: (a) => `Update app ${String(a.app)}: ${Object.keys(record(a.patch)).join(", ")}`,
