@@ -119,6 +119,10 @@ LABEL org.opencontainers.image.title="runtime-web" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.base.name="debian:trixie-slim"
+# Pull Debian security fixes published after the base image was built (Trivy gate on fixable OS CVEs).
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 # CA certificates: rt fetches npm/jsr imports of Apps over TLS. passwd/group add the rt user (uid 10001).
 COPY --from=fs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=fs /out/etc/passwd /out/etc/group /etc/
