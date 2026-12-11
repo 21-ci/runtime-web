@@ -70,10 +70,12 @@ export function cvss3(vector: string): number | null {
   const PR = (changed ? { N: 0.85, L: 0.68, H: 0.5 } : { N: 0.85, L: 0.62, H: 0.27 })[m.PR as string];
   const cia = (k: string) => ({ H: 0.56, L: 0.22, N: 0 })[m[k] as string];
   const [C, I, A] = [cia("C"), cia("I"), cia("A")];
-  if ([AV, AC, UI, PR, C, I, A].some((v) => v === undefined)) return null;
-  const iss = 1 - (1 - C!) * (1 - I!) * (1 - A!);
+  const metrics = [AV, AC, UI, PR, C, I, A];
+  if (metrics.some((v) => v === undefined)) return null;
+  const [av, ac, ui, pr, c, i, a] = metrics as [number, number, number, number, number, number, number];
+  const iss = 1 - (1 - c) * (1 - i) * (1 - a);
   const impact = changed ? 7.52 * (iss - 0.029) - 3.25 * (iss - 0.02) ** 15 : 6.42 * iss;
-  const expl = 8.22 * AV! * AC! * PR! * UI!;
+  const expl = 8.22 * av * ac * pr * ui;
   if (impact <= 0) return 0;
   return roundUp(Math.min(changed ? 1.08 * (impact + expl) : impact + expl, 10));
 }

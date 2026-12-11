@@ -197,7 +197,6 @@ USERS_FILE=""
 VULN_SCAN=""
 UPDATE_CHECK=""
 AUTO_LOCK=""
-BOOTSTRAP_FILE=""
 ADMIN_PW_GENERATED=""
 
 while [ "$#" -gt 0 ]; do

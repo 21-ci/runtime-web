@@ -61,7 +61,7 @@ const chat = async (c: Client, message: string, conversation_id?: string): Promi
 
 const appExists = async (e: Env, slug: string) => (await e.owner.call("GET", `/api/orgs/acme/apps/${slug}`)).status === 200;
 const audits = async (e: Env) =>
-  e.w.app.deps.storage.db.all<{ action: string; data: string }>("SELECT action, data FROM audit WHERE action LIKE 'agent.%' ORDER BY ts, id");
+  e.w.app.deps.storage.db.all<{ action: string; data: string }>("SELECT action, data FROM audit WHERE action LIKE 'agent.%' ORDER BY ts, rowid");
 
 describe("agent config", () => {
   it("defaults to manual and never returns the key", async () => {

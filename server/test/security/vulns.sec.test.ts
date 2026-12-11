@@ -8,7 +8,6 @@ import type { Dep } from "../../src/vulns/deps.ts";
 
 const BASE = "/api/orgs/acme/projects/default/apps/hello";
 const OSV_BATCH = "https://api.osv.dev/v1/querybatch";
-const HOUR = 3_600_000;
 
 type Body = Record<string, unknown>;
 const dep = (name: string, version = "1.0.0", direct = true): Dep => ({ name, version, ecosystem: "npm", direct, parents: [] });

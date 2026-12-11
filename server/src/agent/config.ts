@@ -76,7 +76,7 @@ export async function putConfig(deps: Deps, orgId: string, b: Record<string, unk
   if (typeof baseUrl !== "string" || !parseBase(baseUrl)) fields.base_url = "not_public_https";
   if (typeof model !== "string" || !model.trim() || model.length > 200) fields.model = "required";
   if (b.approval_mode !== undefined && b.approval_mode !== "manual" && b.approval_mode !== "auto") fields.approval_mode = "not_one_of";
-  if (b.api_key !== undefined && (typeof b.api_key !== "string" || b.api_key.length > 4096 || /[\s\0]/.test(b.api_key))) fields.api_key = "invalid_format";
+  if (b.api_key !== undefined && (typeof b.api_key !== "string" || b.api_key.length > 4096 || /[\s\0]/.test(b.api_key))) fields.api_key = "invalid_format"; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a request field name, not a secret
   if (Object.keys(fields).length) throw invalid(fields);
   await assertEndpoint(deps, baseUrl as string);
   const originChanged = !!cur?.base_url && parseBase(cur.base_url)?.origin !== parseBase(baseUrl as string)?.origin;

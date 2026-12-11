@@ -13,7 +13,7 @@ function io(files: Record<string, string>, logs: string[] = []): BootstrapIo & {
       if (!(p in files)) throw new Error("ENOENT");
       return files[p] as string;
     },
-    remove: async (p) => void delete files[p],
+    remove: async (p) => void Reflect.deleteProperty(files, p),
     writeSecret: async (c) => {
       files["creds"] = c;
       return "creds";
@@ -37,7 +37,7 @@ describe("bootstrap", () => {
     expect((await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM users WHERE instance_admin = 1 AND email = 'boss@example.com'"))?.n).toBe(1);
     expect((await db.first<{ role: string }>("SELECT m.role FROM members m JOIN users u ON u.id = m.user_id WHERE u.email = 'dev@example.com'"))?.role).toBe("member");
     expect((await db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'security.vuln_scan_enabled'"))?.value).toBe("false");
-    expect(JSON.parse((await db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'security.auto_lock_default'"))!.value)).toEqual({ enabled: true, level: "medium" });
+    expect(JSON.parse((await db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'security.auto_lock_default'"))?.value ?? "")).toEqual({ enabled: true, level: "medium" });
     expect(f.files["/b.json"]).toBeUndefined();
     expect(f.files["creds"]).toMatch(/^dev@example.com\t\S{20}\n$/);
     f.files["/b.json"] = JSON.stringify(base);
@@ -73,7 +73,7 @@ describe("bootstrap", () => {
     await applyBootstrap(app.deps, "/b.json", f);
     expect(logs.join("\n") + JSON.stringify(spy.mock.calls)).not.toContain(PW);
     const row = await app.deps.storage.db.first<{ pw_hash: string }>("SELECT pw_hash FROM users WHERE email = 'a@b.c'");
-    expect(await app.deps.hasher!.verify(row!.pw_hash, PW)).toBe(true);
+    expect(await app.deps.hasher?.verify(row?.pw_hash ?? "", PW)).toBe(true);
     spy.mockRestore();
   });
 });

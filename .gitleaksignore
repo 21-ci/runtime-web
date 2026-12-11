@@ -33,3 +33,6 @@ cf392e14132e46f5cce94e3ca29600115e2138a9:web/src/components/features/domains/dom
 
 # internal/config/config_test.go: Go test key removed from the tree; kept in history only (pre-TypeScript rewrite)
 1a03b70d43d9ec2a7ef4d118bf1609d0a6331d26:internal/config/config_test.go:generic-api-key:9
+
+# server/test/security/github_app.sec.test.ts: truncated PEM armor used as an invalid-key test input, not a key
+34d6e0d4c9d964cf88554168a7dcfad24cac00a0:server/test/security/github_app.sec.test.ts:private-key:304

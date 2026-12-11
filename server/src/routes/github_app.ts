@@ -40,9 +40,9 @@ export function registerGithubApp(r: Router, deps: Deps): void {
         if (!APP_ID_RE.test(appId)) fields.app_id = "pattern";
         if (typeof slug !== "string" || !SLUG_RE.test(slug)) fields.slug = "pattern";
         if (b.private_key !== undefined && (typeof b.private_key !== "string" || !PEM_RE.test(b.private_key) || !validKey(b.private_key))) fields.private_key = "pattern";
-        if (b.webhook_secret !== undefined && (typeof b.webhook_secret !== "string" || b.webhook_secret.length < 1 || b.webhook_secret.length > 256)) fields.webhook_secret = "pattern";
+        if (b.webhook_secret !== undefined && (typeof b.webhook_secret !== "string" || b.webhook_secret.length < 1 || b.webhook_secret.length > 256)) fields.webhook_secret = "pattern"; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a field name or encryption context label, not a secret
         if (b.client_id !== undefined && (typeof b.client_id !== "string" || !/^[A-Za-z0-9._-]{1,100}$/.test(b.client_id))) fields.client_id = "pattern";
-        if (b.client_secret !== undefined && (typeof b.client_secret !== "string" || b.client_secret.length < 1 || b.client_secret.length > 256)) fields.client_secret = "pattern";
+        if (b.client_secret !== undefined && (typeof b.client_secret !== "string" || b.client_secret.length < 1 || b.client_secret.length > 256)) fields.client_secret = "pattern"; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a field name or encryption context label, not a secret
         if (Object.keys(fields).length) throw invalid(fields);
         const out = await putGithubApp(deps, {
           app_id: appId,

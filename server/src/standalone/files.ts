@@ -45,7 +45,7 @@ const TYPES: Record<string, string> = {
   jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", ico: "image/x-icon", woff: "font/woff",
   woff2: "font/woff2", ttf: "font/ttf", wasm: "application/wasm",
 };
-const TEXT_RE = /^text\/|json|svg|xml|javascript/;
+const TEXT_RE = /(?:^text\/)|json|svg|xml|javascript/;
 
 /** Asset manifest of a built console (web/dist), served by src/spa.ts. Files are read once, on first use. */
 export async function diskAssets(dist: string): Promise<AssetManifest> {

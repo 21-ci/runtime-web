@@ -303,7 +303,7 @@ describe("bootstrap", () => {
         if (!(p in files)) throw new Error("ENOENT");
         return files[p] as string;
       },
-      remove: async (p) => void delete files[p],
+      remove: async (p) => void Reflect.deleteProperty(files, p),
       writeSecret: async (c) => {
         secrets.push(c);
         files["creds"] = c;
@@ -411,7 +411,7 @@ describe("bootstrap", () => {
   it("without a place to write generated passwords it refuses before creating anyone", async () => {
     const app = await fresh();
     const f = io({ "/b.json": JSON.stringify({ ...base, users: [{ email: "dev@example.com", role: "member" }] }) });
-    const { writeSecret: _ws, ...noSecret } = f;
+    const noSecret = { read: f.read, remove: f.remove };
     await expect(applyBootstrap(app.deps, "/b.json", noSecret)).rejects.toBeInstanceOf(BootstrapError);
     expect(await count(app)).toBe(0);
   });

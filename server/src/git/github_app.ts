@@ -12,8 +12,8 @@ import { verifyWebhook } from "../hooks/verify.ts";
 const API = "https://api.github.com";
 const KEY = "github_app";
 const KEY_CTX = "github_app.private_key";
-const SECRET_CTX = "github_app.webhook_secret";
-const CLIENT_SECRET_CTX = "github_app.client_secret";
+const SECRET_CTX = "github_app.webhook_secret"; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a field name or encryption context label, not a secret
+const CLIENT_SECRET_CTX = "github_app.client_secret"; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a field name or encryption context label, not a secret
 const SKEW_MS = 60_000;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -74,8 +74,8 @@ export async function putGithubApp(
     client_secret_sealed: cur?.client_secret_sealed ?? null,
   };
   if (b.private_key !== undefined) next.key_sealed = base64url(await s.seal(enc.encode(b.private_key), KEY_CTX));
-  if (b.webhook_secret !== undefined) next.secret_sealed = base64url(await s.seal(enc.encode(b.webhook_secret), SECRET_CTX));
-  if (b.client_secret !== undefined) next.client_secret_sealed = base64url(await s.seal(enc.encode(b.client_secret), CLIENT_SECRET_CTX));
+  if (b.webhook_secret !== undefined) next.secret_sealed = base64url(await s.seal(enc.encode(b.webhook_secret), SECRET_CTX)); // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a field name or encryption context label, not a secret
+  if (b.client_secret !== undefined) next.client_secret_sealed = base64url(await s.seal(enc.encode(b.client_secret), CLIENT_SECRET_CTX)); // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a field name or encryption context label, not a secret
   await (await dbOf(deps)).run(
     "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
     [KEY, JSON.stringify(next)],

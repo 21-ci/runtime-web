@@ -157,17 +157,18 @@ export async function applyBootstrap(deps: BootstrapDeps, path: string, io: Boot
   for (const u of plan.users) await mk(u.email, u.role, false, u.password);
   if (generated.length && !io.writeSecret) throw new BootstrapError("users without password need a place to write generated passwords");
 
+  const [first, ...rest] = rows;
+  if (!first) throw new BootstrapError("no admin row");
   const claimed = await db.run(
     `INSERT INTO users (id, email, name, pw_hash, must_change, instance_admin, disabled, created_at, updated_at)
      SELECT ?, ?, ?, ?, 0, 1, 0, ?, ? WHERE NOT EXISTS (SELECT 1 FROM users)`,
-    [rows[0]!.id, rows[0]!.email, "Admin", rows[0]!.hash, now, now],
+    [first.id, first.email, "Admin", first.hash, now, now],
   );
   if (claimed.changes === 0) {
     await removeFile(path, io);
     return "skipped";
   }
-  const rest = rows.slice(1);
-  await db.batch([
+    await db.batch([
     ...rest.map((r) => ({
       sql: "INSERT INTO users (id, email, name, pw_hash, must_change, instance_admin, disabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?)",
       args: [r.id, r.email, r.email.split("@")[0] as string, r.hash, r.must ? 1 : 0, now, now],
@@ -179,7 +180,7 @@ export async function applyBootstrap(deps: BootstrapDeps, path: string, io: Boot
   ]);
 
   if (plan.org) {
-    const org = await createOrg(deps, { userId: rows[0]!.id }, { slug: plan.org.slug, name: plan.org.name, ownerUserId: rows[0]!.id });
+    const org = await createOrg(deps, { userId: first.id }, { slug: plan.org.slug, name: plan.org.name, ownerUserId: first.id });
     const extra = rest.map((r) => ({
       sql: "INSERT INTO members (org_id, user_id, role, created_at) VALUES (?, ?, ?, ?)",
       args: [org.id, r.id, r.role, now],
@@ -187,7 +188,7 @@ export async function applyBootstrap(deps: BootstrapDeps, path: string, io: Boot
     if (extra.length) await db.batch(extra);
   }
   await db.run(UPSERT, [APPLIED_KEY, String(now)]);
-  const credentials = generated.length ? await io.writeSecret!(`${generated.join("\n")}\n`) : "";
+  const credentials = generated.length ? (await io.writeSecret?.(`${generated.join("\n")}\n`)) ?? "" : "";
   await removeFile(path, io);
   io.log?.(`bootstrap applied: ${rows.length} user(s)${plan.org ? `, org ${plan.org.slug}` : ""}${generated.length ? `, generated passwords in ${credentials}` : ""}`);
   return "applied";

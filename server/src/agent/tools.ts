@@ -14,6 +14,12 @@ import { SLUG_RE } from "../apps/slug.ts";
 
 type Args = Record<string, unknown>;
 
+function omit(a: Args, key: string): Args {
+  const copy = { ...a };
+  Reflect.deleteProperty(copy, key);
+  return copy;
+}
+
 export interface Tool {
   name: string;
   description: string;
@@ -253,9 +259,9 @@ export const TOOLS: Tool[] = [
     ),
     write: true,
     run: async (c, a) => {
-      const { app: _app, ...body } = a;
+      const body = omit(a, "app");
       const out = await createLink(c, appSlug(a), { provider: "github", base_url: "https://github.com", ...body });
-      const { hook_secret: _hidden, ...safe } = out as Args;
+      const safe = omit(out as Args, "hook_secret");
       return safe;
     },
     summary: (a) => `Link ${String(a.app)} to ${String(a.repo)}@${String(a.branch)}`,
@@ -289,7 +295,7 @@ export const TOOLS: Tool[] = [
       const linked = await deployLinkedHead(c.deps, c.org.id, app.id);
       if (linked) return linked;
       if (typeof a.url !== "string") throw invalid({ url: "required" });
-      const { app: _app, ...body } = a;
+      const body = omit(a, "app");
       const { host, target, ...out } = await deploy(c, appSlug(a), body);
       return { ...out, host, target };
     },
