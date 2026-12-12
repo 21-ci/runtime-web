@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useMatches, useParams } from "@tanstack/react-router";
 import { ArrowLeft, Box, FolderOpen, Menu, Search, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,8 @@ import { IconTile, hueFor } from "@/components/ui/icon-tile";
 import { AccountMenu } from "./account-menu";
 import { Breadcrumbs } from "./breadcrumbs";
 import { CommandMenu } from "./command-menu";
-import { APP_SECTIONS, APP_TOOLS, INSTANCE_SECTIONS } from "./nav-config";
+import { OnboardingGateSlot } from "./preferences-slot";
+import { APP_SECTIONS, APP_TOOLS, INSTANCE_SECTIONS, ORG_SECTIONS, ORG_SETTINGS, orgSectionOf, type AppSection } from "./nav-config";
 import { SHORTCUT_LABEL, ShellContext, useShell, type ShellState } from "./shell-context";
 
 // Routes opt out of the centred page column (editor-like pages) with staticData.fullBleed.
@@ -32,6 +33,7 @@ declare module "@tanstack/react-router" {
 export function AppShell({ org, children }: { org: string | null; children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [theme, setThemeState] = useState<Theme>(() => readTheme());
   const matches = useMatches();
   const fullBleed = matches.some((m) => m.staticData?.fullBleed === true);
@@ -67,12 +69,22 @@ export function AppShell({ org, children }: { org: string | null; children: Reac
 
   return (
     <ShellContext.Provider value={shell}>
+      <OnboardingGateSlot>
       <div className="flex min-h-dvh bg-bg text-text">
         <aside className="sticky top-0 hidden h-dvh w-[240px] shrink-0 flex-col border-r border-line bg-surface md:flex">
           <Sidebar org={org} />
         </aside>
         <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
-          <SheetContent side="left" className="w-72 gap-0 bg-surface p-0" aria-describedby={undefined}>
+          <SheetContent
+            side="left"
+            className="w-72 gap-0 bg-surface p-0"
+            aria-describedby={undefined}
+            onCloseAutoFocus={(event) => {
+              // The sheet has no Radix trigger: hand focus back to the header button that opened it.
+              event.preventDefault();
+              menuButton.current?.focus();
+            }}
+          >
             <SheetTitle className="sr-only">{t("top.navigation")}</SheetTitle>
             <Sidebar org={org} onNavigate={() => setNavigationOpen(false)} />
           </SheetContent>
@@ -86,7 +98,7 @@ export function AppShell({ org, children }: { org: string | null; children: Reac
         </a>
 
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:gap-2 md:px-6">
-          <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("top.openNavigation")} onClick={() => setNavigationOpen(true)}>
+          <Button ref={menuButton} variant="ghost" size="icon" className="md:hidden" aria-label={t("top.openNavigation")} onClick={() => setNavigationOpen(true)}>
             <Menu aria-hidden="true" />
           </Button>
           <Breadcrumbs org={org} />
@@ -103,6 +115,7 @@ export function AppShell({ org, children }: { org: string | null; children: Reac
         {org ? <CommandMenu org={org} /> : null}
         </div>
       </div>
+      </OnboardingGateSlot>
     </ShellContext.Provider>
   );
 }
@@ -163,6 +176,7 @@ function Sidebar({ org: shellOrg, onNavigate }: { org: string | null; onNavigate
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3" onClick={(event) => {
         if ((event.target as HTMLElement).closest("a")) onNavigate?.();
       }}>
+        {isAdmin ? <ScopeSwitch inAdmin={inAdmin} org={shellOrg} /> : null}
         {org ? <div className="flex items-center gap-2 rounded-md border border-line p-2"><span className="min-w-0 flex-1 truncate text-sm font-medium">{orgName}</span></div> : null}
         {isApp && org ? (
           <>
@@ -172,45 +186,72 @@ function Sidebar({ org: shellOrg, onNavigate }: { org: string | null; onNavigate
               <span className="truncate text-sm font-semibold">{app}</span>
             </div>
             <nav aria-label={t("nav.appNavigation")} className="flex flex-col gap-1">
-              {[...APP_SECTIONS, ...APP_TOOLS, ...([
-                { to: "/$org/apps/$app/triggers", labelKey: "appNav.triggers", icon: Box },
-                { to: "/$org/apps/$app/env", labelKey: "appSettings.env", icon: Box },
-                { to: "/$org/apps/$app/domains", labelKey: "appNav.domains", icon: Box },
-              ] as const)].map((section) => {
-                const target = section.to.replace("$org", org).replace("$app", app);
-                const active = "exact" in section && section.exact ? pathname === target : pathname.startsWith(target);
-                return <Link key={section.to} to={section.to} params={{ org, app }} aria-current={active ? "page" : undefined} className={cn(row, active && "bg-panel text-text font-medium")}><section.icon className="size-4" />{t(section.labelKey)}</Link>;
-              })}
+              {APP_SECTIONS.map((section) => <AppLink key={section.to} section={section} org={org} app={app} pathname={pathname} row={row} />)}
+              <div role="group" aria-label={t("appNav.tools")} className="mt-2 flex flex-col gap-1 border-t border-line pt-3">
+                <p aria-hidden="true" className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted">{t("appNav.tools")}</p>
+                {APP_TOOLS.map((section) => <AppLink key={section.to} section={section} org={org} app={app} pathname={pathname} row={row} />)}
+              </div>
             </nav>
           </>
         ) : org ? (
           <>
             <nav aria-label={t("nav.organization")} className="flex flex-col gap-1">
-              {([
-                { to: "/$org", label: "nav.projects" },
-                { to: "/$org/settings/members", label: "nav.members" },
-                { to: "/$org/settings/tokens", label: "nav.tokens" },
-                { to: "/$org/settings/usage", label: "orgNav.usage" },
-                { to: "/$org/settings/audit", label: "nav.auditLog" },
-                { to: "/$org/settings/general", label: "nav.settings" },
-              ] as const).map((item) => {
-                const active = pathname.replace(/\/$/, "") === item.to.replace("$org", org);
-                return <Link key={item.to} to={item.to} params={{ org }} aria-current={active ? "page" : undefined} className={cn(row, active && "bg-panel font-medium text-text")}>{t(item.label)}</Link>;
+              {ORG_SECTIONS.map((item) => {
+                const active = orgSectionOf(pathname) === item.match;
+                return <Link key={item.to} to={item.to} params={{ org }} aria-current={active ? "page" : undefined} className={cn(row, active && "bg-panel font-medium text-text")}>{t(item.labelKey)}</Link>;
               })}
             </nav>
+            {orgSectionOf(pathname) === "settings" ? (
+              <nav aria-label={t("nav.settingsSections")} className="ml-3 flex flex-col gap-1 border-l border-line pl-2">
+                {ORG_SETTINGS.map((item) => {
+                  const active = pathname.replace(/\/$/, "") === item.to.replace("$org", org);
+                  return <Link key={item.to} to={item.to} params={{ org }} aria-current={active ? "page" : undefined} className={cn(row, active && "bg-panel font-medium text-text")}>{t(item.labelKey)}</Link>;
+                })}
+              </nav>
+            ) : null}
             <ProjectLinks org={org} row={row} pathname={pathname} />
           </>
         ) : null}
-        {inAdmin && shellOrg ? <Link to="/$org" params={{ org: shellOrg }} className={row}><ArrowLeft className="size-4" />{t("nav.projects")}</Link> : null}
-        {isAdmin ? (
-          <nav aria-label={t("instance.title")} className={cn("flex flex-col gap-1", !inAdmin && "border-t border-line pt-3")}>
-            <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted">{t("instance.title")}</p>
+        {isAdmin && inAdmin ? (
+          <nav aria-label={t("instance.title")} className="flex flex-col gap-1">
             {INSTANCE_SECTIONS.map((section) => <Link key={section.to} to={section.to} aria-current={pathname.startsWith(section.to) ? "page" : undefined} className={cn(row, pathname.startsWith(section.to) && "bg-panel font-medium text-text")}><section.icon className="size-4" />{t(section.labelKey)}</Link>)}
           </nav>
         ) : null}
       </div>
       <Link to="/me/security" className={cn(row, "m-3 border-t border-line pt-3")}><ShieldCheck className="size-4" />{t("nav.accountSecurity")}</Link>
     </div>
+  );
+}
+
+// ScopeSwitch is the explicit Organization / Instance switch. It renders for instance admins only;
+// the API still authorizes every admin call.
+function ScopeSwitch({ inAdmin, org }: { inAdmin: boolean; org: string | null }) {
+  const { t } = useTranslation("shell");
+  const seg = "flex min-h-9 flex-1 items-center justify-center rounded px-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  const on = "bg-panel font-medium text-text";
+  const off = "text-muted hover:bg-hover hover:text-text";
+  return (
+    <div className="flex gap-1 rounded-md border border-line p-0.5">
+      {org ? (
+        <Link to="/$org" params={{ org }} aria-current={inAdmin ? undefined : "page"} className={cn(seg, inAdmin ? off : on)}>{t("nav.organization")}</Link>
+      ) : (
+        <Link to="/" aria-current={inAdmin ? undefined : "page"} className={cn(seg, inAdmin ? off : on)}>{t("nav.organization")}</Link>
+      )}
+      <Link to="/admin/runtime" aria-current={inAdmin ? "page" : undefined} className={cn(seg, inAdmin ? on : off)}>{t("instance.title")}</Link>
+    </div>
+  );
+}
+
+function AppLink({ section, org, app, pathname, row }: { section: AppSection; org: string; app: string; pathname: string; row: string }) {
+  const { t } = useTranslation("shell");
+  const target = section.to.replace("$org", org).replace("$app", app);
+  const active = section.exact
+    ? pathname.replace(/\/$/, "") === target
+    : pathname.startsWith(target) || (section.also ?? []).some((extra) => pathname.startsWith(`/${org}/apps/${app}${extra}`));
+  return (
+    <Link to={section.to} params={{ org, app }} aria-current={active ? "page" : undefined} className={cn(row, active && "bg-panel font-medium text-text")}>
+      <section.icon className="size-4" />{t(section.labelKey)}
+    </Link>
   );
 }
 

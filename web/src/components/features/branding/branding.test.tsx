@@ -1,4 +1,5 @@
 import { defaultIcon } from "./brand";
+import { markOnboarded } from "@/test/onboarded";
 import { configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -46,6 +47,7 @@ function useAdmin() {
 beforeEach(() => {
   setCsrfToken(null);
   localStorage.clear();
+  markOnboarded();
 });
 
 describe("branding on public pages", () => {

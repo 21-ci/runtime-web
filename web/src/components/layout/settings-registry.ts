@@ -9,8 +9,10 @@ type SettingsLabelKey = `settings.${
   | "org"
   | "members"
   | "tokens"
+  | "usage"
   | "alerts"
   | "auditLog"
+  | "preferences"
   | "accountSecurity"
   | "instanceRuntime"
   | "instanceUsers"
@@ -27,8 +29,10 @@ export const SETTINGS_REGISTRY: SettingsEntry[] = [
   { labelKey: "settings.org", path: "/$org/settings/general" },
   { labelKey: "settings.members", path: "/$org/settings/members" },
   { labelKey: "settings.tokens", path: "/$org/settings/tokens" },
+  { labelKey: "settings.usage", path: "/$org/settings/usage" },
   { labelKey: "settings.alerts", path: "/$org/settings/alerts" },
   { labelKey: "settings.auditLog", path: "/$org/settings/audit" },
+  { labelKey: "settings.preferences", path: "/$org/settings/preferences" },
   { labelKey: "settings.accountSecurity", path: "/me/security" },
   { labelKey: "settings.instanceRuntime", path: "/admin/runtime", admin: true },
   { labelKey: "settings.instanceUsers", path: "/admin/users", admin: true },

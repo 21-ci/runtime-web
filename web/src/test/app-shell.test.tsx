@@ -84,7 +84,9 @@ describe("app shell", { timeout: 15_000 }, () => {
     useShellHandlers();
     renderAt("/acme");
     const tabs = within(await screen.findByRole("navigation", { name: "Organization" }));
-    await userEvent.click(await tabs.findByRole("link", { name: "Usage" }));
+    await userEvent.click(await tabs.findByRole("link", { name: "Settings" }));
+    const sub = within(await screen.findByRole("navigation", { name: "Settings sections" }));
+    await userEvent.click(await sub.findByRole("link", { name: "Usage" }));
     expect(await screen.findByRole("heading", { name: /usage/i, level: 1 })).toBeDefined();
   });
 

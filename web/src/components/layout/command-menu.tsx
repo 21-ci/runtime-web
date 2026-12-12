@@ -7,13 +7,11 @@ import {
   FolderOpen,
   FolderPlus,
   LayoutDashboard,
-  KeyRound,
   Plus,
   Settings,
   Shield,
   ShieldCheck,
   SunMoon,
-  Users,
 } from "lucide-react";
 
 import { useIsInstanceAdmin } from "@/components/features/admin/gate";
@@ -123,20 +121,6 @@ export function CommandMenu({ org }: { org: string }) {
             >
               <LayoutDashboard className={`${ICON}`} aria-hidden="true" /> {t("palette.goToOverview")}
             </Command.Item>
-            <Command.Item
-              value={`members invite people ${t("palette.goToMembers")}`}
-              onSelect={() => run(() => void navigate({ to: "/$org/settings/members", params: { org } }))}
-              className={ITEM}
-            >
-              <Users className={ICON} aria-hidden="true" /> {t("palette.goToMembers")}
-            </Command.Item>
-            <Command.Item
-              value={`tokens api keys ${t("palette.goToTokens")}`}
-              onSelect={() => run(() => void navigate({ to: "/$org/settings/tokens", params: { org } }))}
-              className={ITEM}
-            >
-              <KeyRound className={ICON} aria-hidden="true" /> {t("palette.goToTokens")}
-            </Command.Item>
             {isAdmin ? (
               <Command.Item
                 value={`instance admin ${t("palette.instanceAdmin")}`}
@@ -153,11 +137,11 @@ export function CommandMenu({ org }: { org: string }) {
               {[...APP_SECTIONS, ...APP_TOOLS].map((s) => (
                 <Command.Item
                   key={s.to}
-                  value={`app section ${t(s.labelKey)}`}
+                  value={`app section ${t("palette.appSection", { label: t(s.labelKey) })}`}
                   onSelect={() => run(() => void navigate({ to: s.to as "/$org/apps/$app", params: { org, app } }))}
                   className={ITEM}
                 >
-                  <s.icon className={ICON} aria-hidden="true" /> {t(s.labelKey)}
+                  <s.icon className={ICON} aria-hidden="true" /> {t("palette.appSection", { label: t(s.labelKey) })}
                 </Command.Item>
               ))}
             </Command.Group>

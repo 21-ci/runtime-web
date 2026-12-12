@@ -16,7 +16,11 @@
     "allAppsInProject": "All apps in project",
     "organization": "Organization",
     "configure": "Configure",
-    "apps": "Apps"
+    "apps": "Apps",
+    "preferences": "Preferences",
+    "activity": "Activity",
+    "general": "General",
+    "settingsSections": "Settings sections"
   },
   "appNav": {
     "overview": "Overview",
@@ -45,7 +49,7 @@
     "backups": "Backups",
     "alerts": "Alerts",
     "domains": "Domains",
-    "settings": "Settings",
+    "settings": "Instance settings",
     "runtime": "Runtime"
   },
   "sidebar": {
@@ -122,15 +126,14 @@
     "hintNavigate": "↑↓ to navigate",
     "hintSelect": "↵ to select",
     "hintClose": "esc to close",
-    "goToMembers": "Go to Members",
-    "goToTokens": "Go to Tokens"
+    "appSection": "App: {{label}}"
   },
   "settings": {
-    "org": "Organization settings",
-    "members": "Members",
-    "tokens": "Tokens",
-    "alerts": "Alerts",
-    "auditLog": "Audit log",
+    "org": "Settings: General",
+    "members": "Settings: Members",
+    "tokens": "Settings: Tokens",
+    "alerts": "Settings: Alerts",
+    "auditLog": "Activity",
     "accountSecurity": "Account security",
     "instanceUsers": "Instance: users",
     "instanceOrgs": "Instance: organizations",
@@ -141,7 +144,9 @@
     "instanceAlerts": "Instance: alerts",
     "instanceDomains": "Instance: domains",
     "instanceSettings": "Instance: settings",
-    "instanceRuntime": "Instance: runtime"
+    "instanceRuntime": "Instance: runtime",
+    "preferences": "Settings: Preferences",
+    "usage": "Settings: Usage"
   },
   "home": {
     "title": "Runtime Console",

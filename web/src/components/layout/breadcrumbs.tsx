@@ -29,9 +29,9 @@ const SECTION_TITLE: Record<string, string> = {
   members: "nav.members",
   tokens: "nav.tokens",
   usage: "orgNav.usage",
-  general: "nav.settings",
+  general: "nav.general",
   alerts: "nav.alerts",
-  audit: "nav.auditLog",
+  audit: "nav.activity",
   new: "palette.newApp",
   apps: "nav.apps",
 };

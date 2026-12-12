@@ -58,7 +58,7 @@ describe("app header", () => {
     expect(within(header).getByRole("link", { name: "Deploy" })).toHaveAttribute("href", "/acme/apps/hello/deployments");
     const tabs = screen.getByRole("navigation", { name: "App sections" });
     expect(within(tabs).getAllByRole("link").map((l) => l.textContent)).toEqual([
-      "Overview", "Deployments", "Logs", "Dependencies", "Settings",
+      "Overview", "Deployments", "Logs", "Settings",
     ]);
   });
 

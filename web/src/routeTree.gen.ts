@@ -37,6 +37,7 @@ import { Route as OrgAppsNewRouteImport } from './routes/$org.apps.new'
 import { Route as OrgProjectsPRouteImport } from './routes/$org.projects.$p'
 import { Route as OrgSettingsAlertsRouteImport } from './routes/$org.settings.alerts'
 import { Route as OrgSettingsAuditRouteImport } from './routes/$org.settings.audit'
+import { Route as OrgSettingsPreferencesRouteImport } from './routes/$org.settings.preferences'
 import { Route as OrgSettingsGeneralRouteImport } from './routes/$org.settings.general'
 import { Route as OrgSettingsMembersRouteImport } from './routes/$org.settings.members'
 import { Route as OrgSettingsTokensRouteImport } from './routes/$org.settings.tokens'
@@ -195,6 +196,11 @@ const OrgSettingsAuditRoute = OrgSettingsAuditRouteImport.update({
   path: '/settings/audit',
   getParentRoute: () => OrgRoute,
 } as any)
+const OrgSettingsPreferencesRoute = OrgSettingsPreferencesRouteImport.update({
+  id: '/settings/preferences',
+  path: '/settings/preferences',
+  getParentRoute: () => OrgRoute,
+} as any)
 const OrgSettingsGeneralRoute = OrgSettingsGeneralRouteImport.update({
   id: '/settings/general',
   path: '/settings/general',
@@ -309,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/$org/projects/$p': typeof OrgProjectsPRoute
   '/$org/settings/alerts': typeof OrgSettingsAlertsRoute
   '/$org/settings/audit': typeof OrgSettingsAuditRoute
+  '/$org/settings/preferences': typeof OrgSettingsPreferencesRoute
   '/$org/settings/general': typeof OrgSettingsGeneralRoute
   '/$org/settings/members': typeof OrgSettingsMembersRoute
   '/$org/settings/tokens': typeof OrgSettingsTokensRoute
@@ -352,6 +359,7 @@ export interface FileRoutesByTo {
   '/$org/projects/$p': typeof OrgProjectsPRoute
   '/$org/settings/alerts': typeof OrgSettingsAlertsRoute
   '/$org/settings/audit': typeof OrgSettingsAuditRoute
+  '/$org/settings/preferences': typeof OrgSettingsPreferencesRoute
   '/$org/settings/general': typeof OrgSettingsGeneralRoute
   '/$org/settings/members': typeof OrgSettingsMembersRoute
   '/$org/settings/tokens': typeof OrgSettingsTokensRoute
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/$org/projects/$p': typeof OrgProjectsPRoute
   '/$org/settings/alerts': typeof OrgSettingsAlertsRoute
   '/$org/settings/audit': typeof OrgSettingsAuditRoute
+  '/$org/settings/preferences': typeof OrgSettingsPreferencesRoute
   '/$org/settings/general': typeof OrgSettingsGeneralRoute
   '/$org/settings/members': typeof OrgSettingsMembersRoute
   '/$org/settings/tokens': typeof OrgSettingsTokensRoute
@@ -449,6 +458,7 @@ export interface FileRouteTypes {
     | '/$org/projects/$p'
     | '/$org/settings/alerts'
     | '/$org/settings/audit'
+    | '/$org/settings/preferences'
     | '/$org/settings/general'
     | '/$org/settings/members'
     | '/$org/settings/tokens'
@@ -492,6 +502,7 @@ export interface FileRouteTypes {
     | '/$org/projects/$p'
     | '/$org/settings/alerts'
     | '/$org/settings/audit'
+    | '/$org/settings/preferences'
     | '/$org/settings/general'
     | '/$org/settings/members'
     | '/$org/settings/tokens'
@@ -539,6 +550,7 @@ export interface FileRouteTypes {
     | '/$org/projects/$p'
     | '/$org/settings/alerts'
     | '/$org/settings/audit'
+    | '/$org/settings/preferences'
     | '/$org/settings/general'
     | '/$org/settings/members'
     | '/$org/settings/tokens'
@@ -768,6 +780,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgSettingsAuditRouteImport
       parentRoute: typeof OrgRoute
     }
+    '/$org/settings/preferences': {
+      id: '/$org/settings/preferences'
+      path: '/settings/preferences'
+      fullPath: '/$org/settings/preferences'
+      preLoaderRoute: typeof OrgSettingsPreferencesRouteImport
+      parentRoute: typeof OrgRoute
+    }
     '/$org/settings/general': {
       id: '/$org/settings/general'
       path: '/settings/general'
@@ -933,6 +952,7 @@ interface OrgRouteChildren {
   OrgProjectsPRoute: typeof OrgProjectsPRoute
   OrgSettingsAlertsRoute: typeof OrgSettingsAlertsRoute
   OrgSettingsAuditRoute: typeof OrgSettingsAuditRoute
+  OrgSettingsPreferencesRoute: typeof OrgSettingsPreferencesRoute
   OrgSettingsGeneralRoute: typeof OrgSettingsGeneralRoute
   OrgSettingsMembersRoute: typeof OrgSettingsMembersRoute
   OrgSettingsTokensRoute: typeof OrgSettingsTokensRoute
@@ -947,6 +967,7 @@ const OrgRouteChildren: OrgRouteChildren = {
   OrgProjectsPRoute: OrgProjectsPRoute,
   OrgSettingsAlertsRoute: OrgSettingsAlertsRoute,
   OrgSettingsAuditRoute: OrgSettingsAuditRoute,
+  OrgSettingsPreferencesRoute: OrgSettingsPreferencesRoute,
   OrgSettingsGeneralRoute: OrgSettingsGeneralRoute,
   OrgSettingsMembersRoute: OrgSettingsMembersRoute,
   OrgSettingsTokensRoute: OrgSettingsTokensRoute,

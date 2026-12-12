@@ -1,4 +1,5 @@
 import { configure, screen, waitFor, within } from "@testing-library/react";
+import { markOnboarded } from "@/test/onboarded";
 import { toNodeConfig } from "./use-admin";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -257,6 +258,7 @@ function useAdminStubs() {
 describe("admin pages in the console shell", () => {
   beforeEach(() => {
     localStorage.clear();
+    markOnboarded();
   });
 
   it("render inside the main shell with the Instance group", async () => {
