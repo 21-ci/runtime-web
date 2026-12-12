@@ -7,6 +7,10 @@ import { resetApiForTests } from "@/lib/api";
 import { i18n, LANGUAGE_STORAGE_KEY } from "@/lib/i18n";
 
 import { server } from "./msw";
+import { FakeEventSource } from "@/components/features/logs/fake-event-source";
+
+// Route integration tests mount the overview's live logs as well as its header.
+globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
 
 // Safety net only: tests await the specific state they need, and this bounds the wait when the
 // machine is loaded (lazy route chunks, parallel workers, coverage instrumentation).

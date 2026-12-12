@@ -1,9 +1,14 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronDown, History, Rocket } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useAppView } from "@/components/features/app-header/hooks";
+import { appPath, useAppView } from "@/components/features/app-header/hooks";
+import type { Domain } from "@/components/features/domains/domains-panel";
+import { LogsView } from "@/components/features/logs/logs-view";
+import { buttonVariants } from "@/components/ui/button";
+import { api } from "@/lib/api";
 import { AppPreview } from "@/components/features/editor/app-preview";
 import { useFiles } from "@/components/features/editor/hooks";
 import { QueryError } from "@/components/features/empty/query-error";
@@ -46,6 +51,7 @@ function PreviewCard({ org, app, url }: { org: string; app: string; url: string 
 function LastHour({ org, app }: { org: string; app: string }) {
   const { t } = useTranslation(["overview", "common"]);
   const stats = useAppStats(org, app, "1h");
+  const versions = useVersions(org, app);
   const links = (
     <span className="flex gap-3">
       <Link to="/$org/apps/$app/analytics" params={{ org, app }} className={LINK}>
@@ -68,15 +74,16 @@ function LastHour({ org, app }: { org: string; app: string }) {
             <Skeleton key={i} className="h-[72px]" />
           ))}
         </div>
-      ) : !d?.requests ? (
-        <p className="text-sm text-muted">{t("stats.noRequests")}</p>
       ) : (
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile label={t("stats.requests")} value={formatCount(d.requests)} />
-          <StatTile label={t("stats.errors")} value={typeof d.errors === "number" ? formatCount(d.errors) : na} />
-          <StatTile label={t("stats.p95")} value={typeof d.p95_ms === "number" ? `${formatCount(d.p95_ms)} ms` : na} />
-          <StatTile label={t("stats.errorRate")} value={typeof d.error_rate === "number" ? `${(d.error_rate * 100).toFixed(1)}%` : na} />
+        <>
+        {!d?.requests ? <p className="text-sm text-muted">{t("stats.noRequests")}</p> : null}
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>div]:rounded-lg [&>div]:border [&>div]:border-line [&>div]:bg-panel [&>div]:p-4">
+          <StatTile label={t("stats.requests")} value={typeof d?.requests === "number" ? formatCount(d.requests) : na} />
+          <StatTile label={t("stats.errors")} value={typeof d?.errors === "number" ? formatCount(d.errors) : na} />
+          <StatTile label={t("stats.p95")} value={typeof d?.p95_ms === "number" ? `${formatCount(d.p95_ms)} ms` : na} />
+          <StatTile label={t("overviewConsole.deployments")} value={versions.data ? formatCount(versions.data.length) : na} />
         </dl>
+        </>
       )}
     </SectionCard>
   );
@@ -85,7 +92,8 @@ function LastHour({ org, app }: { org: string; app: string }) {
 function LastDeployment({ org, app }: { org: string; app: string }) {
   const { t } = useTranslation("overview");
   const versions = useVersions(org, app);
-  const last = [...(versions.data ?? [])].sort((a, b) => b.version - a.version)[0];
+  const latest = [...(versions.data ?? [])].sort((a, b) => b.version - a.version).slice(0, 3);
+  const last = latest[0];
   return (
     <SectionCard
       className="h-full"
@@ -103,21 +111,21 @@ function LastDeployment({ org, app }: { org: string; app: string }) {
       ) : !last ? (
         <EmptyState bare entity="versions" icon={History} title={t("lastDeployment.emptyTitle")} description={t("lastDeployment.emptyDescription")} />
       ) : (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
-          <dt className="text-muted">{t("lastDeployment.version")}</dt>
-          <dd className="flex items-center gap-2 tabular-nums">
-            <span>{`v${last.version}`}</span>
-            {last.live ? <Badge variant="blue">{t("lastDeployment.live")}</Badge> : null}
-          </dd>
-          <dt className="text-muted">{t("lastDeployment.state")}</dt>
-          <dd>
-            <BuildBadge state={last.build_state} />
-          </dd>
-          <dt className="text-muted">{t("lastDeployment.author")}</dt>
-          <dd className="truncate">{last.author ? last.author.name : t("lastDeployment.outside")}</dd>
-          <dt className="text-muted">{t("lastDeployment.created")}</dt>
-          <dd title={formatDateTime(last.created_at)}>{formatRelative(last.created_at)}</dd>
-        </dl>
+        <ul className="divide-y divide-line">
+          {latest.map((version) => (
+            <li key={version.version} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-sm">{`v${version.version}`}</span>
+                  <BuildBadge state={version.build_state} />
+                  {version.live ? <Badge variant="blue">{t("lastDeployment.live")}</Badge> : null}
+                </div>
+                <span className="text-[13px] text-muted">{version.author ? version.author.name : t("lastDeployment.outside")}</span>
+              </div>
+              <span className="text-xs text-muted" title={formatDateTime(version.created_at)}>{formatRelative(version.created_at)}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </SectionCard>
   );
@@ -167,8 +175,24 @@ function Activity({ org, app }: { org: string; app: string }) {
   );
 }
 
-// OverviewPage answers "is this app fine": preview, the last hour, the last deployment and recent activity. The app
-// header above it holds the identity and the URL.
+function DomainsSummary({ org, app, url }: { org: string; app: string; url: string }) {
+  const { t } = useTranslation(["overview", "domains"]);
+  const domains = useQuery({
+    queryKey: ["domains", org, app],
+    queryFn: () => api.get<{ items: Domain[] }>(`${appPath(org, app)}/domains`).then((r) => r.items),
+  });
+  return (
+    <SectionCard title={t("overviewConsole.domains")} actions={<Link to="/$org/apps/$app/domains" params={{ org, app }} className={SMALL_CONTROL}>{t("overviewConsole.manage")}</Link>}>
+      <a href={url} target="_blank" rel="noreferrer" className="block break-all font-mono text-[13px] text-accent hover:underline">{url}</a>
+      {domains.isError ? <QueryError error={domains.error} onRetry={() => void domains.refetch()} notFoundTitle={t("overviewConsole.domains")} /> : domains.isPending ? <Skeleton className="h-5" /> : (
+        <ul className="flex flex-col gap-3">
+          {domains.data.map((domain) => <li key={domain.id} className="flex flex-wrap items-center justify-between gap-2"><span className="break-all font-mono text-[13px]">{domain.host}</span><Badge variant={domain.status === "active" ? "success" : "outline"}>{t(`domains:status.${domain.status}`)}</Badge></li>)}
+        </ul>
+      )}
+    </SectionCard>
+  );
+}
+
 export function OverviewPage({ org, app }: { org: string; app: string }) {
   const { t } = useTranslation("overview");
   const view = useAppView(org, app);
@@ -198,15 +222,36 @@ export function OverviewPage({ org, app }: { org: string; app: string }) {
           {t("lastError", { error: a.status.last_error })}
         </p>
       ) : null}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Link to="/$org/apps/$app/code" params={{ org, app }} className={buttonVariants({ variant: "secondary" })}>{t("overviewConsole.edit")}</Link>
+        <Link to="/$org/apps/$app/deployments" params={{ org, app }} className={buttonVariants({ variant: "default" })}><Rocket aria-hidden="true" />{t("overviewConsole.deploy")}</Link>
+      </div>
+      <LastHour org={org} app={app} />
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+          <LastDeployment org={org} app={app} />
+          <SectionCard className="order-first lg:order-none" title={t("overviewConsole.logs")} actions={<Link to="/$org/apps/$app/logs" params={{ org, app }} className={SMALL_CONTROL}>{t("stats.viewLogs")}</Link>}>
+            <div className="h-72 min-w-0 overflow-hidden rounded-md border border-line bg-panel"><LogsView org={org} app={app} compact /></div>
+          </SectionCard>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <DomainsSummary org={org} app={app} url={a.url} />
+          <SectionCard title={t("overviewConsole.source")} actions={<Link to="/$org/apps/$app/code" params={{ org, app }} className={SMALL_CONTROL}>{t("overviewConsole.edit")}</Link>}>
+            {files.isError ? <QueryError error={files.error} onRetry={() => void files.refetch()} notFoundTitle={t("overviewConsole.source")} /> : files.isPending ? <Skeleton className="h-16" /> : (
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-[13px]">
+                <dt className="text-muted">{t("overviewConsole.entry")}</dt><dd className="break-all font-mono">{files.data.entry}</dd>
+                <dt className="text-muted">{t("overviewConsole.files")}</dt><dd>{formatCount(Object.keys(files.data.files).length)}</dd>
+                <dt className="text-muted">{t("overviewConsole.runtime")}</dt><dd className="break-all font-mono">{a.runtime}</dd>
+              </dl>
+            )}
+          </SectionCard>
+        </div>
+      </div>
       <PreviewCard org={org} app={app} url={a.url} />
       {a.live_version !== null && a.live_version <= 1 ? (
         <FirstRun org={org} app={app} url={a.url} access={a.access} source={files.data ? files.data.files[files.data.entry] : undefined} />
       ) : null}
-      <LastHour org={org} app={app} />
-      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-        <LastDeployment org={org} app={app} />
-        <Activity org={org} app={app} />
-      </div>
+      <Activity org={org} app={app} />
     </div>
   );
 }

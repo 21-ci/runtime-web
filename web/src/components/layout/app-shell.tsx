@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useMatches, useParams } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { ArrowLeft, Box, FolderOpen, Menu, Search, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useBranding } from "@/components/features/branding/hooks";
@@ -9,12 +9,16 @@ import { Button } from "@/components/ui/button";
 import { applyTheme, readTheme, subscribeSystemTheme, writeTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { AgentButton } from "@/components/features/agent/agent-panel";
+import { useAppView } from "@/components/features/app-header/hooks";
 import { NoticesPopup } from "@/components/features/notices/notices-popup";
-import { useOrgs } from "@/hooks/orgs";
+import { useApps, useOrgs, useProjects } from "@/hooks/orgs";
+import { useIsInstanceAdmin } from "@/components/features/admin/gate";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { IconTile, hueFor } from "@/components/ui/icon-tile";
 import { AccountMenu } from "./account-menu";
 import { Breadcrumbs } from "./breadcrumbs";
 import { CommandMenu } from "./command-menu";
-import { INSTANCE_SECTIONS } from "./nav-config";
+import { APP_SECTIONS, APP_TOOLS, INSTANCE_SECTIONS } from "./nav-config";
 import { SHORTCUT_LABEL, ShellContext, useShell, type ShellState } from "./shell-context";
 
 // Routes opt out of the centred page column (editor-like pages) with staticData.fullBleed.
@@ -24,13 +28,10 @@ declare module "@tanstack/react-router" {
   }
 }
 
-// AppShell is the signed-in frame, Vercel style: a top bar (brand, org / project / app path, search,
-// account) and, below it, the tab strip of the current scope that sticks while the page scrolls. Org
-// pages get the org tabs, instance-admin pages the Instance tabs; app pages render their own tabs. It
-// owns the shell state (palette, theme). The skip link is the first focus stop. `org` is the org in
-// scope (null when the user has none, or while an admin page loads the org list).
+// The signed-in frame shares one desktop sidebar and a mobile navigation sheet across scopes.
 export function AppShell({ org, children }: { org: string | null; children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(false);
   const [theme, setThemeState] = useState<Theme>(() => readTheme());
   const matches = useMatches();
   const fullBleed = matches.some((m) => m.staticData?.fullBleed === true);
@@ -66,7 +67,17 @@ export function AppShell({ org, children }: { org: string | null; children: Reac
 
   return (
     <ShellContext.Provider value={shell}>
-      <div className="flex min-h-dvh flex-col bg-bg text-text">
+      <div className="flex min-h-dvh bg-bg text-text">
+        <aside className="sticky top-0 hidden h-dvh w-[240px] shrink-0 flex-col border-r border-line bg-surface md:flex">
+          <Sidebar org={org} />
+        </aside>
+        <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
+          <SheetContent side="left" className="w-72 gap-0 bg-surface p-0" aria-describedby={undefined}>
+            <SheetTitle className="sr-only">{t("top.navigation")}</SheetTitle>
+            <Sidebar org={org} onNavigate={() => setNavigationOpen(false)} />
+          </SheetContent>
+        </Sheet>
+        <div className="flex min-w-0 flex-1 flex-col">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface-2 focus:px-3 focus:py-2 focus:shadow-menu"
@@ -74,21 +85,23 @@ export function AppShell({ org, children }: { org: string | null; children: Reac
           {t("top.skipToContent")}
         </a>
 
-        <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:gap-2 md:px-6">
-          <BrandMark />
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:gap-2 md:px-6">
+          <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("top.openNavigation")} onClick={() => setNavigationOpen(true)}>
+            <Menu aria-hidden="true" />
+          </Button>
           <Breadcrumbs org={org} />
           {org ? <SearchButton /> : null}
           {org && role ? <AgentButton org={org} role={role} /> : null}
           <NoticesPopup />
           <AccountMenu />
         </header>
-        <ScopeTabs org={org} />
 
         <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
           {fullBleed ? children : <PageBody>{children}</PageBody>}
         </main>
 
         {org ? <CommandMenu org={org} /> : null}
+        </div>
       </div>
     </ShellContext.Provider>
   );
@@ -115,86 +128,103 @@ function SearchButton() {
   const { setPaletteOpen } = useShell();
   const { t } = useTranslation("shell");
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setPaletteOpen(true)}
-        className="hidden h-8 w-60 cursor-pointer items-center gap-2 rounded-md border border-line bg-panel px-2.5 text-sm text-muted outline-none transition-colors duration-[120ms] hover:border-line-strong hover:text-text focus-visible:ring-2 focus-visible:ring-focus md:flex"
-      >
-        <Search aria-hidden="true" className="size-4" />
-        <span className="flex-1 text-left">{t("top.search")}</span>
-        <kbd className="rounded border border-line bg-panel-2 px-1 font-mono text-[11px]">{SHORTCUT_LABEL}</kbd>
-      </button>
-      <Button variant="ghost" size="icon" aria-label={t("top.search")} onClick={() => setPaletteOpen(true)} className="md:hidden">
-        <Search aria-hidden="true" />
-      </Button>
-    </>
+    <button
+      type="button"
+      aria-label={t("top.search")}
+      onClick={() => setPaletteOpen(true)}
+      className="flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md text-sm text-muted outline-none transition-colors duration-[120ms] hover:text-text focus-visible:ring-2 focus-visible:ring-focus md:h-8 md:w-full md:max-w-60 md:justify-start md:border md:border-line md:bg-panel md:px-2.5 md:hover:border-line-strong"
+    >
+      <Search aria-hidden="true" className="size-4" />
+      <span className="hidden flex-1 text-left md:block">{t("top.search")}</span>
+      <kbd aria-hidden="true" className="hidden rounded border border-line bg-panel-2 px-1 font-mono text-[11px] md:block">{SHORTCUT_LABEL}</kbd>
+    </button>
   );
 }
 
-const TAB =
-  "-mb-px flex h-11 shrink-0 items-center border-b-2 border-transparent px-2.5 text-sm text-muted outline-none transition-colors duration-[120ms] hover:text-text focus-visible:ring-2 focus-visible:ring-focus md:h-10";
-const TAB_ON = "border-text text-text";
-
-type ScopeTab = { key: string; label: string; to: string; params?: Record<string, string>; current: boolean };
-
-// ScopeTabs is the tab strip of the org or the Instance area. App pages draw their own (AppTabs).
-function ScopeTabs({ org }: { org: string | null }) {
-  const { pathname } = useLocation();
-  const params = useParams({ strict: false }) as { app?: string };
+function Sidebar({ org, onNavigate }: { org: string | null; onNavigate?: () => void }) {
   const { t } = useTranslation("shell");
-  const here = pathname.replace(/\/$/, "");
-
-  if (params.app && params.app !== "new") return null;
-
-  let label: string;
-  let tabs: ScopeTab[];
-  if (here === "/admin" || here.startsWith("/admin/")) {
-    label = t("instance.title");
-    tabs = INSTANCE_SECTIONS.map((s) => ({ key: s.to, label: t(s.labelKey), to: s.to, current: here.startsWith(s.to) }));
-  } else if (org) {
-    const base = `/${org}`;
-    const rest = here.slice(base.length);
-    label = t("nav.organization");
-    tabs = [
-      {
-        key: "projects",
-        label: t("nav.projects"),
-        to: "/$org",
-        params: { org },
-        current: rest === "" || rest.startsWith("/projects") || rest.startsWith("/apps"),
-      },
-      { key: "members", label: t("nav.members"), to: "/$org/settings/members", params: { org }, current: rest === "/settings/members" },
-      { key: "tokens", label: t("nav.tokens"), to: "/$org/settings/tokens", params: { org }, current: rest === "/settings/tokens" },
-      { key: "usage", label: t("orgNav.usage"), to: "/$org/settings/usage", params: { org }, current: rest === "/settings/usage" },
-      {
-        key: "settings",
-        label: t("nav.settings"),
-        to: "/$org/settings/general",
-        params: { org },
-        current: ["/settings/general", "/settings/alerts", "/settings/audit"].includes(rest),
-      },
-    ];
-  } else {
-    return null;
-  }
-
+  const { pathname } = useLocation();
+  const { app } = useParams({ strict: false }) as { app?: string };
+  const isAdmin = useIsInstanceAdmin();
+  const orgs = useOrgs();
+  const orgName = orgs.data?.find((item) => item.slug === org)?.name ?? org;
+  const appView = useAppView(org ?? "", app ?? "", Boolean(org && app && app !== "new"));
+  const isApp = app && app !== "new" && Boolean(appView.data);
+  const row = "flex min-h-9 items-center gap-2 rounded-md px-2.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-text focus-visible:ring-2 focus-visible:ring-focus";
   return (
-    <div className="sticky top-0 z-10 border-b border-line bg-surface">
-      <nav aria-label={label} className="flex gap-0.5 overflow-x-auto px-2 [scrollbar-width:none] md:px-4">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.key}
-            to={tab.to}
-            params={tab.params}
-            aria-current={tab.current ? "page" : undefined}
-            className={cn(TAB, tab.current && TAB_ON)}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3">
+        <BrandMark />
+        <span className="text-sm font-semibold">Runtime Web</span>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3" onClick={(event) => {
+        if ((event.target as HTMLElement).closest("a")) onNavigate?.();
+      }}>
+        {org ? <div className="flex items-center gap-2 rounded-md border border-line p-2"><span className="min-w-0 flex-1 truncate text-sm font-medium">{orgName}</span></div> : null}
+        {isApp && org ? (
+          <>
+            <Link to="/$org" params={{ org }} className={row}><ArrowLeft className="size-4" />{t("nav.allProjects")}</Link>
+            <div className="flex items-center gap-3 border-y border-line py-4">
+              <IconTile icon={Box} hue={hueFor(app)} size="md" />
+              <span className="truncate text-sm font-semibold">{app}</span>
+            </div>
+            <nav aria-label={t("nav.appNavigation")} className="flex flex-col gap-1">
+              {[...APP_SECTIONS, ...APP_TOOLS, ...([
+                { to: "/$org/apps/$app/triggers", labelKey: "appNav.triggers", icon: Box },
+                { to: "/$org/apps/$app/env", labelKey: "appSettings.env", icon: Box },
+                { to: "/$org/apps/$app/domains", labelKey: "appNav.domains", icon: Box },
+              ] as const)].map((section) => {
+                const target = section.to.replace("$org", org).replace("$app", app);
+                const active = "exact" in section && section.exact ? pathname === target : pathname.startsWith(target);
+                return <Link key={section.to} to={section.to} params={{ org, app }} aria-current={active ? "page" : undefined} className={cn(row, active && "bg-panel text-text font-medium")}><section.icon className="size-4" />{t(section.labelKey)}</Link>;
+              })}
+            </nav>
+          </>
+        ) : org ? (
+          <>
+            <nav aria-label={t("nav.organization")} className="flex flex-col gap-1">
+              {([
+                { to: "/$org", label: "nav.projects" },
+                { to: "/$org/settings/members", label: "nav.members" },
+                { to: "/$org/settings/tokens", label: "nav.tokens" },
+                { to: "/$org/settings/usage", label: "orgNav.usage" },
+                { to: "/$org/settings/audit", label: "nav.auditLog" },
+                { to: "/$org/settings/general", label: "nav.settings" },
+              ] as const).map((item) => {
+                const active = pathname.replace(/\/$/, "") === item.to.replace("$org", org);
+                return <Link key={item.to} to={item.to} params={{ org }} aria-current={active ? "page" : undefined} className={cn(row, active && "bg-panel font-medium text-text")}>{t(item.label)}</Link>;
+              })}
+            </nav>
+            <ProjectLinks org={org} row={row} pathname={pathname} />
+          </>
+        ) : null}
+        {isAdmin ? (
+          <nav aria-label={t("instance.title")} className="flex flex-col gap-1 border-t border-line pt-3">
+            <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted">{t("instance.title")}</p>
+            {INSTANCE_SECTIONS.map((section) => <Link key={section.to} to={section.to} aria-current={pathname.startsWith(section.to) ? "page" : undefined} className={cn(row, pathname.startsWith(section.to) && "bg-panel font-medium text-text")}><section.icon className="size-4" />{t(section.labelKey)}</Link>)}
+          </nav>
+        ) : null}
+      </div>
+      <Link to="/me/security" className={cn(row, "m-3 border-t border-line pt-3")}><ShieldCheck className="size-4" />{t("nav.accountSecurity")}</Link>
     </div>
+  );
+}
+
+function ProjectLinks({ org, row, pathname }: { org: string; row: string; pathname: string }) {
+  const projects = useProjects(org);
+  const apps = useApps(org);
+  const { t } = useTranslation("shell");
+  return (
+    <nav aria-label={t("nav.projects")} className="flex flex-col gap-1 border-t border-line pt-3">
+      <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted">{t("nav.projects")}</p>
+      {projects.data?.map((project) => <div key={project.slug}>
+        <Link to="/$org/projects/$p" params={{ org, p: project.slug }} className={cn(row, pathname.endsWith(`/projects/${project.slug}`) && "bg-panel text-text")}>
+          <IconTile icon={FolderOpen} hue={hueFor(project.name)} size="xs" /> <span className="truncate">{project.name}</span>
+        </Link>
+        {apps.data?.filter((item) => item.project === project.slug).map((item) => <Link key={item.slug} to="/$org/apps/$app" params={{ org, app: item.slug }} className={cn(row, "ml-4", pathname.includes(`/apps/${item.slug}`) && "bg-panel text-text")}><Box className="size-3.5 shrink-0" /><span className="truncate">{item.name ?? item.slug}</span></Link>)}
+      </div>)}
+      {projects.isError ? <p className="px-2 text-xs text-muted">{t("sidebar.projectsFailed")}</p> : null}
+    </nav>
   );
 }
 

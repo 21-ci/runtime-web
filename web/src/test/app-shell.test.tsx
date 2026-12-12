@@ -18,13 +18,13 @@ describe("app shell", { timeout: 15_000 }, () => {
     renderAt("/acme");
     const main = within(await screen.findByRole("main"));
     expect(await main.findByRole("link", { name: /^Web/ })).toBeDefined();
-    expect(await main.findByRole("link", { name: "Hello" })).toBeDefined();
+    expect(await main.findAllByRole("link", { name: "Hello" })).toBeDefined();
   });
 
   it("cmd+k navigates to app", async () => {
     useShellHandlers();
     const router = renderAt("/acme");
-    await screen.findByRole("link", { name: "Hello" });
+    await within(await screen.findByRole("main")).findAllByRole("link", { name: "Hello" });
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     const option = await screen.findByRole("option", { name: /Hello/ });
     await userEvent.click(option);
@@ -34,7 +34,7 @@ describe("app shell", { timeout: 15_000 }, () => {
   it("org switcher changes scope and clears query cache", async () => {
     useShellHandlers();
     const router = renderAt("/acme");
-    await screen.findByRole("link", { name: /^Web/ });
+    await within(await screen.findByRole("main")).findByRole("link", { name: /^Web/ });
     const cache = router.options.context.queryClient.getQueryCache();
     expect(cache.find({ queryKey: ["projects", "acme"] })).toBeDefined();
 
@@ -97,7 +97,7 @@ describe("app shell", { timeout: 15_000 }, () => {
 
     useShellHandlers();
     await userEvent.click(retry);
-    expect(await main.findByRole("link", { name: "Hello" })).toBeDefined();
+    expect(await main.findAllByRole("link", { name: "Hello" })).toBeDefined();
   });
 
   it("projects grid shows an error with retry when projects fail", async () => {
@@ -125,7 +125,7 @@ describe("app shell", { timeout: 15_000 }, () => {
   it("command menu offers New project to owners", async () => {
     useShellHandlers();
     renderAt("/acme");
-    await screen.findByRole("link", { name: "Hello" });
+    await within(await screen.findByRole("main")).findAllByRole("link", { name: "Hello" });
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     expect(await screen.findByRole("option", { name: /New project/ })).toBeDefined();
   });
@@ -133,7 +133,8 @@ describe("app shell", { timeout: 15_000 }, () => {
   it("mobile search button opens the command menu", async () => {
     useShellHandlers();
     renderAt("/acme");
-    await screen.findByRole("link", { name: "Hello" });
+    await within(await screen.findByRole("main")).findAllByRole("link", { name: "Hello" });
+    expect(screen.getAllByRole("button", { name: "Search" })).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(await screen.findByRole("option", { name: /New project/ })).toBeDefined();
   });
@@ -152,7 +153,7 @@ describe("app shell", { timeout: 15_000 }, () => {
   it("command menu offers New app, Overview and Toggle theme to owners", async () => {
     useShellHandlers();
     renderAt("/acme");
-    await screen.findByRole("link", { name: "Hello" });
+    await within(await screen.findByRole("main")).findAllByRole("link", { name: "Hello" });
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     expect(await screen.findByRole("option", { name: /New app/ })).toBeDefined();
     expect(screen.getByRole("option", { name: /Go to Overview/ })).toBeDefined();
@@ -162,7 +163,8 @@ describe("app shell", { timeout: 15_000 }, () => {
   it("search button opens the command menu", async () => {
     useShellHandlers();
     renderAt("/acme");
-    await screen.findByRole("link", { name: "Hello" });
+    await within(await screen.findByRole("main")).findAllByRole("link", { name: "Hello" });
+    expect(screen.getAllByRole("button", { name: "Search" })).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(await screen.findByRole("option", { name: /Go to Overview/ })).toBeDefined();
   });
@@ -190,7 +192,7 @@ describe("app shell", { timeout: 15_000 }, () => {
   it("command menu hides admin settings from non-admins", async () => {
     useShellHandlers();
     renderAt("/acme");
-    await screen.findByRole("link", { name: "Hello" });
+    await within(await screen.findByRole("main")).findAllByRole("link", { name: "Hello" });
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     await screen.findByRole("option", { name: /New project/ });
     expect(screen.queryByRole("option", { name: /Instance:/ })).toBeNull();
@@ -200,7 +202,7 @@ describe("app shell", { timeout: 15_000 }, () => {
     useShellHandlers();
     server.use(http.get("/api/me", () => HttpResponse.json({ ...me, user: { ...me.user, instance_admin: true } })));
     renderAt("/acme");
-    await screen.findByRole("link", { name: "Hello" });
+    await within(await screen.findByRole("main")).findAllByRole("link", { name: "Hello" });
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     expect(await screen.findByRole("option", { name: /Instance: users/ })).toBeDefined();
     expect(screen.getByRole("option", { name: /Instance: node/ })).toBeDefined();
@@ -211,7 +213,7 @@ describe("app shell", { timeout: 15_000 }, () => {
     useShellHandlers(logout);
     setCsrfToken("csrf-token-1");
     const router = renderAt("/acme");
-    await screen.findByRole("link", { name: /^Web/ });
+    await within(await screen.findByRole("main")).findByRole("link", { name: /^Web/ });
     await userEvent.click(screen.getByRole("button", { name: /account/i }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /log out/i }));
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
@@ -223,7 +225,7 @@ describe("app shell", { timeout: 15_000 }, () => {
     useShellHandlers();
     setCsrfToken("csrf-token-1");
     const router = renderAt("/acme");
-    await screen.findByRole("link", { name: /^Web/ });
+    await within(await screen.findByRole("main")).findByRole("link", { name: /^Web/ });
     await userEvent.click(screen.getByRole("button", { name: /account/i }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /log out/i }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
@@ -247,7 +249,7 @@ describe("app shell", { timeout: 15_000 }, () => {
   it("a 401 redirect to login clears the query cache", async () => {
     useShellHandlers();
     const router = renderAt("/acme");
-    await screen.findByRole("link", { name: /^Web/ });
+    await within(await screen.findByRole("main")).findByRole("link", { name: /^Web/ });
     // The session expires: the next uncached fetch (org beta) answers 401.
     server.use(http.get("/api/orgs/:org/projects", () => apiError(401, "unauthenticated")));
     await router.navigate({ href: "/beta" });

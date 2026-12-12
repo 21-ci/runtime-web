@@ -1,5 +1,25 @@
 {
   "title": "Umumiy koʻrinish",
+  "overviewConsole": { "deployments": "Joylashtirishlar", "logs": "Jonli loglar", "domains": "Domenlar", "source": "Manba kodi", "manage": "Boshqarish", "edit": "Kodni tahrirlash", "deploy": "Joylashtirish", "entry": "Kirish fayli", "files": "Fayllar", "runtime": "Ishlash muhiti" },
+  "hero": {
+    "badge": "Runtime AI bilan yarating",
+    "title": "Bugun nima yaratamiz?",
+    "prompt": "Runtime AIʼdan ilovani joylash, loglarni koʻrsatish yoki kvotalarni tekshirishni soʻrang…",
+    "inputLabel": "Runtime AIʼdan soʻrang",
+    "run": "Boshlash",
+    "suggestions": {
+      "deploy": "Ilovani joylashga yordam ber",
+      "logs": "Ilova xatolar logini tekshir",
+      "quotas": "Loyihalar kvotalarini tekshir"
+    }
+  },
+  "access": {
+    "domains": "Domenlar",
+    "recents": "Soʻnggi",
+    "noDomains": "Hali maxsus domenlar yoʻq.",
+    "domainsError": "Domenlarni yuklab boʻlmadi.",
+    "appsError": "Ilovalarni yuklab boʻlmadi."
+  },
   "workspace": "{{name}} ish maydoni",
   "quick": {
     "label": "Tezkor amallar",

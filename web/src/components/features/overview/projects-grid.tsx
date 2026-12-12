@@ -20,7 +20,7 @@ function LastDeploy({ org, app }: { org: string; app: string }) {
   const { t } = useTranslation("overview");
   const versions = useVersions(org, app);
   if (!versions.data) return <span className="text-muted">{versions.isError ? "—" : ""}</span>;
-  const last = [...versions.data].sort((a, b) => b.version - a.version)[0];
+  const last = versions.data.reduce<(typeof versions.data)[number] | undefined>((latest, version) => !latest || version.version > latest.version ? version : latest, undefined);
   if (!last) return <span className="text-muted">{t("projectsGrid.neverDeployed")}</span>;
   return <span title={formatDateTime(last.created_at)}>{formatRelative(last.created_at)}</span>;
 }
@@ -130,14 +130,14 @@ export function ProjectsGrid({ org }: { org: string }) {
   return (
     <section aria-label={t("projectsGrid.title")} className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-[15px] font-medium text-text">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
           <FolderOpen className="size-4 text-muted" aria-hidden="true" /> {t("projectsGrid.title")}
         </h2>
         <Link to="/$org/apps" params={{ org }} className="text-xs text-muted hover:text-text">
           {t("projectsGrid.allApps")}
         </Link>
       </div>
-      <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+      <div className="grid max-h-[640px] grid-cols-1 items-stretch gap-4 overflow-y-auto md:grid-cols-2">
         {projects.data.map((p) => (
           <ProjectCard key={p.slug} org={org} project={p} apps={apps.data.filter((a) => a.project === p.slug)} />
         ))}

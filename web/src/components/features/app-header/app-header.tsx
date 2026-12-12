@@ -128,7 +128,7 @@ export function AppTabs({ org, slug }: { org: string; slug: string }) {
   const fade = edges.start || edges.end ? fadeMask(edges) : undefined;
 
   return (
-    <div className="sticky top-0 z-10 border-b border-line bg-surface">
+    <div className="sticky top-14 z-10 border-b border-line bg-surface md:hidden">
       <nav
         ref={navRef}
         aria-label={t("nav.appSections")}

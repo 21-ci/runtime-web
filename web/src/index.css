@@ -98,13 +98,13 @@
 /* Dark: three neutral grey steps (canvas, chrome, raised) with white washes on top. */
 .dark {
   --bg: #111111;
-  --panel: #141414;
-  --panel-2: #1f1f1f;
+  --panel: #181818;
+  --panel-2: #202020;
   --surface: #141414;
   --surface-2: #181818;
-  --field: #141416;
-  --secondary: #1f1f23;
-  --secondary-hover: #27272a;
+  --field: #141414;
+  --secondary: #202020;
+  --secondary-hover: #272727;
   --line: #27272a;
   --line-strong: #3f3f46;
   --hover: rgba(255, 255, 255, 0.06);
