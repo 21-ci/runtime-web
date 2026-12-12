@@ -33,8 +33,11 @@
 a product. Shipping an app means a repository, a deploy command, a token, a log tail and a domain. Runtime Web puts all
 of that in one browser console for your team, on your own host.
 
-It is the human side of the runtime. Everything the console does goes through the runtime's API, so anything you can
-click here you can also script.
+It is the human side of the runtime. The console exposes a JSON API for automation alongside the browser interface.
+
+**Start here:** [install the console](#quickstart), [finish setup](https://21-ci.github.io/runtime-web/getting-started/first-run/),
+then follow the [console guide](https://21-ci.github.io/runtime-web/user-guide/). Already have an account? Start with
+the console guide.
 
 ## Features
 
@@ -47,7 +50,8 @@ click here you can also script.
 | **Domains** | Custom domains with DNS TXT verification, mapped to apps on the runtime, with automatic TLS from Caddy |
 | **Tokens** | Default org keys and scoped API tokens, shown once on creation |
 | **Security** | Password sign-in with TOTP two-factor auth, GitHub, Google and generic OIDC sign-in, CSRF and Origin checks, and an audit log |
-| **Instance admin** | Users, orgs, invites, the runtime node's status, the artifact cache, instance settings, every domain and the instance audit log |
+| **Instance admin** | Runtime connection, users, orgs, node health, backups, alerts, cache, domains and audit; cluster controls in Settings |
+| **Integrations** | GitHub App repository access, instance Telegram notifications and an org-scoped AI agent with manual or automatic action approval |
 | **Branding** | Built-in white-label branding for the console (coming in this release) |
 | **Languages** | Russian and Uzbek interfaces (coming) |
 
@@ -127,8 +131,9 @@ runtime node. Setup, the day-to-day loop and the test guide are in [Contributing
 ## Documentation
 
 - [Install](https://21-ci.github.io/runtime-web/getting-started/install/) and [manual install](https://21-ci.github.io/runtime-web/getting-started/manual-install/)
-- [User guide](https://21-ci.github.io/runtime-web/user-guide/): orgs, projects, apps, the editor, logs, triggers, tokens, domains, members, two-factor auth and OAuth
-- [Admin guide](https://21-ci.github.io/runtime-web/admin/): the instance console, operations, backups and upgrades
+- [User guide](https://21-ci.github.io/runtime-web/user-guide/): the Stitch console layout, first deployment, orgs, projects, apps, the agent and account security
+- [Git deploys](https://21-ci.github.io/runtime-web/user-guide/git/): repository webhooks and GitHub App access
+- [Admin guide](https://21-ci.github.io/runtime-web/admin/): cluster controls, GitHub App setup, Telegram, operations, backups and upgrades
 - [Troubleshooting](https://21-ci.github.io/runtime-web/troubleshooting/)
 - [Configuration](https://21-ci.github.io/runtime-web/reference/configuration/) and the [HTTP API](https://21-ci.github.io/runtime-web/reference/api/)
 - [Security model](https://21-ci.github.io/runtime-web/security-model/)

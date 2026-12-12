@@ -3,7 +3,22 @@
 Link an App to a repository on GitHub, GitLab or Gitea, and a push deploys it. Open the App's **Branches** page. Only
 project admins can see or change the link.
 
-## Link a repository
+## Use a GitHub App installation
+
+Your instance admin first [configures the GitHub App](../admin/index.md#github-app-setup).
+Then an org owner or admin opens an App's Git repository form and chooses the GitHub connection
+button. Complete the GitHub authorization flow using an account that has access to that installation.
+An installation already bound to another org cannot be connected to this one. The callback opens
+the org's general settings; return to the App's Git form to finish linking the repository.
+
+When linking a GitHub repository, choose the installation, then a repository. The branch field starts
+with the repository's default branch; change it if needed. Only repositories available to that
+installation can be selected. If the list is empty, check the org connection and the repository
+access granted to the GitHub App.
+
+This is different from GitHub sign-in: signing in with GitHub does not by itself connect repositories.
+
+## Link a repository manually
 
 Give the provider, the host's public `https` address, the repository and the production branch. The console then shows
 a webhook URL and a secret, once. Add both to the repository as a **push** webhook.
