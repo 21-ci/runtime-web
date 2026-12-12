@@ -12,7 +12,7 @@ export const OP_PATHS = [
   "/v1/tenants", "/v1/tenants/*", "/v1/plans", "/v1/plans/*", "/v1/node/status", "/v1/node/config", "/v1/node/cache",
   "/v1/node/scheduler", "/v1/node/drain", "/v1/node/series", "/v1/node/stats", "/v1/node/events", "/v1/node/backups",
   "/v1/node/backups/status", "/v1/version", "/v1/hosts", "/v1/hosts/*", "/v1/services/*/hosts/*", "/v1/telemetry/console",
-  "/v1/telemetry/preview",
+  "/v1/telemetry/preview", "/v1/cluster", "/v1/cluster/*",
 ];
 export const TENANT_PATHS = [
   "/v1/scratch", "/v1/services", "/v1/services/*", "/v1/projects", "/v1/projects/*", "/v1/keys", "/v1/keys/*",

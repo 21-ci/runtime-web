@@ -7,8 +7,9 @@
 // RTWEB_TENANT (tenant name, "runtime-web"), RTWEB_SLUG ("rtweb"), RTWEB_PLAN ("free").
 // Idempotent: reuses the tenant and service, uploads a new version, activates it.
 // The token is read from the environment only and never printed.
-import { readdir, readFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { collectRuntimeFiles } from "./runtime-bundle.mjs";
 import { fileURLToPath } from "node:url";
 
 const API = process.env.RT_API ?? "http://127.0.0.1:8081";
@@ -56,21 +57,11 @@ async function ensureService(tenant) {
   return s.id;
 }
 
-async function collect(dir) {
-  const out = {};
-  for (const e of await readdir(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) Object.assign(out, await collect(p));
-    else if (/\.(ts|js|json)$/.test(e.name) && !e.name.endsWith(".d.ts")) out[relative(ROOT, p)] = await readFile(p, "utf8");
-  }
-  return out;
-}
-
 async function main() {
   const tenant = await ensureTenant();
   const svc = await ensureService(tenant);
   const rt = JSON.parse(await readFile(join(ROOT, "rt.json"), "utf8"));
-  const files = await collect(join(ROOT, "src"));
+  const files = await collectRuntimeFiles(ROOT);
   const v = await api("POST", `/v1/services/${svc}/versions?activate=1&compile=eager`, {
     tenant,
     body: { entry: rt.entry, files, ...(rt.imports ? { imports: rt.imports } : {}) },
