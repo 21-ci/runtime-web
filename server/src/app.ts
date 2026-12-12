@@ -13,6 +13,7 @@ import { registerTokens } from "./routes/tokens.ts";
 import { registerProjects } from "./routes/projects.ts";
 import { registerLimitsUsage } from "./routes/limits_usage.ts";
 import { registerAdminNode } from "./routes/admin_node.ts";
+import { registerCluster } from "./routes/cluster.ts";
 import { registerUpdates } from "./routes/updates.ts";
 import { registerNotices } from "./routes/notices.ts";
 import { registerApps } from "./routes/apps.ts";
@@ -76,6 +77,7 @@ export function createApp(deps: Deps): App {
   registerProjects(router, deps);
   registerLimitsUsage(router, deps);
   registerAdminNode(router, deps);
+  registerCluster(router, deps);
   registerApps(router, deps);
   registerDomains(router, deps);
   registerAudit(router, deps);

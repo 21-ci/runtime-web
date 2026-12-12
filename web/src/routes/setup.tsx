@@ -48,7 +48,7 @@ function SetupPage() {
 
     setup.mutate(values, {
       onSuccess: () => {
-        void navigate({ to: "/" });
+        window.location.replace("/");
       },
       onError: (err) => {
         if (!(err instanceof ApiError)) return setFormError(t("common:somethingWrong"));

@@ -20,8 +20,9 @@ import { Buffer } from "node:buffer";
 import { createHash, randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { open, readdir, readFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { open, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { collectRuntimeFiles } from "./runtime-bundle.mjs";
 import { fileURLToPath } from "node:url";
 
 const API = process.env.RT_API ?? "http://127.0.0.1:8081";
@@ -87,6 +88,15 @@ async function checkNode() {
   if (!planOk || missing.length) {
     const what = [!planOk && `plan "${WANT_PLAN}"`, missing.length && `bindings ${missing.join(", ")}`].filter(Boolean).join(" and ");
     step(1, `node config lacks ${what}`);
+    console.log("    Merge the following TOML into the active node config (rt.toml or 21ci.toml).");
+    console.log("    Bindings cannot be changed through PUT /v1/node/config.");
+    console.log(await readFile(join(REPO, "deploy", "rt.rtweb.toml"), "utf8"));
+    console.log(
+      `Set RTWEB_OP_TOKEN="Bearer <root token>" and RTWEB_RELAY_SECRET="<64 random hex chars>" in the node environment. ` +
+        `Configure the tenant relay using deploy/Caddyfile with the same relay secret. ` +
+        `Adjust the fragment's loopback ports for the node and relay, then restart rt and re-run this script. ` +
+        `The fragment grants bindings to plan "rtweb"; if RTWEB_PLAN is "${WANT_PLAN}", ensure allowed_plans includes that plan.`,
+    );
     todo.push(
       `Merge deploy/rt.rtweb.toml into the node's rt.toml, export RTWEB_OP_TOKEN ("Bearer <root token>") and RTWEB_RELAY_SECRET in the node's ` +
         `environment, then restart rt (SIGHUP reloads plans and bindings), and re-run this script.`,
@@ -212,16 +222,6 @@ async function setEnv(tenant, svc, extra) {
   return env;
 }
 
-async function collect(dir) {
-  const out = {};
-  for (const e of await readdir(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) Object.assign(out, await collect(p));
-    else if (/\.(ts|js)$/.test(e.name) && !e.name.endsWith(".d.ts")) out[relative(ROOT, p)] = await readFile(p, "utf8");
-  }
-  return out;
-}
-
 // 6. assets + bundle
 async function deploy(tenant, svc, oldEnv) {
   if (process.argv.includes("--build")) {
@@ -232,7 +232,7 @@ async function deploy(tenant, svc, oldEnv) {
   if (!existsSync(join(REPO, "web", "dist", "index.html"))) throw new Error("web/dist missing: run with --build or `make web` first");
   execFileSync(process.execPath, [join(ROOT, "scripts", "gen-assets.mjs")], { stdio: "inherit" });
   const rt = JSON.parse(await readFile(join(ROOT, "rt.json"), "utf8"));
-  const files = await collect(join(ROOT, "src"));
+  const files = await collectRuntimeFiles(ROOT);
   const hash = createHash("sha256");
   for (const k of Object.keys(files).sort()) hash.update(k).update("\0").update(files[k]).update("\0");
   const digest = hash.digest("hex").slice(0, 16);
