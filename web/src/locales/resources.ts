@@ -4,6 +4,7 @@
 import agent from "./en/agent.json";
 import dependencies from "./en/dependencies.json";
 import notices from "./en/notices.json";
+import preferences from "./en/preferences.json";
 import admin from "./en/admin.json";
 import alerts from "./en/alerts.json";
 import appHeader from "./en/app-header.json";
@@ -42,6 +43,7 @@ export const en = {
   agent,
   dependencies,
   notices,
+  preferences,
   alerts,
   "app-header": appHeader,
   "app-settings": appSettings,

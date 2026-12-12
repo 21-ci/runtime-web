@@ -1,0 +1,40 @@
+{
+  "title": "Sozlamalar",
+  "description": "Ushbu brauzer va hisob uchun ko‘rinish sozlamalari. Ular darhol qo‘llanadi va istalgan vaqtda o‘zgartirilishi mumkin.",
+  "reset": "Standart holatga qaytarish",
+  "density": {
+    "label": "Zichlik",
+    "hint": "Ixcham rejim ekranga ko‘proq sig‘diradi; bosiladigan elementlar o‘lchami saqlanadi.",
+    "comfortable": "Keng",
+    "compact": "Ixcham"
+  },
+  "theme": {
+    "label": "Mavzu",
+    "hint": "«Tizim» qurilma sozlamasiga amal qiladi.",
+    "system": "Tizim",
+    "light": "Yorug‘",
+    "dark": "Qorong‘i"
+  },
+  "mode": {
+    "label": "Ish rejimi",
+    "guided": "Yordam bilan",
+    "advanced": "Kengaytirilgan",
+    "hint_guided": "Izohlar va nazorat ro‘yxatlarini qo‘shadi. Barcha boshqaruv elementlari va tasdiqlar saqlanadi.",
+    "hint_advanced": "Izohlar kamroq. Ruxsatlar va tasdiqlar aynan bir xil ishlaydi."
+  },
+  "language": {
+    "label": "Til",
+    "hint": "Menyu va shakllarni o‘zgartiradi; yozayotganingiz saqlanadi."
+  },
+  "preview": {
+    "label": "Ko‘rinish",
+    "title": "my-app ishlamoqda",
+    "body": "Oxirgi joylashtirish 5 daqiqa oldin"
+  },
+  "welcome": {
+    "title": "Konsolga xush kelibsiz",
+    "description": "U qanday ko‘rinishi va ishlashini tanlang. Bu bosqichni o‘tkazib yuborib, keyinroq Sozlamalarda o‘zgartirish mumkin.",
+    "skip": "Hozircha o‘tkazib yuborish",
+    "done": "Davom etish"
+  }
+}
