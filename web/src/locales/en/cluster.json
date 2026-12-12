@@ -57,6 +57,7 @@
     "confirm": "Leave cluster"
   },
   "nodes": {
+    "thisNode": "This node",
     "title": "Nodes",
     "node": "Node",
     "role": "Role",

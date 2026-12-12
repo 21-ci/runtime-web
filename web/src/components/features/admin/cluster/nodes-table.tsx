@@ -21,7 +21,7 @@ const STATE_DOT: Record<string, "success" | "warning" | "danger" | "default"> = 
   down: "danger",
 };
 
-function NodeRow({ node, leaderKnown, onPromote, onRemove }: { node: NodeView; leaderKnown: boolean; onPromote: () => void; onRemove: () => void }) {
+function NodeRow({ node, leaderKnown, currentNodeId, mobile = false, onPromote, onRemove }: { node: NodeView; leaderKnown: boolean; currentNodeId: string; mobile?: boolean; onPromote: () => void; onRemove: () => void }) {
   const { t } = useTranslation("cluster");
   const [priority, setPriority] = useState(String(node.priority));
   const [error, setError] = useState<string | null>(null);
@@ -35,19 +35,24 @@ function NodeRow({ node, leaderKnown, onPromote, onRemove }: { node: NodeView; l
     patch.mutate({ priority: Number(priority) });
   }
 
-  const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v)}%`);
+  // Runtime reports percentages on a 0–100 scale, not fractions.
+  const pct = (v: number | null) => v === null ? "–" : v > 0 && v < 1 ? "<1%" : `${Math.round(v)}%`;
+  const Row = mobile ? "li" : TableRow;
+  const Cell = mobile ? "div" : TableCell;
   return (
-    <TableRow>
-      <TableCell>
+    <Row aria-label={mobile ? node.name : undefined} className={mobile ? "grid grid-cols-2 gap-3 rounded-lg border border-line p-4 [&>div]:min-w-0 [&>div:first-child]:col-span-2 [&>div:last-child]:col-span-2" : undefined}>
+      <Cell>
         <span className="inline-flex items-center gap-1.5 font-medium">
           {node.is_leader ? <Crown role="img" aria-label={t("nodes.leader")} className="size-4 text-accent" /> : null}
           {node.name}
+          {node.id === currentNodeId ? <Badge>{t("nodes.thisNode")}</Badge> : null}
         </span>
-        <span className="block font-mono text-xs text-muted">{node.advertise_addr}</span>
-      </TableCell>
-      <TableCell><Badge variant={node.role === "witness" ? "purple" : node.role === "replica" ? "blue" : "default"}>{t(`role.${node.role}`)}</Badge></TableCell>
-      <TableCell><Badge dot variant={STATE_DOT[node.state] ?? "default"}>{t(`state.${node.state}`, { defaultValue: node.state })}</Badge></TableCell>
-      <TableCell>
+        <span className="block break-all font-mono text-xs text-muted">{node.advertise_addr}</span>
+      </Cell>
+      <Cell>{mobile ? <p className="mb-1 text-xs text-muted">{t("nodes.role")}</p> : null}<Badge variant={node.role === "witness" ? "purple" : node.role === "replica" ? "blue" : "default"}>{t(`role.${node.role}`)}</Badge></Cell>
+      <Cell>{mobile ? <p className="mb-1 text-xs text-muted">{t("nodes.state")}</p> : null}<Badge dot variant={STATE_DOT[node.state] ?? "default"}>{t(`state.${node.state}`, { defaultValue: node.state })}</Badge></Cell>
+      <Cell>
+        {mobile ? <p className="mb-1 text-xs text-muted">{t("nodes.priority")}</p> : null}
         <div className="flex flex-col gap-1">
           <Input
             aria-label={t("nodes.priority")}
@@ -61,11 +66,11 @@ function NodeRow({ node, leaderKnown, onPromote, onRemove }: { node: NodeView; l
           />
           {error ? <span role="alert" className="text-xs text-danger-text">{error}</span> : null}
         </div>
-      </TableCell>
-      <TableCell>{node.weight}</TableCell>
-      <TableCell>{node.repl_lag_secs === null ? "–" : `${node.repl_lag_secs.toFixed(1)} s`}</TableCell>
-      <TableCell>{pct(node.cpu_pct)} / {pct(node.mem_pct)}</TableCell>
-      <TableCell>
+      </Cell>
+      <Cell>{mobile ? <p className="mb-1 text-xs text-muted">{t("nodes.weight")}</p> : null}{node.weight}</Cell>
+      <Cell className="whitespace-nowrap">{mobile ? <p className="mb-1 text-xs text-muted">{t("nodes.lag")}</p> : null}{node.repl_lag_secs === null ? "–" : `${node.repl_lag_secs.toFixed(1)}s`}</Cell>
+      <Cell className="whitespace-nowrap">{mobile ? <p className="mb-1 text-xs text-muted">{t("nodes.load")}</p> : null}{pct(node.cpu_pct)} / {pct(node.mem_pct)}</Cell>
+      <Cell>
         <div className="flex flex-wrap gap-1.5">
           <Button size="sm" disabled={patch.isPending || String(node.priority) === priority.trim()} onClick={save}>{t("nodes.save")}</Button>
           {node.role !== "witness" ? (
@@ -81,8 +86,8 @@ function NodeRow({ node, leaderKnown, onPromote, onRemove }: { node: NodeView; l
           ) : null}
           {!node.is_leader ? <Button size="sm" variant="danger" onClick={onRemove}>{t("nodes.remove")}</Button> : null}
         </div>
-      </TableCell>
-    </TableRow>
+      </Cell>
+    </Row>
   );
 }
 
@@ -117,7 +122,7 @@ function PromoteDialog({ node, onClose }: { node: NodeView | null; onClose: () =
   );
 }
 
-export function NodesTable({ nodes, leaderKnown }: { nodes: NodeView[]; leaderKnown: boolean }) {
+export function NodesTable({ nodes, leaderKnown, currentNodeId }: { nodes: NodeView[]; leaderKnown: boolean; currentNodeId: string }) {
   const { t } = useTranslation("cluster");
   const [promoting, setPromoting] = useState<NodeView | null>(null);
   const [removing, setRemoving] = useState<NodeView | null>(null);
@@ -125,6 +130,12 @@ export function NodesTable({ nodes, leaderKnown }: { nodes: NodeView[]; leaderKn
 
   return (
     <SectionCard title={t("nodes.title")} actions={<AddNodeDialog />} flush>
+      <ul aria-label={t("nodes.title")} className="grid gap-3 p-4 lg:hidden">
+        {nodes.map((n) => (
+          <NodeRow key={`${n.id}:${n.priority}`} mobile node={n} currentNodeId={currentNodeId} leaderKnown={leaderKnown} onPromote={() => setPromoting(n)} onRemove={() => setRemoving(n)} />
+        ))}
+      </ul>
+      <div className="hidden lg:block">
       <Table>
         <TableHeader>
           <TableRow>
@@ -140,10 +151,11 @@ export function NodesTable({ nodes, leaderKnown }: { nodes: NodeView[]; leaderKn
         </TableHeader>
         <TableBody>
           {nodes.map((n) => (
-            <NodeRow key={`${n.id}:${n.priority}`} node={n} leaderKnown={leaderKnown} onPromote={() => setPromoting(n)} onRemove={() => setRemoving(n)} />
+            <NodeRow key={`${n.id}:${n.priority}`} node={n} currentNodeId={currentNodeId} leaderKnown={leaderKnown} onPromote={() => setPromoting(n)} onRemove={() => setRemoving(n)} />
           ))}
         </TableBody>
       </Table>
+      </div>
       <PromoteDialog node={promoting} onClose={() => setPromoting(null)} />
       <ConfirmDialog
         open={removing !== null}

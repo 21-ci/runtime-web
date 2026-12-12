@@ -57,6 +57,7 @@
     "confirm": "Klasterdan chiqish"
   },
   "nodes": {
+    "thisNode": "Ushbu tugun",
     "title": "Tugunlar",
     "node": "Tugun",
     "role": "Rol",

@@ -22,6 +22,7 @@ import {
   useClusterView,
   type ClusterSettings,
   type ClusterView,
+  type NodeView,
 } from "./use-cluster";
 
 function Toggle({ label, hint, checked, disabled, onChange }: { label: string; hint?: string; checked: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
@@ -76,9 +77,10 @@ function SettingsCard({ settings }: { settings: ClusterSettings }) {
   );
 }
 
-function StatusCard({ view }: { view: ClusterView }) {
+function StatusCard({ view, nodes }: { view: ClusterView; nodes: NodeView[] }) {
   const { t } = useTranslation("cluster");
   const [leaving, setLeaving] = useState(false);
+  const leader = nodes.find((node) => node.id === view.leader_id);
   const leave = useClusterAction(() => clusterApi.leave(), { success: t("status.left"), onSuccess: () => setLeaving(false) });
   return (
     <SectionCard
@@ -94,7 +96,7 @@ function StatusCard({ view }: { view: ClusterView }) {
           </div>
         ) : null}
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-          <div><dt className="text-muted">{t("status.leader")}</dt><dd className="font-mono">{view.leader_id ?? "–"}</dd></div>
+          <div><dt className="text-muted">{t("status.leader")}</dt><dd className="break-all">{leader?.name || leader?.advertise_addr || "–"}</dd></div>
           <div><dt className="text-muted">{t("status.term")}</dt><dd>{view.term}</dd></div>
           <div><dt className="text-muted">{t("status.voters")}</dt><dd>{view.voters}</dd></div>
           <div>
@@ -131,7 +133,7 @@ function Events({ enabled }: { enabled: boolean }) {
             <li key={`${e.at_ms}:${e.kind}:${e.node_id ?? ""}`} className="flex flex-wrap items-baseline gap-x-3 py-1.5">
               <time className="text-xs text-muted" dateTime={new Date(e.at_ms).toISOString()}>{new Date(e.at_ms).toLocaleString()}</time>
               <span className="font-mono">{e.kind}</span>
-              {e.node_id ? <span className="font-mono text-xs text-muted">{e.node_id}</span> : null}
+              {e.node_id || e.kind === "leader.changed" ? <span className="break-all font-mono text-xs text-muted">{e.node_id ?? "–"}</span> : null}
             </li>
           ))}
         </ul>
@@ -145,13 +147,13 @@ function ClusterMode({ view }: { view: ClusterView }) {
   const nodes = useClusterNodes(true);
   return (
     <div className="flex flex-col gap-6">
-      <StatusCard view={view} />
+      <StatusCard view={view} nodes={nodes.data ?? []} />
       {nodes.isError ? (
         <QueryError error={nodes.error} onRetry={() => void nodes.refetch()} notFoundTitle={t("nodes.title")} />
       ) : nodes.isPending ? (
         <Skeleton className="h-40 w-full" />
       ) : (
-        <NodesTable nodes={nodes.data} leaderKnown={view.leader_id !== null} />
+        <NodesTable nodes={nodes.data} leaderKnown={view.leader_id !== null} currentNodeId={view.node_id} />
       )}
       <SettingsCard key={JSON.stringify(view.settings)} settings={view.settings} />
       <Events enabled />

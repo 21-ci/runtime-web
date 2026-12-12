@@ -211,8 +211,8 @@ describe("ClusterSection: cluster mode", () => {
     );
     wrap();
     expect(await screen.findByText(/automatic failover is disabled/i)).toBeInTheDocument();
-    const rowA = (await screen.findByText("alpha")).closest("tr") as HTMLElement;
-    const rowB = screen.getByText("bravo").closest("tr") as HTMLElement;
+    const rowA = (await within(await screen.findByRole("table")).findByText("alpha")).closest("tr") as HTMLElement;
+    const rowB = within(await screen.findByRole("table")).getByText("bravo").closest("tr") as HTMLElement;
     expect(within(rowA).getByLabelText("Leader")).toBeInTheDocument();
     expect(within(rowB).queryByLabelText("Leader")).not.toBeInTheDocument();
   });
@@ -224,7 +224,7 @@ describe("ClusterSection: cluster mode", () => {
       http.get("/api/admin/cluster/events", () => HttpResponse.json([])),
     );
     wrap();
-    await screen.findByText("alpha");
+    await within(await screen.findByRole("table")).findByText("alpha");
     expect(screen.queryByText(/automatic failover is disabled/i)).not.toBeInTheDocument();
   });
 
@@ -242,7 +242,7 @@ describe("ClusterSection: cluster mode", () => {
       }),
     );
     wrap();
-    const rowB = (await screen.findByText("bravo")).closest("tr") as HTMLElement;
+    const rowB = (await within(await screen.findByRole("table")).findByText("bravo")).closest("tr") as HTMLElement;
     const priority = within(rowB).getByLabelText("Priority");
     await userEvent.clear(priority);
     await userEvent.type(priority, "90");
@@ -264,7 +264,7 @@ describe("ClusterSection: cluster mode", () => {
       }),
     );
     wrap();
-    const rowB = (await screen.findByText("bravo")).closest("tr") as HTMLElement;
+    const rowB = (await within(await screen.findByRole("table")).findByText("bravo")).closest("tr") as HTMLElement;
     const priority = within(rowB).getByLabelText("Priority");
     await userEvent.clear(priority);
     await userEvent.type(priority, "101");
@@ -311,7 +311,7 @@ describe("ClusterSection: cluster mode", () => {
       }),
     );
     wrap();
-    const rowB = (await screen.findByText("bravo")).closest("tr") as HTMLElement;
+    const rowB = (await within(await screen.findByRole("table")).findByText("bravo")).closest("tr") as HTMLElement;
     await userEvent.click(within(rowB).getByRole("button", { name: "Force promote" }));
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: /^promote$/i });
