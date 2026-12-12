@@ -8,6 +8,7 @@ import { useRecentActivity } from "@/components/features/audit/hooks";
 import { CreateProjectDialog } from "@/components/features/org/create-project-dialog";
 import { QuotaBar } from "@/components/features/org/quota-bar";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionCard, SMALL_CONTROL } from "@/components/ui/section-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,8 +37,17 @@ function DashboardHero({ org, role }: { org: string; role: OrgRole | null | unde
         <div className="flex w-full max-w-3xl flex-col gap-2">
           <form onSubmit={(event) => { event.preventDefault(); if (prompt.trim()) setOpen(true); }} className="flex min-h-14 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 shadow-card focus-within:border-line-strong focus-within:ring-2 focus-within:ring-focus">
             <Sparkles className="size-5 shrink-0 text-accent" aria-hidden="true" />
-            <input ref={input} aria-label={t("hero.inputLabel")} placeholder={t("hero.prompt")} value={prompt} onChange={(event) => setPrompt(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
-            <Button type="submit" disabled={!prompt.trim()} className="shrink-0 bg-text text-bg hover:bg-text/90">{t("hero.run")}<ArrowUp aria-hidden="true" /></Button>
+            <div className="relative min-w-0 flex-1">
+              <input ref={input} aria-label={t("hero.inputLabel")} value={prompt} onChange={(event) => setPrompt(event.target.value)} className="h-8 w-full min-w-0 bg-transparent text-sm outline-none" />
+              {prompt ? null : (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center truncate text-sm text-muted">
+                  <span className="truncate md:hidden">{t("hero.promptShort")}</span>
+                  <span className="hidden truncate md:inline">{t("hero.prompt")}</span>
+                </span>
+              )}
+            </div>
+            <Kbd className="hidden shrink-0 md:inline">⌘K</Kbd>
+            <Button type="submit" variant="default" disabled={!prompt.trim()} aria-label={t("hero.run")} className="shrink-0 max-md:w-8 max-md:px-0"><span className="hidden md:inline">{t("hero.run")}</span><ArrowUp aria-hidden="true" /></Button>
           </form>
           <div className="flex flex-wrap justify-center gap-2">
             {(["deploy", "logs", "quotas"] as const).map((key) => <button key={key} type="button" onClick={() => { setPrompt(t(`hero.suggestions.${key}`)); input.current?.focus(); }} className="min-h-9 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted hover:border-line-strong hover:text-text">{t(`hero.suggestions.${key}`)}</button>)}
@@ -60,17 +70,17 @@ export function actionWords(action: string): string {
 function QuickActions({ org, isAdmin, onNewProject }: { org: string; isAdmin: boolean; onNewProject: () => void }) {
   const { t } = useTranslation("overview");
   return (
-    <section aria-label={t("quick.label")} className="flex flex-wrap items-center gap-2">
-      <Button asChild>
+    <section aria-label={t("quick.label")} className="flex w-full items-center gap-2 sm:w-auto">
+      {isAdmin ? (
+        <Button variant="secondary" onClick={onNewProject} className="flex-1 sm:flex-none">
+          <FolderPlus aria-hidden="true" /> {t("quick.newProject")}
+        </Button>
+      ) : null}
+      <Button asChild className="flex-1 sm:flex-none">
         <Link to="/$org/apps/new" params={{ org }}>
           <Plus aria-hidden="true" /> {t("quick.newApp")}
         </Link>
       </Button>
-      {isAdmin ? (
-        <Button variant="secondary" onClick={onNewProject}>
-          <FolderPlus aria-hidden="true" /> {t("quick.newProject")}
-        </Button>
-      ) : null}
     </section>
   );
 }
@@ -95,7 +105,7 @@ function QuickAccess({ org, canSee }: { org: string; canSee: boolean }) {
       <section aria-label={t("access.domains")} className="min-w-0">
         <h2 className="pb-2 text-xs font-medium text-muted">{t("access.domains")}{!pendingDomains && !domainError ? <span className="ml-2 rounded-full bg-panel-2 px-2 py-0.5 font-mono text-text">{hosts.length}</span> : null}</h2>
         <div className="divide-y divide-line border-t border-line">
-          {pendingDomains ? <Skeleton className="mt-3 h-8" /> : domainError ? <p className="py-3 text-xs text-muted">{t("access.domainsError")}</p> : hosts.length ? hosts.slice(0, 3).map((domain) => <Link key={`${domain.app}/${domain.id}`} to="/$org/apps/$app/domains" params={{ org, app: domain.app }} className={ACCESS_ROW}><Globe className="size-4 shrink-0 text-muted" aria-hidden="true" /><span className="truncate font-mono text-xs">{domain.host}</span><ChevronRight className="ml-auto size-4 shrink-0 text-muted" aria-hidden="true" /></Link>) : <p className="py-3 text-xs text-muted">{t("access.noDomains")}</p>}
+          {pendingDomains ? <Skeleton className="mt-3 h-8" /> : domainError ? <p className="py-3 text-xs text-muted">{t("access.domainsError")}</p> : hosts.length ? hosts.slice(0, 3).map((domain) => <Link key={`${domain.app}/${domain.id}`} to="/$org/apps/$app/domains" params={{ org, app: domain.app }} className={ACCESS_ROW}><Globe className="size-4 shrink-0 text-muted" aria-hidden="true" /><span className="truncate font-mono text-xs">{domain.host}</span><ChevronRight className="ml-auto size-4 shrink-0 text-muted" aria-hidden="true" /></Link>) : <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2"><span className="text-xs text-muted">{t("access.noDomains")}</span>{apps.data?.length ? <Link to="/$org/apps/$app/domains" params={{ org, app: apps.data[0].slug }} className="inline-flex items-center gap-1 text-xs font-medium text-text hover:underline"><Plus className="size-3.5" aria-hidden="true" />{t("access.addDomain")}</Link> : null}</div>}
         </div>
       </section>
       <section aria-label={t("apps.title")} className="min-w-0">
@@ -142,7 +152,7 @@ function ActivityCard({ org, canSee }: { org: string; canSee: boolean }) {
   }));
   return (
     <SectionCard
-      className="h-full"
+      className="self-start"
       title={t("activity.title")}
       actions={
         canSee ? (
@@ -179,9 +189,8 @@ export function Dashboard({ org, role }: { org: string; role: OrgRole | null | u
     <div className="flex min-w-0 flex-col gap-6">
       <DashboardHero org={org} role={role} />
       <QuickAccess org={org} canSee={isAdmin} />
-      <div className="flex justify-end"><QuickActions org={org} isAdmin={isAdmin} onNewProject={() => setCreateOpen(true)} /></div>
-      <ProjectsGrid org={org} />
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <ProjectsGrid org={org} actions={<QuickActions org={org} isAdmin={isAdmin} onNewProject={() => setCreateOpen(true)} />} />
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
         <ActivityCard org={org} canSee={isAdmin} />
         <QuotaBar org={org} />
       </div>

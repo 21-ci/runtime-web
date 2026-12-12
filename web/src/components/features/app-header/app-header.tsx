@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ExternalLink, Rocket } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { EntityTile } from "@/components/ui/icon-tile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UrlBar } from "@/components/ui/url-bar";
@@ -60,7 +61,22 @@ export function AppHeader({ org, slug, app, view }: { org: string; slug: string;
           </div>
         </div>
       </div>
-      {view ? <UrlBar url={view.url} className="w-full md:w-[380px] md:shrink-0" /> : <Skeleton className="h-10 w-full md:w-[380px] md:shrink-0" />}
+      {view ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0 md:justify-end">
+          <UrlBar url={view.url} hideOpen className="w-full md:w-[280px]" />
+          <a href={view.url} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "secondary" })}>
+            <ExternalLink aria-hidden="true" />
+            {t("open")}
+          </a>
+          <Link to="/$org/apps/$app/code" params={{ org, app: slug }} className={buttonVariants({ variant: "secondary" })}>{t("edit")}</Link>
+          <Link to="/$org/apps/$app/deployments" params={{ org, app: slug }} className={buttonVariants({ variant: "default" })}>
+            <Rocket aria-hidden="true" />
+            {t("deploy")}
+          </Link>
+        </div>
+      ) : (
+        <Skeleton className="h-10 w-full md:w-[380px] md:shrink-0" />
+      )}
     </div>
   );
 }
@@ -122,7 +138,10 @@ export function AppTabs({ org, slug }: { org: string; slug: string }) {
 
   // Keep the active tab visible when the strip scrolls (phones).
   useEffect(() => {
-    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ inline: "center", block: "nearest" });
+    const nav = navRef.current;
+    const el = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !el) return;
+    nav.scrollTo({ left: Math.max(0, el.offsetLeft - 16 - nav.offsetLeft), behavior: "auto" });
   }, [location.pathname]);
 
   const fade = edges.start || edges.end ? fadeMask(edges) : undefined;
@@ -134,7 +153,7 @@ export function AppTabs({ org, slug }: { org: string; slug: string }) {
         aria-label={t("nav.appSections")}
         onScroll={measure}
         style={fade}
-        className="mx-auto flex max-w-[1200px] snap-x gap-0.5 overflow-x-auto px-2 [scrollbar-width:none] md:px-6"
+        className="mx-auto flex max-w-[1200px] snap-x scroll-px-4 gap-0.5 overflow-x-auto px-4 pr-10 [scrollbar-width:none] md:px-6"
       >
         {APP_SECTIONS.map((s) => {
           const current = s.also?.some((p) => rest === p || rest.startsWith(`${p}/`)) ?? false;

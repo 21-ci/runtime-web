@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Gauge, GitBranch, Globe, Settings, Shield, SlidersHorizontal, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -57,6 +58,14 @@ function AppSettingsPage() {
   const search = Route.useSearch();
   // In the URL, so a link can open a section and a reload stays on it.
   const section: SectionId = search.section ?? "general";
+  const listRef = useRef<HTMLUListElement>(null);
+  // On a narrow screen the sub-nav scrolls sideways: keep the current section visible.
+  useEffect(() => {
+    const list = listRef.current;
+    const el = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !el) return;
+    list.scrollTo({ left: Math.max(0, el.offsetLeft - 16 - list.offsetLeft), behavior: "auto" });
+  }, [section, detail.isPending]);
   const setSection = (id: SectionId) => void navigate({ to: ".", search: id === "general" ? {} : { section: id }, replace: true });
 
   if (detail.isError) {
@@ -108,8 +117,8 @@ function AppSettingsPage() {
         actions={<StatusPill status={a.status} />}
       />
       <div className="flex flex-col gap-6 md:flex-row md:gap-10">
-        <nav aria-label={t("nav.label")} className="md:sticky md:top-16 md:w-48 md:shrink-0 md:self-start">
-          <ul className="flex gap-1 overflow-x-auto md:flex-col [scrollbar-width:none]">
+        <nav aria-label={t("nav.label")} className="relative -mx-4 md:sticky md:top-16 md:mx-0 md:w-48 md:shrink-0 md:self-start">
+          <ul ref={listRef} className="flex gap-1 overflow-x-auto px-4 pr-10 md:flex-col md:overflow-visible md:p-0 [scrollbar-width:none]">
             {sections.map((s) => {
               const current = s.id === section;
               return (
@@ -134,13 +143,13 @@ function AppSettingsPage() {
               );
             })}
           </ul>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-bg to-transparent md:hidden" />
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           <WriteAccess.Provider value={can("app.update") === true}>
             {section === "general" ? (
               <>
-                <SectionTitle section={sections.find((s) => s.id === "general")!} />
                 <ScalingSection org={org} app={a} />
                 <IngressSection org={org} app={a} />
                 <EgressSection org={org} app={a} />

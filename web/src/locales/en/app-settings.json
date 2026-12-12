@@ -30,8 +30,8 @@
       "building": "building",
       "pending": "pending"
     },
-    "tier": "tier {{tier}}",
-    "inflight": "{{count}} in flight"
+    "tier": "Tier: {{tier}}",
+    "inflight": "In flight: {{count}}"
   },
   "access": {
     "title": "Access",

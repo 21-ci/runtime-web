@@ -84,6 +84,7 @@ export function AppPreview({
   refreshKey = 0,
   className,
   barClassName,
+  hideUrlBar = false,
 }: {
   org: string;
   app: string;
@@ -92,6 +93,7 @@ export function AppPreview({
   refreshKey?: number;
   className?: string;
   barClassName?: string;
+  hideUrlBar?: boolean;
 }) {
   const { t } = useTranslation("editor");
   const [frameKey, setFrameKey] = useState(0);
@@ -140,7 +142,7 @@ export function AppPreview({
 
   return (
     <>
-      <UrlBar url={url} badge={<Badge variant="success">HTTP</Badge>} onReload={load} className={barClassName} />
+      {hideUrlBar ? null : <UrlBar url={url} badge={<Badge variant="success">HTTP</Badge>} onReload={load} className={barClassName} />}
       {body}
     </>
   );

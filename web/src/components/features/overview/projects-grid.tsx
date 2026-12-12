@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { ChevronRight, FolderOpen, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -15,6 +16,14 @@ import { useApps, useProjects, type AppSummary, type Project } from "@/hooks/org
 import { BuildBadge } from "./apps-table";
 
 const APPS_PER_CARD = 4;
+
+// Environment tone: production reads green, staging amber, anything else grey.
+function envVariant(env: string): "success" | "warning" | "default" {
+  const e = env.toLowerCase();
+  if (e === "prod" || e === "production") return "success";
+  if (e === "staging" || e === "stage") return "warning";
+  return "default";
+}
 
 function LastDeploy({ org, app }: { org: string; app: string }) {
   const { t } = useTranslation("overview");
@@ -78,7 +87,7 @@ function ProjectCard({ org, project, apps }: { org: string; project: Project; ap
         </Link>
         <div className="flex shrink-0 flex-wrap justify-end gap-1">
           {project.environments.map((e) => (
-            <Badge key={e} variant="default">
+            <Badge key={e} variant={envVariant(e)}>
               {e}
             </Badge>
           ))}
@@ -110,7 +119,7 @@ function ProjectCard({ org, project, apps }: { org: string; project: Project; ap
 }
 
 // ProjectsGrid is the org landing: one card per Project with its Apps, state and last deploy.
-export function ProjectsGrid({ org }: { org: string }) {
+export function ProjectsGrid({ org, actions }: { org: string; actions?: ReactNode }) {
   const { t } = useTranslation("overview");
   const projects = useProjects(org);
   const apps = useApps(org);
@@ -129,13 +138,16 @@ export function ProjectsGrid({ org }: { org: string }) {
 
   return (
     <section aria-label={t("projectsGrid.title")} className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
           <FolderOpen className="size-4 text-muted" aria-hidden="true" /> {t("projectsGrid.title")}
         </h2>
-        <Link to="/$org/apps" params={{ org }} className="text-xs text-muted hover:text-text">
-          {t("projectsGrid.allApps")}
-        </Link>
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <Link to="/$org/apps" params={{ org }} className="text-xs text-muted hover:text-text">
+            {t("projectsGrid.allApps")}
+          </Link>
+          {actions}
+        </div>
       </div>
       <div className="grid max-h-[640px] grid-cols-1 items-stretch gap-4 overflow-y-auto md:grid-cols-2">
         {projects.data.map((p) => (

@@ -41,6 +41,10 @@ if (!window.matchMedia) {
     }) as MediaQueryList;
 }
 window.scrollTo = () => {};
+// Tab strips scroll their active tab into view with Element.scrollTo, which jsdom does not implement.
+if (!Element.prototype.scrollTo) {
+  Element.prototype.scrollTo = () => {};
+}
 // cmdk scrolls the active item into view, which jsdom does not implement.
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {};

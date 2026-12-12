@@ -161,7 +161,7 @@ function OrgCrumbs({ org }: { org: string }) {
         ) : null}
         {appLabel && appSlug ? (
           <li className="flex min-w-0 items-center">
-            <Slash />
+            <span className="hidden sm:contents"><Slash /></span>
             {last === "app" ? (
               <span className={cn(CRUMB, "font-medium hover:bg-transparent")} aria-current="page">
                 <Boxes aria-hidden="true" className="size-4 shrink-0 text-muted" />

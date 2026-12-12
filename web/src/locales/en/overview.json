@@ -1,10 +1,11 @@
 {
   "title": "Overview",
-  "overviewConsole": { "deployments": "Deployments", "logs": "Live logs", "domains": "Domains", "source": "Source", "manage": "Manage", "edit": "Edit code", "deploy": "Deploy", "entry": "Entry file", "files": "Files", "runtime": "Runtime" },
+  "overviewConsole": { "deployments": "Deployments", "logs": "Live logs", "domains": "Domains", "source": "Source", "manage": "Manage", "edit": "Edit code", "entry": "Entry file", "files": "Files", "runtime": "Runtime" },
   "hero": {
     "badge": "Build with Runtime AI",
     "title": "What are we building today?",
     "prompt": "Ask Runtime AI to deploy an App, tail logs, or inspect quotas…",
+    "promptShort": "Ask Runtime AI…",
     "inputLabel": "Ask Runtime AI",
     "run": "Run",
     "suggestions": {
@@ -17,6 +18,7 @@
     "domains": "Domains",
     "recents": "Recents",
     "noDomains": "No custom domains yet.",
+    "addDomain": "Add domain",
     "domainsError": "Could not load domains.",
     "appsError": "Could not load apps."
   },

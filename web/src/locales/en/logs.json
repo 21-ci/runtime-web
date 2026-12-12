@@ -33,7 +33,7 @@
     "compact": "Lines appear here when the app prints something. A request that prints nothing adds no line.",
     "compactNoMatch": "No lines match this filter."
   },
-  "scope": "This shows what your code prints and build output, from what the node has kept. Requests are not listed one by one: their counts and errors are on the app's Overview.",
+  "scope": "Your code's output and build logs the node has kept. Request counts and errors are on Overview.",
   "streamEnded": "The log stream ended.",
   "kindLabel": "Kind",
   "kinds": {

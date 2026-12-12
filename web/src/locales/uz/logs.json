@@ -33,7 +33,7 @@
     "compact": "Ilova biror narsa chiqarganda satrlar shu yerda paydo boʻladi. Hech narsa chiqarmagan soʻrov satr qoʻshmaydi.",
     "compactNoMatch": "Filtrga mos satrlar yoʻq."
   },
-  "scope": "Bu yerda kodingiz chiqargan matn va yigʻish natijasi, tugun saqlagan qismidan. Soʻrovlar birma-bir koʻrsatilmaydi: ularning soni va xatolari ilovaning Umumiy koʻrinishida.",
+  "scope": "Kodingiz va yigʻish chiqishi, tugun saqlagan qismi. Soʻrovlar soni va xatolari Umumiy koʻrinishda.",
   "streamEnded": "Log oqimi tugadi.",
   "kindLabel": "Tur",
   "kinds": {

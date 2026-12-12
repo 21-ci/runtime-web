@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { appPath, useAppView } from "@/components/features/app-header/hooks";
 import type { Domain } from "@/components/features/domains/domains-panel";
 import { LogsView } from "@/components/features/logs/logs-view";
-import { buttonVariants } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/url-bar";
 import { api } from "@/lib/api";
 import { AppPreview } from "@/components/features/editor/app-preview";
 import { useFiles } from "@/components/features/editor/hooks";
@@ -42,7 +42,7 @@ function PreviewCard({ org, app, url }: { org: string; app: string; url: string 
         {t("preview")}
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col gap-2">
-        <AppPreview org={org} app={app} url={url} title={t("preview")} className="h-[200px]" />
+        <AppPreview org={org} app={app} url={url} title={t("preview")} className="min-h-[96px]" hideUrlBar />
       </CollapsibleContent>
     </Collapsible>
   );
@@ -77,10 +77,10 @@ function LastHour({ org, app }: { org: string; app: string }) {
       ) : (
         <>
         {!d?.requests ? <p className="text-sm text-muted">{t("stats.noRequests")}</p> : null}
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>div]:rounded-lg [&>div]:border [&>div]:border-line [&>div]:bg-panel [&>div]:p-4">
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&_dd]:text-[28px] [&_dd]:font-bold [&_dd]:leading-9">
           <StatTile label={t("stats.requests")} value={typeof d?.requests === "number" ? formatCount(d.requests) : na} />
           <StatTile label={t("stats.errors")} value={typeof d?.errors === "number" ? formatCount(d.errors) : na} />
-          <StatTile label={t("stats.p95")} value={typeof d?.p95_ms === "number" ? `${formatCount(d.p95_ms)} ms` : na} />
+          <StatTile label={t("stats.p95")} value={typeof d?.p95_ms === "number" ? `${formatCount(Math.round(d.p95_ms))} ms` : na} />
           <StatTile label={t("overviewConsole.deployments")} value={versions.data ? formatCount(versions.data.length) : na} />
         </dl>
         </>
@@ -183,10 +183,13 @@ function DomainsSummary({ org, app, url }: { org: string; app: string; url: stri
   });
   return (
     <SectionCard title={t("overviewConsole.domains")} actions={<Link to="/$org/apps/$app/domains" params={{ org, app }} className={SMALL_CONTROL}>{t("overviewConsole.manage")}</Link>}>
-      <a href={url} target="_blank" rel="noreferrer" className="block break-all font-mono text-[13px] text-accent hover:underline">{url}</a>
+      <div className="flex min-w-0 items-center gap-1">
+        <a href={url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate font-mono text-[13px] text-accent hover:underline">{url}</a>
+        <CopyButton text={url} />
+      </div>
       {domains.isError ? <QueryError error={domains.error} onRetry={() => void domains.refetch()} notFoundTitle={t("overviewConsole.domains")} /> : domains.isPending ? <Skeleton className="h-5" /> : (
         <ul className="flex flex-col gap-3">
-          {domains.data.map((domain) => <li key={domain.id} className="flex flex-wrap items-center justify-between gap-2"><span className="break-all font-mono text-[13px]">{domain.host}</span><Badge variant={domain.status === "active" ? "success" : "outline"}>{t(`domains:status.${domain.status}`)}</Badge></li>)}
+          {domains.data.map((domain) => <li key={domain.id} className="flex flex-wrap items-center justify-between gap-2">          <span className="min-w-0 truncate font-mono text-[13px]">{domain.host}</span><Badge variant={domain.status === "active" ? "success" : "outline"}>{t(`domains:status.${domain.status}`)}</Badge></li>)}
         </ul>
       )}
     </SectionCard>
@@ -222,16 +225,12 @@ export function OverviewPage({ org, app }: { org: string; app: string }) {
           {t("lastError", { error: a.status.last_error })}
         </p>
       ) : null}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Link to="/$org/apps/$app/code" params={{ org, app }} className={buttonVariants({ variant: "secondary" })}>{t("overviewConsole.edit")}</Link>
-        <Link to="/$org/apps/$app/deployments" params={{ org, app }} className={buttonVariants({ variant: "default" })}><Rocket aria-hidden="true" />{t("overviewConsole.deploy")}</Link>
-      </div>
       <LastHour org={org} app={app} />
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           <LastDeployment org={org} app={app} />
           <SectionCard className="order-first lg:order-none" title={t("overviewConsole.logs")} actions={<Link to="/$org/apps/$app/logs" params={{ org, app }} className={SMALL_CONTROL}>{t("stats.viewLogs")}</Link>}>
-            <div className="h-72 min-w-0 overflow-hidden rounded-md border border-line bg-panel"><LogsView org={org} app={app} compact /></div>
+            <div className="min-w-0 overflow-hidden rounded-md border border-line bg-panel"><LogsView org={org} app={app} compact glance={5} /></div>
           </SectionCard>
         </div>
         <div className="flex min-w-0 flex-col gap-6">

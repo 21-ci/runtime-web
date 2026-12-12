@@ -141,9 +141,12 @@ function SearchButton() {
   );
 }
 
-function Sidebar({ org, onNavigate }: { org: string | null; onNavigate?: () => void }) {
+function Sidebar({ org: shellOrg, onNavigate }: { org: string | null; onNavigate?: () => void }) {
   const { t } = useTranslation("shell");
   const { pathname } = useLocation();
+  // Instance pages sit outside any org: the sidebar shows the instance, with a way back to the org.
+  const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+  const org = inAdmin ? null : shellOrg;
   const { app } = useParams({ strict: false }) as { app?: string };
   const isAdmin = useIsInstanceAdmin();
   const orgs = useOrgs();
@@ -198,8 +201,9 @@ function Sidebar({ org, onNavigate }: { org: string | null; onNavigate?: () => v
             <ProjectLinks org={org} row={row} pathname={pathname} />
           </>
         ) : null}
+        {inAdmin && shellOrg ? <Link to="/$org" params={{ org: shellOrg }} className={row}><ArrowLeft className="size-4" />{t("nav.projects")}</Link> : null}
         {isAdmin ? (
-          <nav aria-label={t("instance.title")} className="flex flex-col gap-1 border-t border-line pt-3">
+          <nav aria-label={t("instance.title")} className={cn("flex flex-col gap-1", !inAdmin && "border-t border-line pt-3")}>
             <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted">{t("instance.title")}</p>
             {INSTANCE_SECTIONS.map((section) => <Link key={section.to} to={section.to} aria-current={pathname.startsWith(section.to) ? "page" : undefined} className={cn(row, pathname.startsWith(section.to) && "bg-panel font-medium text-text")}><section.icon className="size-4" />{t(section.labelKey)}</Link>)}
           </nav>

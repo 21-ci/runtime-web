@@ -53,12 +53,15 @@ export function LogsView({
   org,
   app,
   compact = false,
+  glance,
   search,
   onSearchChange,
 }: {
   org: string;
   app: string;
   compact?: boolean;
+  /** With `compact`: a glance at the latest lines, no export or clear, at most this many lines tall. */
+  glance?: number;
   search?: LogSearch;
   onSearchChange?: (next: LogSearch) => void;
 }) {
@@ -93,7 +96,7 @@ export function LogsView({
   const visible = useMemo(() => lines.filter((l) => matchesLine(l, filter)), [lines, filter.level, filter.kind, filter.text]); // eslint-disable-line react-hooks/exhaustive-deps -- the fields are the identity
 
   const size = compact ? "sm" : "default";
-  const control = cn("w-auto shadow-none", compact ? "h-7 text-[13px]" : "h-11 sm:h-8");
+  const control = cn("w-auto shadow-none", compact ? "h-7 text-[13px]" : "h-9");
   const exportBase = `/api/orgs/${encodeURIComponent(org)}/apps/${encodeURIComponent(app)}/logs`;
   const rangeKey: RangeKey = s.range ?? "1h";
 
@@ -124,7 +127,7 @@ export function LogsView({
           placeholder={t("filterPlaceholder")}
           value={s.q ?? ""}
           onChange={(e) => patch({ q: e.target.value })}
-          className={cn("w-56 shadow-none", compact ? "h-7 text-[13px]" : "h-11 sm:h-8")}
+          className={cn("w-72 max-w-full shadow-none", compact ? "h-7 text-[13px]" : "h-9")}
         />
         <Select value={level || ALL} onValueChange={(v) => patch({ level: v === ALL ? undefined : v } as LogSearch)}>
           <SelectTrigger aria-label={t("levelLabel")} className={cn(control, "min-w-36")}>
@@ -172,8 +175,8 @@ export function LogsView({
               </Button>
             </>
           ) : null}
-          <ExportMenu formats={["ndjson", "txt"] as const} size={size} disabled={mode === "range" && bounds === null} href={(f) => `${exportBase}?${exportQuery(f, serverFilter, bounds)}`} />
-          {mode === "live" ? (
+          {glance ? null : <ExportMenu formats={["ndjson", "txt"] as const} size={size} disabled={mode === "range" && bounds === null} href={(f) => `${exportBase}?${exportQuery(f, serverFilter, bounds)}`} />}
+          {mode === "live" && !glance ? (
             <Button variant="ghost" size={size} onClick={stream.clear}>
               <Trash2 aria-hidden="true" />
               {t("clear")}
@@ -212,7 +215,7 @@ export function LogsView({
         </div>
       ) : null}
 
-      {!compact ? <p className="text-[13px] text-muted">{t("scope")}</p> : null}
+      {!compact ? <p className="truncate text-[12px] text-muted" title={t("scope")}>{t("scope")}</p> : null}
 
       {mode === "live" && stream.gap ? (
         <p role="status" className="px-2 text-[12px] text-muted">
@@ -250,6 +253,7 @@ export function LogsView({
       ) : (
         <ol
           aria-label={t("linesLabel")}
+          style={glance ? { maxHeight: `${glance * 20.4 + 8}px` } : undefined}
           className={cn(
             "min-h-0 flex-1 overflow-auto bg-canvas-inset font-mono text-[12px] leading-[1.7]",
             compact ? "px-2 py-1" : "max-h-[calc(100dvh-260px)] rounded-lg border border-line p-2",
@@ -284,7 +288,7 @@ function DateTime({ label, value, onChange }: { label: string; value: string | u
           const ms = Date.parse(e.target.value);
           onChange(Number.isNaN(ms) ? undefined : new Date(ms).toISOString());
         }}
-        className="h-11 w-auto shadow-none sm:h-8"
+        className="h-9 w-auto shadow-none"
       />
     </label>
   );

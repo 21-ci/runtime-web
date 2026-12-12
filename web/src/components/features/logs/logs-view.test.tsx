@@ -47,8 +47,8 @@ describe("LogsView", () => {
 
   it("says what the page shows: what the code prints, not each request", () => {
     renderLogs();
-    expect(screen.getByText(/what your code prints/i)).toBeInTheDocument();
-    expect(screen.getByText(/requests are not listed/i)).toBeInTheDocument();
+    expect(screen.getByText(/your code's output and build logs/i)).toBeInTheDocument();
+    expect(screen.getByText(/request counts and errors are on overview/i)).toBeInTheDocument();
     expect(screen.getByText(/prints something/i)).toBeInTheDocument();
   });
 

@@ -30,8 +30,8 @@
       "building": "yigʻilmoqda",
       "pending": "navbatda"
     },
-    "tier": "daraja {{tier}}",
-    "inflight": "{{count}} ta bajarilmoqda"
+    "tier": "Daraja: {{tier}}",
+    "inflight": "Bajarilmoqda: {{count}}"
   },
   "access": {
     "title": "Kirish",

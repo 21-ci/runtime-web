@@ -12,5 +12,8 @@
     "key": "API key",
     "internal": "Internal"
   },
-  "openDeployments": "Open deployments"
+  "openDeployments": "Open deployments",
+  "edit": "Edit code",
+  "deploy": "Deploy",
+  "open": "Open"
 }

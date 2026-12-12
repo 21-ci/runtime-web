@@ -105,6 +105,9 @@ describe("app overview", () => {
     expect(within(source).getByRole("link", { name: "Edit code" })).toHaveAttribute("href", "/acme/apps/hello/code");
     expect(await within(source).findByText("main.ts")).toBeInTheDocument();
     expect(await screen.findByRole("region", { name: "Live logs" })).toBeInTheDocument();
+    const logs = screen.getByRole("region", { name: "Live logs" });
+    expect(within(logs).queryByRole("button", { name: /clear/i })).toBeNull();
+    expect(within(logs).queryByRole("button", { name: /export/i })).toBeNull();
     const domains = screen.getByRole("region", { name: "Domains" });
     expect(within(domains).getByRole("link", { name: "Manage" })).toHaveAttribute("href", "/acme/apps/hello/domains");
   });

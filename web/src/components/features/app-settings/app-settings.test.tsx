@@ -206,6 +206,8 @@ describe("app settings", () => {
     );
     expect(screen.getByText("failed")).toBeInTheDocument();
     expect(screen.getByText("compile error on line 4")).toBeInTheDocument();
+    expect(screen.getByText("Tier: standard")).toBeInTheDocument();
+    expect(screen.getByText("In flight: 0")).toBeInTheDocument();
   });
 
   it("egress hosts are chips: Enter adds one, and the save sends both lists", async () => {

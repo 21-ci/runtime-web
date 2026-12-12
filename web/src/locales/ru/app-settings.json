@@ -30,8 +30,8 @@
       "building": "сборка",
       "pending": "в очереди"
     },
-    "tier": "уровень {{tier}}",
-    "inflight": "{{count}} в обработке"
+    "tier": "Уровень: {{tier}}",
+    "inflight": "В обработке: {{count}}"
   },
   "access": {
     "title": "Доступ",

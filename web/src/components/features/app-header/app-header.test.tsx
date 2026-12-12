@@ -53,6 +53,9 @@ describe("app header", () => {
     expect(within(header).getByText("Ready")).toBeInTheDocument();
     expect(within(header).getByRole("link", { name: "Live v1" })).toHaveAttribute("href", "/acme/apps/hello/deployments");
     expect(within(header).getAllByRole("link", { name: appView.url })[0]).toHaveAttribute("href", appView.url);
+    expect(within(header).getByRole("link", { name: "Open" })).toHaveAttribute("href", appView.url);
+    expect(within(header).getByRole("link", { name: "Edit code" })).toHaveAttribute("href", "/acme/apps/hello/code");
+    expect(within(header).getByRole("link", { name: "Deploy" })).toHaveAttribute("href", "/acme/apps/hello/deployments");
     const tabs = screen.getByRole("navigation", { name: "App sections" });
     expect(within(tabs).getAllByRole("link").map((l) => l.textContent)).toEqual([
       "Overview", "Deployments", "Logs", "Dependencies", "Settings",
@@ -96,22 +99,21 @@ describe("app header", () => {
   it("tab bar scrolls the active tab into view and snaps", async () => {
     useShellHandlers();
     useAppHandlers();
-    const scrollIntoView = vi.fn();
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = scrollIntoView;
+    const scrollTo = vi.fn();
+    const original = Element.prototype.scrollTo;
+    Element.prototype.scrollTo = scrollTo;
     try {
       renderAt("/acme/apps/hello/triggers");
 
       const nav = await screen.findByRole("navigation", { name: "App sections" });
       expect(nav.className).toContain("snap-x");
+      expect(nav.className).toContain("px-4");
       const active = nav.querySelector('[aria-current="page"]') as HTMLElement;
       expect(active).toHaveTextContent("Settings");
-      await waitFor(() =>
-        expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ inline: "center" })),
-      );
-      expect(scrollIntoView.mock.contexts[0]).toBe(active);
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ left: expect.any(Number) })));
+      expect(scrollTo.mock.contexts[0]).toBe(nav);
     } finally {
-      Element.prototype.scrollIntoView = original;
+      Element.prototype.scrollTo = original;
     }
   });
 });

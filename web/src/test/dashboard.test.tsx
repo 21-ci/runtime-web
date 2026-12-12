@@ -65,6 +65,23 @@ describe("org dashboard", { timeout: 15_000 }, () => {
     expect(await within(recent).findByText(/App create/)).toBeInTheDocument();
   });
 
+  it("offers an Add domain link when no domains exist", async () => {
+    useShellHandlers();
+    dashboardHandlers();
+    renderAt("/acme");
+    const domains = await screen.findByRole("region", { name: "Domains" });
+    expect(await within(domains).findByRole("link", { name: "Add domain" })).toHaveAttribute("href", expect.stringMatching(/^\/acme\/apps\/[^/]+\/domains$/));
+  });
+
+  it("puts New project and New app on the Projects heading row", async () => {
+    useShellHandlers();
+    dashboardHandlers();
+    renderAt("/acme");
+    const grid = await screen.findByRole("region", { name: "Projects" });
+    const actions = await within(grid).findByRole("region", { name: "Quick actions" });
+    expect(within(actions).getByRole("button", { name: "New project" })).toBeInTheDocument();
+  });
+
   it("shows project creation actions", async () => {
     useShellHandlers();
     dashboardHandlers();

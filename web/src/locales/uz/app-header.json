@@ -12,5 +12,8 @@
     "key": "API kaliti",
     "internal": "Ichki"
   },
-  "openDeployments": "Joylashtirishlarni ochish"
+  "openDeployments": "Joylashtirishlarni ochish",
+  "edit": "Kodni tahrirlash",
+  "deploy": "Joylashtirish",
+  "open": "Ochish"
 }

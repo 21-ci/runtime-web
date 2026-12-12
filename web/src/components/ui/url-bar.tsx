@@ -40,11 +40,13 @@ export function UrlBar({
   url,
   badge,
   onReload,
+  hideOpen = false,
   className,
 }: {
   url: string;
   badge?: ReactNode;
   onReload?: () => void;
+  hideOpen?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -70,11 +72,13 @@ export function UrlBar({
         {url}
       </a>
       <CopyButton text={url} label={t("copyUrl")} />
-      <Button asChild variant="ghost" size="icon-sm" aria-label={t("openInNewTab")} title={t("openInNewTab")}>
-        <a href={url} target="_blank" rel="noreferrer">
-          <ExternalLink aria-hidden="true" />
-        </a>
-      </Button>
+      {hideOpen ? null : (
+        <Button asChild variant="ghost" size="icon-sm" aria-label={t("openInNewTab")} title={t("openInNewTab")}>
+          <a href={url} target="_blank" rel="noreferrer">
+            <ExternalLink aria-hidden="true" />
+          </a>
+        </Button>
+      )}
     </div>
   );
 }

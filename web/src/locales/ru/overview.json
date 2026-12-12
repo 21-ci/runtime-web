@@ -1,10 +1,11 @@
 {
   "title": "Обзор",
-  "overviewConsole": { "deployments": "Развёртывания", "logs": "Живые логи", "domains": "Домены", "source": "Исходный код", "manage": "Управление", "edit": "Редактировать код", "deploy": "Развернуть", "entry": "Точка входа", "files": "Файлы", "runtime": "Среда выполнения" },
+  "overviewConsole": { "deployments": "Развёртывания", "logs": "Живые логи", "domains": "Домены", "source": "Исходный код", "manage": "Управление", "edit": "Редактировать код", "entry": "Точка входа", "files": "Файлы", "runtime": "Среда выполнения" },
   "hero": {
     "badge": "Создавайте с Runtime AI",
     "title": "Что создадим сегодня?",
     "prompt": "Попросите Runtime AI развернуть приложение, показать логи или проверить квоты…",
+    "promptShort": "Спросите Runtime AI…",
     "inputLabel": "Спросить Runtime AI",
     "run": "Запустить",
     "suggestions": {
@@ -17,6 +18,7 @@
     "domains": "Домены",
     "recents": "Недавние",
     "noDomains": "Пользовательских доменов пока нет.",
+    "addDomain": "Добавить домен",
     "domainsError": "Не удалось загрузить домены.",
     "appsError": "Не удалось загрузить приложения."
   },
