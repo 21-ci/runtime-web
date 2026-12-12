@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { ChevronRight, FolderOpen, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -13,7 +13,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { useApps, useProjects, type AppSummary, type Project } from "@/hooks/orgs";
 
+import { ApiError } from "@/lib/api";
+
 import { BuildBadge } from "./apps-table";
+import { FirstChoices } from "./first-choices";
+import { isUnprovisioned, ResourceNotice } from "./resource-notice";
 
 const APPS_PER_CARD = 4;
 
@@ -119,14 +123,22 @@ function ProjectCard({ org, project, apps }: { org: string; project: Project; ap
 }
 
 // ProjectsGrid is the org landing: one card per Project with its Apps, state and last deploy.
+// A failed read becomes a compact notice; the heading row and its Create app action stay.
 export function ProjectsGrid({ org, actions }: { org: string; actions?: ReactNode }) {
   const { t } = useTranslation("overview");
   const projects = useProjects(org);
   const apps = useApps(org);
+  const retryProjects = useCallback(() => void projects.refetch(), [projects]);
+  const retryApps = useCallback(() => void apps.refetch(), [apps]);
+  const retryBoth = useCallback(() => {
+    retryProjects();
+    retryApps();
+  }, [retryProjects, retryApps]);
 
-  if (projects.isError) return <QueryError error={projects.error} onRetry={() => void projects.refetch()} notFoundTitle={t("projects.notFound")} />;
-  if (apps.isError) return <QueryError error={apps.error} onRetry={() => void apps.refetch()} notFoundTitle={t("projects.notFound")} />;
-  if (projects.isPending || apps.isPending) {
+  const notFound = [projects.error, apps.error].find((e) => e instanceof ApiError && e.status === 404);
+  if (notFound) return <QueryError error={notFound} onRetry={retryBoth} notFoundTitle={t("projects.notFound")} />;
+  const failed = projects.isError || apps.isError;
+  if (!failed && (projects.isPending || apps.isPending)) {
     return (
       <div className="grid gap-4 md:grid-cols-2" aria-busy="true">
         <Skeleton className="h-64" />
@@ -134,7 +146,9 @@ export function ProjectsGrid({ org, actions }: { org: string; actions?: ReactNod
       </div>
     );
   }
-  if (projects.data.length === 0) return <NoProjects org={org} />;
+  const unprovisioned = [projects.error, apps.error].find(isUnprovisioned);
+  const noProjects = projects.data?.length === 0;
+  if (noProjects && !apps.isError) return <NoProjects org={org} />;
 
   return (
     <section aria-label={t("projectsGrid.title")} className="flex min-w-0 flex-col gap-3">
@@ -149,11 +163,22 @@ export function ProjectsGrid({ org, actions }: { org: string; actions?: ReactNod
           {actions}
         </div>
       </div>
-      <div className="grid max-h-[640px] grid-cols-1 items-stretch gap-4 overflow-y-auto md:grid-cols-2">
-        {projects.data.map((p) => (
-          <ProjectCard key={p.slug} org={org} project={p} apps={apps.data.filter((a) => a.project === p.slug)} />
-        ))}
-      </div>
+      {unprovisioned ? (
+        <ResourceNotice resource={t("projectsGrid.title")} error={unprovisioned} onRetry={retryBoth} />
+      ) : (
+        <>
+          {projects.isError ? <ResourceNotice resource={t("projectsGrid.projects")} error={projects.error} onRetry={retryProjects} /> : null}
+          {apps.isError ? <ResourceNotice resource={t("projectsGrid.apps")} error={apps.error} onRetry={retryApps} /> : null}
+        </>
+      )}
+      {apps.data?.length === 0 && !failed ? <FirstChoices org={org} /> : null}
+      {projects.data && apps.data ? (
+        <div className="grid max-h-[640px] grid-cols-1 items-stretch gap-4 overflow-y-auto md:grid-cols-2">
+          {projects.data.map((p) => (
+            <ProjectCard key={p.slug} org={org} project={p} apps={apps.data.filter((a) => a.project === p.slug)} />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

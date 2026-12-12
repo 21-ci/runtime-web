@@ -33,6 +33,18 @@ function DashboardHero({ org, role }: { org: string; role: OrgRole | null | unde
         <Sparkles className="size-4" aria-hidden="true" />{t("hero.badge")}
       </div>
       <h1 className="text-center text-[28px] leading-9 font-semibold tracking-[-0.5px] md:text-[36px] md:leading-11">{t("hero.title")}</h1>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button asChild>
+          <Link to="/$org/apps/new" params={{ org }}>
+            <Plus aria-hidden="true" /> {t("hero.createApp")}
+          </Link>
+        </Button>
+        {role ? (
+          <Button type="button" size="sm" variant="secondary" onClick={() => input.current?.focus()}>
+            <Sparkles aria-hidden="true" /> {t("hero.askAi")}
+          </Button>
+        ) : null}
+      </div>
       {role ? <>
         <div className="flex w-full max-w-3xl flex-col gap-2">
           <form onSubmit={(event) => { event.preventDefault(); if (prompt.trim()) setOpen(true); }} className="flex min-h-14 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 shadow-card focus-within:border-line-strong focus-within:ring-2 focus-within:ring-focus">
