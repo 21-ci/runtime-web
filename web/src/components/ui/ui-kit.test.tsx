@@ -114,7 +114,7 @@ describe("ui kit", () => {
       </Table>,
     );
     expect(screen.getByRole("columnheader", { name: "Name" }).className).toMatch(/text-muted/);
-    expect(screen.getByRole("cell", { name: "billing" }).className).toMatch(/h-10/);
+    expect(screen.getByRole("cell", { name: "billing" }).className).toMatch(/h-\[var\(--row-h\)\]/);
   });
 
   it("dialog opens from its trigger and shows title and description", async () => {
