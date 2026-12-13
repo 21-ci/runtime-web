@@ -19,6 +19,8 @@ import { exportQuery, matchesLine, parseFilterText, rangeBounds, type LogKind, t
 import { useLogRange } from "./use-log-range";
 import { type ConnState, type LogLevel, type LogLine, useLogStream } from "./use-log-stream";
 
+const LEVEL_RANK: Record<string, number> = { "": 0, debug: 1, info: 2, warn: 3, error: 4 };
+
 // ALL stands in for "no filter"; Radix Select items cannot have an empty value.
 const ALL = "all";
 
@@ -87,7 +89,9 @@ export function LogsView({
 
   // A level:/kind: token in the search wins over the selects for what is shown; the note says so.
   const overridden = (parsed.level !== undefined && parsed.level !== level) || (parsed.kind !== undefined && parsed.kind !== s.kind);
-  const stream = useLogStream(org, app, level, mode === "live");
+  // A token asking for a lower level than the select reconnects at that level; showing is filtered client-side.
+  const streamLevel = (filter.level && LEVEL_RANK[filter.level] < (LEVEL_RANK[level] ?? 0) ? filter.level : level) as LogLevel;
+  const stream = useLogStream(org, app, streamLevel, mode === "live");
   const range = useLogRange(org, app, serverFilter, bounds);
 
   const rangeLines = useMemo(() => {

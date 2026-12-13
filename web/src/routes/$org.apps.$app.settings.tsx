@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { Gauge, GitBranch, Globe, Settings, Shield, SlidersHorizontal, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -70,6 +71,19 @@ function AppSettingsPage() {
   // Each section owns its form state, which a section switch or a route change discards. Any edit marks the page
   // dirty and a submit clears it, so leaving with unsaved edits asks first.
   const [dirty, setDirty] = useState(false);
+  // A submit only clears the guard once a save succeeds; a failed save leaves the edits guarded.
+  const submitted = useRef(false);
+  const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      queryClient.getMutationCache().subscribe((e) => {
+        if (!submitted.current || e.type !== "updated") return;
+        const status = e.mutation.state.status;
+        if (status === "success") setDirty(false);
+        if (status === "success" || status === "error") submitted.current = false;
+      }),
+    [queryClient],
+  );
   const blocker = useBlocker({ shouldBlockFn: () => dirty, enableBeforeUnload: () => dirty, withResolver: true });
   const setSection = (id: SectionId) => void navigate({ to: ".", search: id === "general" ? {} : { section: id }, replace: true });
 
@@ -155,7 +169,9 @@ function AppSettingsPage() {
           className="flex min-w-0 flex-1 flex-col gap-6"
           onInput={() => setDirty(true)}
           onChange={() => setDirty(true)}
-          onSubmitCapture={() => setDirty(false)}
+          onSubmitCapture={() => {
+            submitted.current = true;
+          }}
         >
           <WriteAccess.Provider value={can("app.update") === true}>
             {section === "general" ? (

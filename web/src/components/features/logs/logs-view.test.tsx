@@ -219,6 +219,23 @@ describe("LogsView", () => {
     expect(latest().url).toBe("/api/orgs/acme/apps/hello/logs?level=warn");
   });
 
+  it("a lower @level token reconnects at that level and keeps the lines already read", async () => {
+    renderLogs();
+    await pickOption(userEvent, screen.getByLabelText("Minimum level"), "Warn and up");
+    act(() => {
+      latest().open();
+      latest().emit("log", line(5, "late warning", "warn"), "5");
+    });
+    fireEvent.change(screen.getByLabelText("Filter lines"), { target: { value: "@level:info" } });
+    expect(latest().url).toBe("/api/orgs/acme/apps/hello/logs?level=info");
+    act(() => {
+      latest().open();
+      latest().emit("log", line(3, "earlier info", "info"), "3");
+    });
+    const rows = screen.getAllByText(/late warning|earlier info/).map((n) => n.textContent);
+    expect(rows).toEqual(["earlier info", "late warning"]);
+  });
+
   it("auto-retries a closed stream with backoff, then offers Reconnect", () => {
     vi.useFakeTimers();
     try {
