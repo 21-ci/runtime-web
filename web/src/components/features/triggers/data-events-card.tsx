@@ -9,7 +9,7 @@ import { useAppView } from "@/components/features/app-header/hooks";
 import { QueryError } from "@/components/features/empty/query-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Checkbox, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SectionCard } from "@/components/ui/section-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -161,9 +161,7 @@ function EventsForm({
                     />
                     {OPS.map((op) => (
                       <label key={op} className="flex items-center gap-1 text-sm">
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-accent"
+                        <Checkbox
                           checked={r.ops.includes(op)}
                           onChange={() => patchTable(i, { ops: r.ops.includes(op) ? r.ops.filter((o) => o !== op) : [...r.ops, op] })}
                         />

@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCan } from "@/hooks/authz";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { Checkbox } from "@/components/ui/input";
 
 // Shape from docs/reference/api.md §8.2.3.
 export type Preview = {
@@ -93,7 +94,7 @@ export function PreviewsCard({ org, app, project }: { org: string; app: string; 
             <DialogDescription>{t("previews.approveHint", { sha: approving?.sha })}</DialogDescription>
           </DialogHeader>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={withEnv} onChange={(e) => setWithEnv(e.target.checked)} />
+            <Checkbox checked={withEnv} onChange={(e) => setWithEnv(e.target.checked)} />
             {t("previews.withEnv")}
           </label>
           <DialogFooter>

@@ -9,6 +9,7 @@ import { ExportMenu } from "@/components/ui/export-menu";
 import { EntityTile } from "@/components/ui/icon-tile";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAppMenu } from "@/components/layout/entity-menus";
 import type { AppSummary, Project } from "@/hooks/orgs";
 
 import { filterApps, type AppFilters } from "./apps-filter";
@@ -97,8 +98,10 @@ export function AppsTable({
 }) {
   const { t } = useTranslation("overview");
   const columns = useColumns(org, projects, hideProject);
+  const appMenu = useAppMenu(org);
   return (
     <DataTable
+      rowMenu={appMenu}
       label={t("apps.title")}
       columns={columns}
       rows={apps}

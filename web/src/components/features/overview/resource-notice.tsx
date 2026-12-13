@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api";
 const DEFAULT_RETRY_S = 5;
 const MAX_RETRY_S = 60;
 
-export const isUnprovisioned = (error: unknown) => error instanceof ApiError && error.status === 401 && error.code !== "unauthenticated";
+export const isUnprovisioned = (error: unknown) => error instanceof ApiError && error.code === "runtime_unauthorized";
 export const isRateLimited = (error: unknown) => error instanceof ApiError && error.status === 429;
 
 /** Seconds to wait before a rate-limited read is retried. */

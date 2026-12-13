@@ -4,12 +4,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Input } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/api";
 import { useIsInstanceAdmin } from "./gate";
+import { NativeSelect, Switch } from "@/components/ui/input";
 
 export interface UpdateItem {
   component: "runtime" | "runtime_web";
@@ -189,13 +190,10 @@ export function UpdatesSection() {
     <section className="flex flex-col gap-2 rounded-lg border border-line p-4">
       <h2 className="text-sm font-semibold">{t("updates.sectionTitle")}</h2>
       <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          role="switch"
+        <Switch
           checked={data.enabled}
           disabled={save.isPending}
           onChange={(e) => save.mutate({ enabled: e.target.checked })}
-          className="size-4"
         />
         {t("updates.toggle")}
       </label>
@@ -211,41 +209,36 @@ export function UpdatesSection() {
         </p>
       ) : null}
       <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          role="switch"
+        <Switch
           checked={data.vuln_scan_enabled ?? true}
           disabled={save.isPending}
           onChange={(e) => save.mutate({ vuln_scan_enabled: e.target.checked })}
-          className="size-4"
         />
         {t("updates.vulnScan")}
       </label>
       <p className="text-[13px] text-muted">{t("updates.vulnScanHint")}</p>
       <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          role="switch"
+        <Switch
           checked={lock.enabled}
           disabled={save.isPending}
           onChange={(e) => save.mutate({ auto_lock_default: { ...lock, enabled: e.target.checked } })}
-          className="size-4"
         />
         {t("updates.autoLock")}
       </label>
       <div className="flex items-center gap-2 text-sm">
         <Label htmlFor="auto-lock-level">{t("updates.autoLockLevel")}</Label>
-        <select
+        <NativeSelect
+          size="sm"
           id="auto-lock-level"
           value={lock.level}
           disabled={save.isPending || !lock.enabled}
           onChange={(e) => save.mutate({ auto_lock_default: { ...lock, level: e.target.value as typeof lock.level } })}
-          className="h-8 rounded-md border border-line bg-surface px-2"
+          className="w-auto"
         >
           {(["low", "medium", "high"] as const).map((l) => (
             <option key={l} value={l}>{t(`updates.level.${l}`)}</option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <p className="text-[13px] text-muted">{t("updates.autoLockHint")}</p>
       {data.available ? (
@@ -296,7 +289,7 @@ function ApplyDialog({ version, onClose }: { version: string; onClose: () => voi
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="apply-password">{t("updates.password")}</Label>
-            <Input id="apply-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <SecretInput id="apply-password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {apply.isError ? (
             <p role="alert" className="text-sm text-danger-text">

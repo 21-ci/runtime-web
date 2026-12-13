@@ -11,6 +11,7 @@
   "token": "Kirish tokeni (ixtiyoriy)",
   "tokenHint": "Repozitoriyni faqat oʻqiy oladigan token ishlating. Commit holatlari uchun holat yozish ham kerak. Token shifrlanadi va qayta koʻrsatilmaydi.",
   "autoPromote": "Asosiy tarmoqning har bir yigʻilishini jonli qilish",
+  "autoPromoteHint": "Odatda oʻchiq: push yangi versiya yaratadi, qaysi biri jonli boʻlishini oʻzingiz tanlaysiz.",
   "create": "Repozitoriyni ulash",
   "unlink": "Ulanishni oʻchirish",
   "unlinkConfirm": "Bu ulanish oʻchirilsinmi?",

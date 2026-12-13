@@ -97,5 +97,20 @@
     "signedOut_one": "Signed out {{count}} other session.",
     "signedOut_other": "Signed out {{count}} other sessions.",
     "twoFactorOff": "Two-factor authentication is off."
+  },
+  "avatar": {
+    "title": "Profile picture",
+    "description": "Shown next to your name in the console.",
+    "change": "Change picture",
+    "dialogTitle": "Choose your picture",
+    "dialogHint": "Upload a photo or pick an icon or emoji.",
+    "upload": "Upload photo",
+    "remove": "Remove",
+    "pickGlyph": "Icons and emoji",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Picture updated",
+    "failed": "Could not save the picture.",
+    "badImage": "That image could not be used."
   }
 }

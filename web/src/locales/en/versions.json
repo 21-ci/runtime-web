@@ -41,6 +41,8 @@
   "buildLogLines": "Build log lines",
   "diffTitle": "Version {{version}} compared with live",
   "diffEmpty": "No differences from live.",
+  "diffFailed": "Could not load the files to compare version {{version}} with live.",
+  "diffNoSource": "This app is a compiled WebAssembly component, so there is no source to compare.",
   "diffStatus": {
     "added": "added",
     "removed": "removed",

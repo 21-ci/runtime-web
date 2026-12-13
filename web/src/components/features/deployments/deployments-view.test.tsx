@@ -241,4 +241,14 @@ describe("DeploymentsView", () => {
     expect(within(dialog).getByText("c.ts").closest("li")).toHaveTextContent("removed");
     expect(within(dialog).queryByText("a.ts")).not.toBeInTheDocument();
   });
+
+  it("a diff whose files cannot be loaded says so instead of claiming there are no differences", async () => {
+    setup({ liveVersion: 3, versions: [v(2, "ready", false), v(3, "ready", true)] });
+    server.use(http.get("/api/orgs/:org/apps/:app/files", () => HttpResponse.json({ error: { code: "internal" } }, { status: 500 })));
+    renderVersions();
+    fireEvent.click(await screen.findByRole("button", { name: "Diff version 2 against live" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("alert", {}, { timeout: 5000 })).toHaveTextContent(/could not load the files/i);
+    expect(within(dialog).queryByText(/no differences/i)).not.toBeInTheDocument();
+  });
 });

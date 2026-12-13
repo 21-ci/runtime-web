@@ -41,6 +41,8 @@
   "buildLogLines": "Yigʻish jurnali qatorlari",
   "diffTitle": "{{version}}-versiya ishlayotgan versiya bilan solishtirildi",
   "diffEmpty": "Ishlayotgan versiyadan farqlar yoʻq.",
+  "diffFailed": "{{version}}-versiyani ishlayotgan versiya bilan solishtirish uchun fayllarni yuklab boʻlmadi.",
+  "diffNoSource": "Bu kompilyatsiya qilingan WebAssembly komponenti, solishtirish uchun manba yoʻq.",
   "diffStatus": {
     "added": "qoʻshilgan",
     "removed": "oʻchirilgan",

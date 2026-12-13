@@ -16,13 +16,13 @@ import { BrandingSection } from "@/components/features/branding/branding-section
 import { TelemetryNotice } from "@/components/features/admin/telemetry-notice";
 import { GithubAppSettings } from "@/components/features/admin/github-app-settings";
 import { TelegramSettings } from "@/components/features/admin/telegram-settings";
-import { ClusterSection } from "@/components/features/admin/cluster/cluster-section";
 import { UpdatesSection } from "@/components/features/admin/update-notice";
 import { QueryError } from "@/components/features/empty/query-error";
 import { SettingsSection } from "@/components/layout/settings-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Switch } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,7 +60,6 @@ function AdminSettingsPage() {
         <UpdatesSection />
         <GithubAppSettings />
         <TelegramSettings />
-        <ClusterSection />
         <TelemetryNotice />
       </div>
       <BrandingSection />
@@ -146,29 +145,23 @@ function SettingsForm({ initial }: { initial: InstanceSettings }) {
 
       <SettingsSection headingId="policy-heading" title={t("settings.policy")} description={t("settings.policySection")}>
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             name="require_2fa"
             checked={draft.require_2fa}
             onChange={(e) => setDraft((d) => ({ ...d, require_2fa: e.target.checked }))}
-            className="size-4"
           />
           {t("settings.require2fa")}
         </label>
 
         <div className="flex flex-col gap-1">
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              role="switch"
+            <Switch
               name="password_login_disabled"
               checked={draft.password_login_disabled}
               disabled={ssoDisabled}
               aria-describedby="sso-hint"
               aria-invalid={errors.password_login_disabled ? true : undefined}
               onChange={(e) => setDraft((d) => ({ ...d, password_login_disabled: e.target.checked }))}
-              className="size-4"
             />
             {t("settings.ssoOnly")}
           </label>
@@ -190,13 +183,10 @@ function SettingsForm({ initial }: { initial: InstanceSettings }) {
               <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
                 <h3 id={`${p.id}-provider-name`} className="text-sm font-semibold">{name}</h3>
                 <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    role="switch"
+                  <Switch
                     aria-label={t("settings.enableProvider", { name })}
                     checked={p.enabled}
                     onChange={(e) => updateProvider(p.id, { enabled: e.target.checked })}
-                    className="size-4"
                   />
                   {t("common:enabled")}
                 </label>
@@ -216,10 +206,9 @@ function SettingsForm({ initial }: { initial: InstanceSettings }) {
                   <Label htmlFor={secretId}>{t("settings.clientSecret", { name })}</Label>
                   {p.client_secret_set ? <Badge variant="success">{t("settings.secretSet")}</Badge> : null}
                 </div>
-                <Input
+                <SecretInput
                   id={secretId}
                   name={`${p.id}_client_secret`}
-                  type="password"
                   autoComplete="new-password"
                   value={secrets[p.id] ?? ""}
                   placeholder={p.client_secret_set ? t("settings.secretKeep") : ""}

@@ -64,7 +64,10 @@ describe("TokensPage", () => {
     await user.click(screen.getByRole("checkbox", { name: "services:read" }));
     await user.click(screen.getByRole("button", { name: "Create token" }));
 
-    // The secret is visible once, in the dialog that follows creation.
+    // The secret is shown once, in the dialog that follows creation: masked until revealed.
+    const reveal = await screen.findByRole("button", { name: "Show value" });
+    expect(screen.queryByText(SECRET)).toBeNull();
+    await user.click(reveal);
     expect(await screen.findByText(SECRET)).toBeInTheDocument();
     expect(created.body).toEqual({
       name: "CI",
@@ -92,6 +95,7 @@ describe("TokensPage", () => {
     await user.click(screen.getByRole("checkbox", { name: "staging" }));
     await user.click(screen.getByRole("button", { name: "Create token" }));
 
+    await user.click(await screen.findByRole("button", { name: "Show value" }));
     await screen.findByText(SECRET);
     expect(created.body).toMatchObject({ projects: ["shop"], environments: ["staging"] });
   });

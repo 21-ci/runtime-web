@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { Copy, KeyRound, Trash2 } from "lucide-react";
+import { KeyRound, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -35,6 +35,8 @@ import type { OrgRole } from "@/lib/types";
 
 import { useCreateToken, useRevokeToken, useTokens, type Token } from "./hooks";
 import { EXPIRY_OPTIONS, scopesForRole } from "./scopes";
+import { Checkbox } from "@/components/ui/input";
+import { SecretValue } from "@/components/ui/secret-input";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -128,7 +130,7 @@ export function TokensPage({ org, role }: { org: string; role: OrgRole }) {
                 <TableCell>{tok.last_used_at ? formatDateTime(tok.last_used_at) : t("lastUsedNever")}</TableCell>
                 <TableCell className="text-right">
                   <Button variant="ghost" size="sm" aria-label={t("revoke.label", { name: tok.name })} onClick={() => setPendingRevoke(tok)}>
-                    <Trash2 className="size-4" aria-hidden />
+                    <Trash2 aria-hidden />
                     {t("revoke.button")}
                   </Button>
                 </TableCell>
@@ -238,18 +240,7 @@ function NewTokenDialog({ org, role }: { org: string; role: OrgRole }) {
               <DialogTitle>{t("created.title", { name: created.name })}</DialogTitle>
               <DialogDescription>{t("created.description")}</DialogDescription>
             </DialogHeader>
-            <div className="flex items-center gap-2 rounded-lg border border-line bg-panel p-3">
-              <code className="min-w-0 flex-1 break-all font-mono text-sm">{created.secret}</code>
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-label={t("created.copySecret")}
-                onClick={() => void navigator.clipboard.writeText(created.secret)}
-              >
-                <Copy className="size-4" aria-hidden />
-                {t("common:copy")}
-              </Button>
-            </div>
+            <SecretValue value={created.secret} copyLabel={t("created.copySecret")} />
             <DialogFooter>
               <Button onClick={() => onOpenChange(false)}>{t("common:done")}</Button>
             </DialogFooter>
@@ -268,13 +259,12 @@ function NewTokenDialog({ org, role }: { org: string; role: OrgRole }) {
                 <div className="grid grid-cols-2 gap-2">
                   {scopeOptions.map((s) => (
                     <label key={s} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         name="scopes"
                         value={s}
                         checked={scopes.includes(s)}
                         onChange={() => toggle(scopes, s, setScopes)}
-                        className="size-4 accent-accent"
+                       
                       />
                       {s}
                     </label>
@@ -286,13 +276,12 @@ function NewTokenDialog({ org, role }: { org: string; role: OrgRole }) {
                   <legend className="mb-1 text-sm font-medium">{t("form.projects")}</legend>
                   {projectList.data.map((p) => (
                     <label key={p.slug} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         name="projects"
                         value={p.slug}
                         checked={projects.includes(p.slug)}
                         onChange={() => toggle(projects, p.slug, setProjects)}
-                        className="size-4 accent-accent"
+                       
                       />
                       {p.name || p.slug}
                     </label>
@@ -304,13 +293,12 @@ function NewTokenDialog({ org, role }: { org: string; role: OrgRole }) {
                   <legend className="mb-1 text-sm font-medium">{t("form.environments")}</legend>
                   {envOptions.map((env) => (
                     <label key={env} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         name="environments"
                         value={env}
                         checked={environments.includes(env)}
                         onChange={() => toggle(environments, env, setEnvironments)}
-                        className="size-4 accent-accent"
+                       
                       />
                       {env}
                     </label>

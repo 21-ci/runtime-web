@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { QueryError } from "@/components/features/empty/query-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Checkbox, Input } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { SectionCard } from "@/components/ui/section-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,7 +84,7 @@ function Form({ cfg, pending, testing, onSave, onTest }: { cfg: TelegramConfig; 
               <Label htmlFor="tg-token">{t("telegram.botToken")}</Label>
               {cfg.has_token && <Badge variant="success">{t("telegram.set")}</Badge>}
             </div>
-            <Input id="tg-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={cfg.has_token ? t("telegram.keepHint") : ""} />
+            <SecretInput id="tg-token" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={cfg.has_token ? t("telegram.keepHint") : ""} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="tg-chat">{t("telegram.chatId")}</Label>
@@ -94,7 +95,7 @@ function Form({ cfg, pending, testing, onSave, onTest }: { cfg: TelegramConfig; 
           <legend className="mb-1 text-sm font-medium">{t("telegram.events")}</legend>
           {EVENTS.map((ev) => (
             <label key={ev} className="flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1" checked={events[ev]} onChange={(e) => setEvents({ ...events, [ev]: e.target.checked })} />
+              <Checkbox className="mt-1" checked={events[ev]} onChange={(e) => setEvents({ ...events, [ev]: e.target.checked })} />
               <span>
                 <span className="font-medium">{t(`telegram.event.${ev}`)}</span>
                 <span className="block text-muted-foreground">{t(`telegram.eventHint.${ev}`)}</span>

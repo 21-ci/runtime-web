@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { QueryError } from "@/components/features/empty/query-error";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CodeArea, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NoData } from "@/components/ui/no-data";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -104,14 +104,13 @@ export function QueueCard({ org, app }: { org: string; app: string }) {
       <form onSubmit={onSubmit} className="flex flex-col gap-3 px-4 pb-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="queue-body">{t("queue.body")}</Label>
-          <textarea
+          <CodeArea
             id="queue-body"
             rows={4}
             value={bodyText}
             onChange={(e) => setBodyText(e.target.value)}
             spellCheck={false}
             autoComplete="off"
-            className="rounded-sm border border-line-strong bg-surface p-2 font-mono text-sm text-text focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           />
         </div>
         <div className="flex flex-col gap-1.5">

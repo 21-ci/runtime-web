@@ -22,11 +22,11 @@ beforeEach(() => {
 });
 
 describe("org landing resilience", { timeout: 15_000 }, () => {
-  it("explains a runtime 401 as an unprovisioned org, keeps Create app and the activity feed", async () => {
+  it("explains a refused runtime credential as an unprovisioned org, keeps Create app and the activity feed", async () => {
     useShellHandlers();
     server.use(
-      http.get("/api/orgs/:org/projects", () => err(401, "unauthorized")),
-      http.get("/api/orgs/:org/apps", () => err(401, "unauthorized")),
+      http.get("/api/orgs/:org/projects", () => err(502, "runtime_unauthorized")),
+      http.get("/api/orgs/:org/apps", () => err(502, "runtime_unauthorized")),
     );
     renderAt("/acme");
     const alert = await screen.findByRole("alert");

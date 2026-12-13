@@ -8,6 +8,9 @@ import { NoProjects } from "@/components/features/empty/no-projects";
 import { QueryError } from "@/components/features/empty/query-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useCreateAppGate } from "@/components/layout/create-app-gate";
+import { useAppMenu, useProjectMenu } from "@/components/layout/entity-menus";
+import { useContextMenu } from "@/components/ui/context-menu";
 import { EntityTile } from "@/components/ui/icon-tile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime, formatRelative } from "@/lib/format";
@@ -39,9 +42,11 @@ function LastDeploy({ org, app }: { org: string; app: string }) {
 }
 
 function AppRow({ org, app }: { org: string; app: AppSummary }) {
+  const appMenu = useAppMenu(org);
   const { t } = useTranslation("overview");
+  const menu = useContextMenu(() => appMenu(app));
   return (
-    <li className="flex items-center justify-between gap-3 py-2.5">
+    <li className="flex items-center justify-between gap-3 py-2.5" {...menu.bind}>
       <div className="flex min-w-0 items-center gap-2.5">
         <EntityTile kind="app" name={app.slug} />
         <div className="min-w-0">
@@ -63,6 +68,7 @@ function AppRow({ org, app }: { org: string; app: AppSummary }) {
         <BuildBadge state={app.status.build_state} />
         <LastDeploy org={org} app={app.slug} />
       </div>
+      {menu.menu}
     </li>
   );
 }
@@ -71,8 +77,11 @@ function ProjectCard({ org, project, apps }: { org: string; project: Project; ap
   const { t } = useTranslation("overview");
   const shown = apps.slice(0, APPS_PER_CARD);
   const failing = apps.some((a) => a.status.build_state === "failed");
+  const projectMenu = useProjectMenu(org);
+  const gate = useCreateAppGate(org);
+  const menu = useContextMenu(() => projectMenu(project, gate.inProject(project.slug)));
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card transition-colors hover:border-line-strong">
+    <article {...menu.bind} className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card transition-colors hover:border-line-strong">
       <header className="flex items-center justify-between gap-2">
         <Link
           to="/$org/projects/$p"
@@ -118,6 +127,7 @@ function ProjectCard({ org, project, apps }: { org: string; project: Project; ap
           </Link>
         ) : null}
       </footer>
+      {menu.menu}
     </article>
   );
 }

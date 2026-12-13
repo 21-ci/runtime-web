@@ -40,6 +40,7 @@ import { formatDateTime, formatDuration, formatRelative } from "@/lib/format";
 
 import { migrationRefused, MigrationsCard, PromotePreflight } from "./migrations";
 
+import { Checkbox } from "@/components/ui/input";
 import {
   type BuildState,
   type Version,
@@ -363,7 +364,7 @@ export function DeploymentsView({
               {pendingNames.length > 0 && !isRollback ? <PromotePreflight check={dryRun} /> : null}
               {isRollback && target ? <RollbackChecklist org={org} app={app} version={target.version} /> : null}
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={closeSockets} onChange={(e) => setCloseSockets(e.target.checked)} />
+                <Checkbox checked={closeSockets} onChange={(e) => setCloseSockets(e.target.checked)} />
                 {t("platform:promote.closeSockets")}
               </label>
               <DialogFooter>
@@ -543,10 +544,13 @@ function DiffDialog({
   const open = version !== null;
   const candidate = useFiles(org, app, version ?? 0, open);
   const live = useFiles(org, app, undefined, open);
-  const loading = candidate.isPending || live.isPending;
+  const failed = candidate.isError || live.isError;
+  const loading = !failed && (candidate.isPending || live.isPending);
+  // A WASM component has no source to compare; say so instead of reporting "no differences".
+  const noSource = !failed && !loading && (candidate.data?.kind === "wasm" || live.data?.kind === "wasm");
 
   let rows: { path: string; status: "added" | "removed" | "changed" }[] = [];
-  if (!loading && candidate.data && live.data) {
+  if (!loading && !failed && !noSource && candidate.data && live.data) {
     const a = candidate.data.files;
     const b = live.data.files;
     const paths = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
@@ -566,6 +570,23 @@ function DiffDialog({
         </DialogHeader>
         {loading ? (
           <Skeleton className="h-24 w-full" />
+        ) : failed ? (
+          <div role="alert" className="flex flex-col items-start gap-2 text-sm">
+            <p className="text-danger-text">{t("diffFailed", { version: version ?? "" })}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                if (candidate.isError) void candidate.refetch();
+                if (live.isError) void live.refetch();
+              }}
+            >
+              {t("common:retry")}
+            </Button>
+          </div>
+        ) : noSource ? (
+          <p className="text-sm text-muted">{t("diffNoSource")}</p>
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted">{t("diffEmpty")}</p>
         ) : (
