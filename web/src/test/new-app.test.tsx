@@ -118,9 +118,9 @@ describe("new app form", () => {
     useShellHandlers();
     let sent: unknown;
     server.use(
-      http.patch("/api/orgs/acme/projects/:p", async ({ request }) => {
+      http.post("/api/orgs/acme/projects/:p/environments", async ({ request }) => {
         sent = await request.json();
-        return HttpResponse.json({ slug: "p" });
+        return HttpResponse.json({ items: ["dev", "prod", "staging"] }, { status: 201 });
       }),
     );
     renderAt("/acme/apps/new");
@@ -128,7 +128,24 @@ describe("new app form", () => {
     await userEvent.click(screen.getByLabelText("Environment"));
     const box = await screen.findByRole("combobox", { name: "Environment" }); expect(box).toHaveAttribute("aria-expanded", "true"); await userEvent.type(await screen.findByPlaceholderText("Search environments…"), "staging");
     await userEvent.click(await screen.findByText(/Create environment/));
-    await waitFor(() => expect(sent).toEqual({ environments: ["dev", "prod", "staging"] }));
+    await waitFor(() => expect(sent).toEqual({ name: "staging" }));
+  });
+
+  it("creates a missing project inline", async () => {
+    useShellHandlers();
+    let sent: unknown;
+    server.use(
+      http.post("/api/orgs/acme/projects", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ slug: "shop", name: "shop", environments: ["production"] }, { status: 201 });
+      }),
+    );
+    renderAt("/acme/apps/new");
+    await waitFor(() => expect(screen.getByLabelText("Project")).toBeEnabled());
+    await userEvent.click(screen.getByLabelText("Project"));
+    await userEvent.type(await screen.findByPlaceholderText("Search projects…"), "shop");
+    await userEvent.click(await screen.findByText(/Create project/));
+    await waitFor(() => expect(sent).toMatchObject({ slug: "shop" }));
   });
 
   it("moves through the template cards with the arrow keys", async () => {

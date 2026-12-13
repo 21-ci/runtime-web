@@ -231,7 +231,7 @@ function NewAppPage() {
                   ? (text) => {
                       const name = text.toLowerCase();
                       addEnvironment.mutate(
-                        { project, environments: [...(envs.data ?? []), name] },
+                        { project, name },
                         { onSuccess: () => setEnvChoice(name), onError: (err) => handleMutationError(err) },
                       );
                     }

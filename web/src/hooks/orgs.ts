@@ -139,14 +139,14 @@ export function useCreateProject(org: string) {
   });
 }
 
-// useAddEnvironment adds one environment to a project: the API takes the project's complete new list.
+// useAddEnvironment adds one environment to a project (idempotent).
 export function useAddEnvironment(org: string) {
   const qc = useQueryClient();
   return useMutation({
     meta: { skipGlobalError: true },
-    mutationFn: ({ project, environments }: { project: string; environments: string[] }) =>
-      api.patch<Project>(`/orgs/${enc(org)}/projects/${enc(project)}`, { environments }),
-    onSuccess: (_p, v) => qc.invalidateQueries({ queryKey: ["environments", org, v.project] }),
+    mutationFn: ({ project, name }: { project: string; name: string }) =>
+      api.post<{ items: string[] }>(`/orgs/${enc(org)}/projects/${enc(project)}/environments`, { name }),
+    onSuccess: (_r, v) => qc.invalidateQueries({ queryKey: ["environments", org, v.project] }),
   });
 }
 
