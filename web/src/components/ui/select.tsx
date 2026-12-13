@@ -4,6 +4,8 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+import { FIELD, FIELD_SIZE } from "./input";
+
 const Select = SelectPrimitive.Root;
 const SelectGroup = SelectPrimitive.Group;
 const SelectValue = SelectPrimitive.Value;
@@ -14,15 +16,12 @@ const SelectTrigger = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
-    className={cn(
-      "flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-line-strong bg-field px-3 text-sm shadow-card transition-[background-color,border-color,box-shadow] duration-[140ms] text-text outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted",
-      className,
-    )}
+    className={cn(FIELD, FIELD_SIZE.md, "flex cursor-pointer items-center justify-between gap-2 data-[placeholder]:text-faint [&>span]:truncate", className)}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="size-4 opacity-60" aria-hidden="true" />
+      <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden="true" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));

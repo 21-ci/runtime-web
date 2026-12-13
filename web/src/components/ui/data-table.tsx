@@ -1,10 +1,12 @@
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Copy } from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 
 import { Button } from "./button";
+import { useContextMenu, type ContextMenuEntry } from "./context-menu";
 import { Skeleton } from "./skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
@@ -48,6 +50,8 @@ export interface DataTableProps<T> {
   /** Given with onSortChange, the server sorts and the rows stay in the order they come. */
   sort?: DataSort;
   onSortChange?: (sort: DataSort) => void;
+  /** Right-click (or the Menu key) on a row opens these actions. */
+  rowMenu?: (row: T) => ContextMenuEntry[];
   className?: string;
 }
 
@@ -72,6 +76,7 @@ export function DataTable<T>({
   empty,
   sort,
   onSortChange,
+  rowMenu,
   className,
 }: DataTableProps<T>) {
   const { t } = useTranslation("common");
@@ -160,17 +165,7 @@ export function DataTable<T>({
                 </TableRow>
               ))
             : visible.map((row) => (
-                <TableRow key={rowKey(row)}>
-                  {columns.map((c) => (
-                    <TableCell
-                      key={c.key}
-                      title={c.title?.(row)}
-                      className={cn(c.align === "right" && "text-right tabular-nums", !c.primary && "max-w-64 truncate")}
-                    >
-                      {c.cell(row)}
-                    </TableCell>
-                  ))}
-                </TableRow>
+                <DataRow key={rowKey(row)} row={row} columns={columns} menu={rowMenu} />
               ))}
         </TableBody>
       </Table>
@@ -187,5 +182,38 @@ export function DataTable<T>({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function DataRow<T>({ row, columns, menu }: { row: T; columns: readonly DataColumn<T>[]; menu?: (row: T) => ContextMenuEntry[] }) {
+  const { t } = useTranslation("common");
+  const ref = useRef<HTMLTableRowElement>(null);
+  // Tables without their own menu still get "Copy row": the visible cells, tab-separated.
+  const context = useContextMenu(
+    () =>
+      menu?.(row) ?? [
+        {
+          label: t("ctx.copyRow"),
+          icon: <Copy />,
+          onSelect: () => {
+            const cells = Array.from(ref.current?.querySelectorAll("td") ?? [], (c) => c.textContent?.trim() ?? "");
+            void navigator.clipboard?.writeText(cells.join("\t")).then(() => toast.success(t("ctx.copied")));
+          },
+        },
+      ],
+  );
+  return (
+    <TableRow ref={ref} {...context.bind}>
+      {columns.map((c) => (
+        <TableCell
+          key={c.key}
+          title={c.title?.(row)}
+          className={cn(c.align === "right" && "text-right tabular-nums", !c.primary && "max-w-64 truncate")}
+        >
+          {c.cell(row)}
+        </TableCell>
+      ))}
+      {context.menu}
+    </TableRow>
   );
 }
