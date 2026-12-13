@@ -1,4 +1,6 @@
 {
+  "dangerRestricted": "Deleting this app needs a role that can delete apps.",
+  "backToGeneral": "Back to General",
   "page": {
     "title": "Settings",
     "description": "{{name}} · {{environment}}",

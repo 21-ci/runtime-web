@@ -66,7 +66,7 @@ export function GitSettings({ org, app }: { org: string; app: string }) {
           <>
             <LinkSummary org={org} app={app} link={link} />
             <RulesEditor key={JSON.stringify(rules)} org={org} app={app} rules={rules} />
-            <Deliveries items={deliveries} />
+            <Deliveries items={deliveries} onRefresh={() => void git.refetch()} refreshing={git.isFetching} />
             <PreviewsToggle org={org} app={app} enabled={link.previews === true} />
           </>
         ) : (
@@ -326,12 +326,15 @@ function RulesEditor({ org, app, rules }: { org: string; app: string; rules: Git
   );
 }
 
-function Deliveries({ items }: { items: GitDelivery[] }) {
+function Deliveries({ items, onRefresh, refreshing }: { items: GitDelivery[]; onRefresh: () => void; refreshing: boolean }) {
   const { t } = useTranslation("git");
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{t("deliveries")}</h3>
-      {items.length === 0 ? <p className="text-sm text-muted">{t("noDeliveries")}</p> : null}
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{t("deliveries")}</h3>
+        <Button type="button" size="sm" variant="secondary" disabled={refreshing} onClick={onRefresh}>{t("refreshDeliveries")}</Button>
+      </div>
+      {items.length === 0 ? <p className="text-sm text-muted" role="status">{t("noDeliveries")}</p> : null}
       <ul className="flex flex-col gap-1 text-sm">
         {items.map((d) => (
           <li key={`${d.ref}:${d.sha}`} className="flex flex-wrap items-center gap-3">

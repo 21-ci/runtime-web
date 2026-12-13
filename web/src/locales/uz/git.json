@@ -1,4 +1,5 @@
 {
+  "refreshDeliveries": "Yangilash",
   "title": "Git orqali joylash",
   "description": "Push boʻlganda konsol tarmoq boshini Git xostidan qayta oʻqiydi va uni joylaydi. Buni faqat loyiha administratorlari oʻzgartira oladi.",
   "empty": "Bu ilovaga repozitoriy ulanmagan.",

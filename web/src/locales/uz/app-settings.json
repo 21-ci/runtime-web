@@ -1,4 +1,6 @@
 {
+  "dangerRestricted": "Ilovani oʻchirish uchun oʻchirish huquqiga ega rol kerak.",
+  "backToGeneral": "Umumiyga qaytish",
   "page": {
     "title": "Sozlamalar",
     "description": "{{name}} · {{environment}}",

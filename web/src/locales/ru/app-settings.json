@@ -1,4 +1,6 @@
 {
+  "dangerRestricted": "Для удаления приложения нужна роль с правом удаления.",
+  "backToGeneral": "Назад к основным",
   "page": {
     "title": "Настройки",
     "description": "{{name}} · {{environment}}",

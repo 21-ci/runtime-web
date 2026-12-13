@@ -212,6 +212,14 @@ function AppSettingsPage() {
               {can("app.data.export") === true ? <BundleSection org={org} app={app} project={a.project} environment={a.environment} /> : null}
             </>
           ) : null}
+          {section === "danger" && !canDelete ? (
+            <div role="note" className="flex flex-col items-start gap-3 rounded-lg border border-line bg-panel p-4 text-sm">
+              <p className="text-muted">{t("dangerRestricted")}</p>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setSection("general")}>
+                {t("backToGeneral")}
+              </Button>
+            </div>
+          ) : null}
           {section === "danger" && canDelete ? (
             <>
               <SectionTitle section={sections.find((s) => s.id === "danger")!} danger />

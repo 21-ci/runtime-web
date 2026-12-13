@@ -90,7 +90,13 @@ function NewAppPage() {
   const [wasmReport, setWasmReport] = useState<WasmReport | null>(null);
   const [uploading, setUploading] = useState(false);
   // Why Create is unavailable, shown next to it instead of a silently disabled button.
-  const disabledReason = projects.isPending
+  const loadFailed = projects.isError || (project !== "" && envs.isError);
+  const retryLoad = () => void (projects.isError ? projects.refetch() : envs.refetch());
+  const disabledReason = projects.isError
+    ? t("new.projectsFailed")
+    : project !== "" && envs.isError
+      ? t("new.environmentsFailed")
+      : projects.isPending
     ? t("new.loadingProjects")
     : !project
       ? t("new.noProjects")
@@ -314,6 +320,11 @@ function NewAppPage() {
             <p id="create-disabled-reason" className="text-sm text-muted">
               {disabledReason}
             </p>
+          ) : null}
+          {loadFailed ? (
+            <Button type="button" variant="secondary" onClick={retryLoad}>
+              {t("common:retry")}
+            </Button>
           ) : null}
           <Button
             type="submit"

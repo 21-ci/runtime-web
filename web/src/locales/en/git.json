@@ -1,4 +1,5 @@
 {
+  "refreshDeliveries": "Refresh",
   "title": "Git deploys",
   "description": "A push re-reads the branch head from your Git host and deploys it. Only project admins can change this.",
   "empty": "No repository is linked to this app.",
