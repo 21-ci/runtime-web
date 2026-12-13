@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { errorMessage } from "@/lib/error-message";
+import { formatBytes, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CLUSTER_KEY, useClusterAction, type NodeView } from "./use-cluster";
 import { migrationApi, PHASES, TERMINAL, useMigration, type MigrationView, type ServicePlacement, type DryRun } from "./use-migrations";
@@ -22,9 +23,10 @@ export function MigrationProgress({ migration }: { migration: MigrationView }) {
         <span className="break-words">{t(`migration.phases.${phase}`, { defaultValue: phase })}</span>
       </li>)}
     </ol>
-    {migration.progress ? <><Progress aria-label={t("migration.progress")} value={migration.progress.bytes_total > 0 ? Math.min(100, migration.progress.bytes_copied / migration.progress.bytes_total * 100) : 0} /><p className="text-xs text-muted">{migration.progress.bytes_copied.toLocaleString()} / {migration.progress.bytes_total.toLocaleString()} B · {migration.progress.lag_ms} ms</p></> : null}
+    {migration.progress ? <><Progress aria-label={t("migration.progress")} value={migration.progress.bytes_total > 0 ? Math.min(100, migration.progress.bytes_copied / migration.progress.bytes_total * 100) : 0} /><p className="text-xs text-muted">{formatBytes(migration.progress.bytes_copied)} / {formatBytes(migration.progress.bytes_total)} · {formatDuration(migration.progress.lag_ms)}</p></> : null}
     <p className="text-sm">{t(`migration.phases.${migration.state}`, { defaultValue: migration.state })}</p>
     {migration.pause_ms != null ? <p className="rounded-md bg-tag-green-bg p-3 text-tag-green-text">{t("migration.pause", { ms: migration.pause_ms })}</p> : null}
+    {TERMINAL[migration.state] && migration.updated_at != null ? <p className="text-xs text-muted">{t("migration.elapsed", { duration: formatDuration(new Date(migration.updated_at).getTime() - new Date(migration.started_at).getTime()) })}</p> : null}
     {migration.error ? <p role="alert" className="text-danger-text">{migration.error}</p> : null}
   </div>;
 }

@@ -6,7 +6,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { cn } from "@/lib/utils";
 
 import type { NodeView } from "./use-cluster";
-import type { ServicePlacement } from "./use-migrations";
+import { usePlacements, type ServicePlacement } from "./use-migrations";
 import { PlacementBadges } from "./placement-badges";
 
 const LAG_WARN_SECS = 5;
@@ -16,8 +16,10 @@ function pct(v: number | null) {
 }
 
 // Topology lays the nodes out as cards, the leader first, each with its role, health and replication lag.
-export function Topology({ nodes, placements = [] }: { nodes: NodeView[]; placements?: ServicePlacement[] }) {
+export function Topology({ nodes, placements: suppliedPlacements }: { nodes: NodeView[]; placements?: ServicePlacement[] }) {
   const { t } = useTranslation("cluster");
+  const placementQuery = usePlacements(suppliedPlacements === undefined);
+  const placements = suppliedPlacements ?? placementQuery.data?.items ?? [];
   const sorted = [...nodes].sort((a, b) => Number(b.is_leader) - Number(a.is_leader) || a.name.localeCompare(b.name));
   return (
     <SectionCard title={t("topology.title")} description={t("topology.description")}>

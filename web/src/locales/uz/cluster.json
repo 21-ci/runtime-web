@@ -8,6 +8,7 @@
     "counts": "Ilovalar (asosiy / zaxira)"
   },
   "migration": {
+    "retry": "Qayta urinish", "elapsed": "Jami vaqt: {{duration}}",
     "title": "{{app}} ilovasini ko‘chirish", "description": "Trafikni o‘tkazishdan oldin ma’lumotlar nusxalanadi va tugun tayyorlanadi. Yakuniy sinxronlash vaqtida yangi so‘rovlar qisqa kutiladi.",
     "target": "Maqsad tugun", "choose": "Ma’lumotlar tugunini tanlang", "noTargets": "Boshqa sog‘lom ma’lumotlar tugunlari yo‘q.",
     "check": "Tekshirish", "start": "Ilovani ko‘chirish", "abort": "Ko‘chirishni to‘xtatish", "close": "Yopish",

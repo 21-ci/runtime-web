@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { server } from "@/test/msw";
 import { MigrateDialog, MigrationProgress } from "./migrate-dialog";
 import { PlacementBadges } from "./placement-badges";
+import { PlacementCard } from "./placement-card";
+import { Topology } from "./topology";
 import type { NodeView } from "./use-cluster";
 import type { MigrationView, ServicePlacement } from "./use-migrations";
 
@@ -84,9 +86,31 @@ describe("app migration", () => {
     await waitFor(() => expect(document.querySelector('[aria-current="step"]')).toHaveTextContent("Switch traffic"));
     expect(screen.queryByRole("button", { name: "Abort migration" })).not.toBeInTheDocument();
   });
+  it("shares fetched placements between topology and placement card, and retries history without a false empty state", async () => {
+    const fullNodes = nodes.map((n) => ({ ...n, advertise_addr: n.id, repl_lag_secs: 0, rtt_ms: 1, cpu_pct: 10, mem_pct: 20 }));
+    let failed = true;
+    server.use(
+      http.get("/api/admin/cluster/placements", () => HttpResponse.json({ items: [placement] })),
+      http.get("/api/admin/cluster/nodes", () => HttpResponse.json(fullNodes)),
+      http.get("/api/admin/services/app-1/migrations", () => failed
+        ? HttpResponse.json({ error: { code: "unavailable", message: "History unavailable" } }, { status: 503 })
+        : HttpResponse.json({ items: [] })),
+    );
+    const user = userEvent.setup();
+    mount(<><Topology nodes={fullNodes} /><PlacementCard service="app-1" /></>);
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
+    expect(screen.queryByText("No migrations yet.")).not.toBeInTheDocument();
+    expect(screen.getAllByText("cached, ready to fallback", { exact: false })).toHaveLength(2);
+    failed = false;
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("No migrations yet.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
   it("reports measured pause and failure details", () => {
-    const { rerender } = render(<MigrationProgress migration={{ ...migration, state: "Committed", pause_ms: 12 }} />);
+    const { rerender } = render(<MigrationProgress migration={{ ...migration, state: "Committed", pause_ms: 12, updated_at: 1700000002000, progress: { bytes_copied: 5242880, bytes_total: 8388608, lag_bytes: 0, lag_ms: 0 } }} />);
     expect(screen.getByText("Measured request hold: 12 ms")).toBeVisible();
+    expect(screen.getByText("Total time: 2.0 s")).toBeVisible();
+    expect(screen.getByText("5.00 MiB / 8.00 MiB · 0 ms")).toBeVisible();
     rerender(<MigrationProgress migration={{ ...migration, state: "Failed", error: "cannot converge" }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("cannot converge");
   });
