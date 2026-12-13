@@ -14,7 +14,7 @@ type Props = Omit<React.ComponentProps<typeof Input>, "type"> & {
 };
 
 export const SecretInput = React.forwardRef<HTMLInputElement, Props>(
-  ({ className, defaultShown = false, ...props }, ref) => {
+  function SecretInput({ className, defaultShown = false, ...props }, ref) {
     const { t } = useTranslation("common");
     const [shown, setShown] = React.useState(defaultShown);
     const label = shown ? t("hideSecret") : t("showSecret");
@@ -35,7 +35,6 @@ export const SecretInput = React.forwardRef<HTMLInputElement, Props>(
     );
   },
 );
-SecretInput.displayName = "SecretInput";
 
 /** SecretValue shows a secret the console generated (a token, a key): masked until revealed, with a copy button. */
 export function SecretValue({ value, copyLabel, className }: { value: string; copyLabel?: string; className?: string }) {
