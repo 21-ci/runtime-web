@@ -37,6 +37,8 @@
   "notFoundDescription": "Возможно, его удалили или у вас нет доступа.",
   "buildLogTitle": "Журнал сборки, версия {{version}}",
   "buildLogError": "Не удалось загрузить журнал сборки.",
+  "migrationsUnavailable": "Не удалось проверить миграции этого деплоя, поэтому его пока нельзя запустить.",
+  "buildLogWaiting": "Ждём вывод сборки…",
   "buildLogEmpty": "Вывода сборки нет.",
   "buildLogLines": "Строки журнала сборки",
   "diffTitle": "Версия {{version}} в сравнении с рабочей",

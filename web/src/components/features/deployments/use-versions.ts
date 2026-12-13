@@ -106,9 +106,10 @@ export function useSwitchHistory(org: string, app: string) {
   });
 }
 
-export function useBuildLog(org: string, app: string, version: number, enabled: boolean) {
+export function useBuildLog(org: string, app: string, version: number, enabled: boolean, live = false) {
   return useQuery({
     queryKey: ["build-logs", org, app, version],
+    refetchInterval: live ? 2000 : false,
     queryFn: () => api.get<BuildLines>(`${base(org, app)}/versions/${version}/build-logs`).then((r) => r.items),
     enabled,
   });

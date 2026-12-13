@@ -18,6 +18,7 @@ import { ConnectGit, useNoGitLink } from "@/components/features/git/connect-git"
 import { QueryError } from "@/components/features/empty/query-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { type ContextMenuEntry } from "@/components/ui/context-menu";
 import { useCan } from "@/hooks/authz";
 import {
   Dialog,
@@ -193,6 +194,18 @@ export function DeploymentsView({
     );
   };
 
+  const versionMenu = (v: Version): ContextMenuEntry[] => {
+    const rollback = liveVersion !== null && v.version < liveVersion;
+    return [
+      { label: t("buildLogFor", { version: v.version }), onSelect: () => setLogVersion(v.version) },
+      ...(!v.live ? [{ label: t("diffFor", { version: v.version }), onSelect: () => setDiffVersion(v.version) }] : []),
+      ...(deploy && v.build_state === "failed" ? [{ label: t("rebuildFor", { version: v.version }), disabled: rebuild.isPending, onSelect: () => rebuild.mutate(v.version, { onSuccess: () => setLogVersion(v.version) }) }] : []),
+      ...(deploy && !v.live
+        ? [{ label: rollback ? t("rollbackFor", { version: v.version }) : t("promoteFor", { version: v.version }), disabled: v.build_state !== "ready" || !etag, onSelect: () => setPromoteTarget(v) }]
+        : []),
+    ];
+  };
+
   // A version made by a switch has no author or git commit of its own: its source is the version it was switched from.
   const switchedFrom = (r: HistoryRow): number | null => {
     if (r.type === "switch") return r.item.source?.version ?? null;
@@ -298,6 +311,7 @@ export function DeploymentsView({
         rows={rows}
         rowKey={(r) => r.key}
         count={t("count", { count: rows.length })}
+        rowMenu={(r) => (r.type === "version" ? versionMenu(r.version) : [])}
         toolbar={
           <>
             <FilterSelect label={t("filter.state")} value={active.state ?? ALL} onChange={(v) => setFilter("state", v)} options={(["ready", "building", "failed"] satisfies StateFilter[]).map((v) => ({ value: v, label: t(`state.${v}`) }))} allLabel={t("filter.allStates")} />
@@ -361,6 +375,14 @@ export function DeploymentsView({
             </>
           ) : (
             <>
+              {migrations.isError && !isRollback ? (
+                <div role="alert" className="flex flex-col items-start gap-2 text-sm">
+                  <p className="text-danger-text">{t("migrationsUnavailable")}</p>
+                  <Button type="button" variant="secondary" size="sm" disabled={migrations.isFetching} onClick={() => void migrations.refetch()}>
+                    {t("common:retry")}
+                  </Button>
+                </div>
+              ) : null}
               {pendingNames.length > 0 && !isRollback ? <PromotePreflight check={dryRun} /> : null}
               {isRollback && target ? <RollbackChecklist org={org} app={app} version={target.version} /> : null}
               <label className="flex items-center gap-2 text-sm">
@@ -372,7 +394,7 @@ export function DeploymentsView({
                   {t("common:cancel")}
                 </Button>
                 <Button
-                  disabled={promote.isPending || !etag || (needsCheck && (dryRun.isPending || migrationRefused(dryRun.error)))}
+                  disabled={promote.isPending || !etag || (migrations.isError && !isRollback) || (needsCheck && (dryRun.isPending || migrationRefused(dryRun.error)))}
                   onClick={() => {
                     if (!target || !etag) return;
                     promote.mutate({ version: target.version, etag, closeSockets }, { onSuccess: (s) => setSwitchId(s.id) });
@@ -426,7 +448,10 @@ function BuildLogDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation(["versions", "common"]);
-  const log = useBuildLog(org, app, version ?? 0, version !== null);
+  const versionsQ = useVersions(org, app);
+  const state = versionsQ.data?.find((v) => v.version === version)?.build_state;
+  const building = state === "pending" || state === "fetching" || state === "building";
+  const log = useBuildLog(org, app, version ?? 0, version !== null, building);
   return (
     <Sheet open={version !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="flex w-full flex-col gap-3 p-4 sm:max-w-2xl">
@@ -437,9 +462,14 @@ function BuildLogDialog({
         {log.isPending ? (
           <Skeleton className="h-24 w-full" />
         ) : log.isError ? (
-          <p className="text-sm text-muted">{t("buildLogError")}</p>
+          <div role="alert" className="flex flex-col items-start gap-2 text-sm">
+            <p className="text-muted">{t("buildLogError")}</p>
+            <Button type="button" variant="secondary" size="sm" disabled={log.isFetching} onClick={() => void log.refetch()}>
+              {t("common:retry")}
+            </Button>
+          </div>
         ) : log.data.length === 0 ? (
-          <p className="text-sm text-muted">{t("buildLogEmpty")}</p>
+          <p className="text-sm text-muted" role="status">{building ? t("buildLogWaiting") : t("buildLogEmpty")}</p>
         ) : (
           <>
             <div>

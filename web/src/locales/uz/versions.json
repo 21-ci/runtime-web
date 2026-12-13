@@ -37,6 +37,8 @@
   "notFoundDescription": "Oʻchirilgan boʻlishi yoki sizda kirish huquqi yoʻq boʻlishi mumkin.",
   "buildLogTitle": "Yigʻish jurnali, {{version}}-versiya",
   "buildLogError": "Yigʻish jurnalini yuklab boʻlmadi.",
+  "migrationsUnavailable": "Bu joylash migratsiyalarini tekshirib boʻlmadi, shuning uchun uni hozircha jonli qilib boʻlmaydi.",
+  "buildLogWaiting": "Build chiqishi kutilmoqda…",
   "buildLogEmpty": "Yigʻish chiqishi yoʻq.",
   "buildLogLines": "Yigʻish jurnali qatorlari",
   "diffTitle": "{{version}}-versiya ishlayotgan versiya bilan solishtirildi",

@@ -37,6 +37,8 @@
   "notFoundDescription": "It may have been deleted or you lack access.",
   "buildLogTitle": "Build log, version {{version}}",
   "buildLogError": "The build log could not be loaded.",
+  "migrationsUnavailable": "Could not check this deployment's migrations, so it can't be promoted yet.",
+  "buildLogWaiting": "Waiting for build output…",
   "buildLogEmpty": "No build output.",
   "buildLogLines": "Build log lines",
   "diffTitle": "Version {{version}} compared with live",
