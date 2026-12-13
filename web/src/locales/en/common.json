@@ -65,6 +65,10 @@
   },
   "showSecret": "Show value",
   "hideSecret": "Hide value",
+  "sortBy": "Sort by",
+  "sortNone": "Choose a column",
+  "sortAsc": "Ascending, switch to descending",
+  "sortDesc": "Descending, switch to ascending",
   "ctx": {
     "open": "Open",
     "code": "Open code",

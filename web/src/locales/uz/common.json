@@ -65,6 +65,10 @@
   },
   "showSecret": "Qiymatni ko‘rsatish",
   "hideSecret": "Qiymatni yashirish",
+  "sortBy": "Saralash",
+  "sortNone": "Ustunni tanlang",
+  "sortAsc": "Oʻsish tartibida, kamayishga oʻtkazish",
+  "sortDesc": "Kamayish tartibida, oʻsishga oʻtkazish",
   "ctx": {
     "open": "Ochish",
     "code": "Kodni ochish",
