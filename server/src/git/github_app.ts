@@ -2,10 +2,10 @@
 // tokens are short-lived (1h) and minted from an RS256 app JWT; they are cached in memory until shortly
 // before they expire and never stored.
 
-import { createSign } from "node:crypto";
 import type { Deps } from "../app.ts";
 import { dbOf, sealerOf } from "../auth/types.ts";
 import { base64url, randomToken } from "../crypto/random.ts";
+import { signRs256 } from "../crypto/rsa.ts";
 import { AppError } from "../http/errors.ts";
 import { verifyWebhook } from "../hooks/verify.ts";
 
@@ -98,8 +98,7 @@ export async function appJwt(deps: D): Promise<string> {
   const now = Math.floor(deps.now() / 1000);
   const part = (o: unknown) => base64url(enc.encode(JSON.stringify(o)));
   const head = `${part({ alg: "RS256", typ: "JWT" })}.${part({ iat: now - 60, exp: now + 540, iss: s.app_id })}`;
-  const sig = createSign("RSA-SHA256").update(head).sign(pem);
-  return `${head}.${base64url(new Uint8Array(sig))}`;
+  return `${head}.${base64url(await signRs256(pem, enc.encode(head)))}`;
 }
 
 async function gh(deps: D, path: string, auth: string, init: RequestInit = {}): Promise<unknown> {
