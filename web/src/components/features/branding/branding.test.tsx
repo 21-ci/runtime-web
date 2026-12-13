@@ -1,6 +1,6 @@
 import { defaultIcon } from "./brand";
 import { markOnboarded } from "@/test/onboarded";
-import { configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +13,6 @@ import { me, useShellHandlers } from "@/test/shell-fixtures";
 import { contrast, deriveAccent } from "@shared-branding/color";
 import { previewVars } from "./preview";
 
-configure({ asyncUtilTimeout: 4000 });
 vi.setConfig({ testTimeout: 15_000 });
 
 const adminMe = { ...me, user: { ...me.user, instance_admin: true } };

@@ -1,4 +1,4 @@
-import { configure, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { markOnboarded } from "@/test/onboarded";
 import { toNodeConfig } from "./use-admin";
 import userEvent from "@testing-library/user-event";
@@ -58,8 +58,6 @@ function useAdminFixtures() {
   server.use(...adminHandlers());
 }
 
-// The first route render transforms the page modules, which can take over the default 1s wait.
-configure({ asyncUtilTimeout: 4000 });
 vi.setConfig({ testTimeout: 15_000 });
 
 beforeEach(() => {
