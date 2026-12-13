@@ -65,18 +65,6 @@
     "save": "Roʻyxatni saqlash",
     "saved": "Chaqiruvchilar roʻyxati saqlandi"
   },
-  "scaling": {
-    "title": "Masshtablash",
-    "description": "Nechta instans ishlashi: boʻsh turgandan eng yuqori yuklanishgacha.",
-    "min": "Minimal instanslar",
-    "max": "Maksimal instanslar",
-    "formLabel": "Masshtablash sozlamalari",
-    "minInvalid": "Butun son kiriting, 0 yoki undan katta.",
-    "maxInvalid": "Butun son kiriting, 1 yoki undan katta.",
-    "maxBelowMin": "Maksimal qiymat minimaldan kam boʻlmasligi kerak.",
-    "save": "Masshtablashni saqlash",
-    "saved": "Masshtablash saqlandi"
-  },
   "limits": {
     "title": "Cheklovlar",
     "description": "Bu ilova nimani soʻragani va nimani olishi.",
@@ -166,5 +154,10 @@
   "integrations": {
     "domains": "Shaxsiy domenlar",
     "domainsHint": "Ilovani o'z host nomlaringizda oching."
+  },
+  "instances": {
+    "title": "Nusxalar",
+    "description": "Nechta nusxa ishlashini instans administratori klaster sozlamalari bilan birga belgilaydi.",
+    "open": "Instans administratoriga oʻtish"
   }
 }

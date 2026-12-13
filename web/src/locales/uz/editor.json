@@ -62,5 +62,17 @@
     "description": "Bu ilova kodidagi saqlanmagan oʻzgarishlar yoʻqoladi.",
     "confirm": "Oʻzgarishlarni bekor qilish"
   },
-  "deployTitle": "v{{version}} ni joylashtirish"
+  "deployTitle": "v{{version}} ni joylashtirish",
+  "deployDirty": "Avval o'zgarishlarni saqlang: Deploy saqlangan v{{version}} ni ularsiz faollashtiradi.",
+  "deployConfirm": {
+    "title": "v{{version}} joylashtirilsinmi?",
+    "description": "Saqlangan {{version}}-versiya faol bo'ladi va v{{live}} ni almashtiradi. Saqlanmagan o'zgarishlar unga kirmaydi.",
+    "confirm": "v{{version}} ni joylashtirish"
+  },
+  "wasmJs": "Bu JavaScript har safar saqlanganda WebAssembly komponentiga kompilyatsiya qilinadi. Bitta fayl, Deno modullarisiz (std:*); so'rovlarni addEventListener(\"fetch\") bilan qayta ishlang.",
+  "resize": {
+    "files": "Fayllar ro'yxati kengligini o'zgartirish",
+    "preview": "Ko'rinish kengligini o'zgartirish",
+    "logs": "Jurnal balandligini o'zgartirish"
+  }
 }

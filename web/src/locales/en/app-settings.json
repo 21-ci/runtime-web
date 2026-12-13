@@ -65,18 +65,6 @@
     "save": "Save callers",
     "saved": "Callers saved"
   },
-  "scaling": {
-    "title": "Scaling",
-    "description": "How many instances run, from idle to peak.",
-    "min": "Min instances",
-    "max": "Max instances",
-    "formLabel": "Scaling settings",
-    "minInvalid": "Use a whole number, 0 or more.",
-    "maxInvalid": "Use a whole number, 1 or more.",
-    "maxBelowMin": "Max must be at least min.",
-    "save": "Save scaling",
-    "saved": "Scaling saved"
-  },
   "limits": {
     "title": "Limits",
     "description": "What this app asked for and what it gets.",
@@ -166,5 +154,10 @@
   "integrations": {
     "domains": "Custom domains",
     "domainsHint": "Serve this app from your own hostnames."
+  },
+  "instances": {
+    "title": "Instances",
+    "description": "How many instances run is set by the instance admin, with the rest of the cluster.",
+    "open": "Open instance admin"
   }
 }

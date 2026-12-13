@@ -15,5 +15,52 @@
   "openDeployments": "Open deployments",
   "edit": "Edit code",
   "deploy": "Deploy",
-  "open": "Open"
+  "open": "Open",
+  "icon": {
+    "change": "Change icon",
+    "title": "App icon",
+    "description": "Choose an icon and colour for this app. It shows next to the app's name.",
+    "icons": "Icon",
+    "colors": "Colour",
+    "cancel": "Cancel",
+    "save": "Save icon",
+    "names": {
+      "box": "Box",
+      "globe": "Globe",
+      "zap": "Lightning",
+      "rocket": "Rocket",
+      "database": "Database",
+      "cloud": "Cloud",
+      "cpu": "Chip",
+      "code": "Code",
+      "terminal": "Terminal",
+      "bot": "Bot",
+      "bell": "Bell",
+      "mail": "Mail",
+      "shopping-cart": "Cart",
+      "credit-card": "Card",
+      "image": "Image",
+      "music": "Music",
+      "chart": "Chart",
+      "shield": "Shield",
+      "key": "Key",
+      "link": "Link",
+      "clock": "Clock",
+      "users": "People",
+      "heart": "Heart",
+      "star": "Star"
+    },
+    "hues": {
+      "gray": "Gray",
+      "brown": "Brown",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "purple": "Purple",
+      "pink": "Pink",
+      "red": "Red",
+      "teal": "Teal"
+    }
+  }
 }

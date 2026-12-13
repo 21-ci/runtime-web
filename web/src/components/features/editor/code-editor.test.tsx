@@ -167,9 +167,26 @@ describe("code editor", () => {
       http.get(`${BASE}/switches/swt_1`, () => HttpResponse.json({ id: "swt_1", kind: "promote", state: "draining", to_version: 2 })),
     );
     await userEvent.click(screen.getByRole("button", { name: /deploy changes/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /^deploy v2$/i }));
     expect(await screen.findByRole("link", { name: /live v2/i })).toBeInTheDocument();
     expect(promoted).toEqual({ body: { version: 2 }, ifMatch: '"e2"' });
     expect(screen.queryByRole("button", { name: /deploy changes/i })).toBeNull();
+  });
+
+  it("Deploy is unavailable while there are unsaved edits, so it cannot publish an older snapshot", async () => {
+    useShellHandlers();
+    useCodeHandlers();
+    const editor = await openEditor();
+    await screen.findByRole("button", { name: /save/i });
+    const cm = EditorView.findFromDOM(editor);
+    if (!cm) throw new Error("no EditorView");
+    act(() => cm.dispatch({ changes: { from: 0, insert: "// saved\n" } }));
+    await screen.findByRole("button", { name: /save draft \*/i });
+    pressSave();
+    expect(await screen.findByRole("button", { name: /deploy changes/i })).toBeEnabled();
+    act(() => cm.dispatch({ changes: { from: 0, insert: "// unsaved\n" } }));
+    await screen.findByRole("button", { name: /save draft \*/i });
+    expect(screen.getByRole("button", { name: /deploy changes/i })).toBeDisabled();
   });
 
   it("stale save shows reload dialog", async () => {

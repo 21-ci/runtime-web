@@ -82,19 +82,36 @@ describe("new app form", () => {
     expect(screen.queryByText("Loading environments…")).toBeNull();
   });
 
-  it("offers WebAssembly as a fifth card that needs a file", async () => {
+  it("groups Deno and WebAssembly templates", async () => {
+    useShellHandlers();
+    renderAt("/acme/apps/new");
+    const group = await screen.findByRole("radiogroup", { name: "Template" });
+    expect(within(group).getAllByRole("radio")).toHaveLength(12);
+    expect(within(group).getByRole("radio", { name: /KV counter/ })).toBeInTheDocument();
+    expect(within(group).getByRole("radio", { name: /Rust hello/ })).toBeInTheDocument();
+  });
+
+  it("hides the templates when upload is chosen and asks for a file", async () => {
     useShellHandlers();
     renderAt("/acme/apps/new");
     await userEvent.type(await screen.findByLabelText("App name"), "ok-name");
-    const group = screen.getByRole("radiogroup", { name: "Template" });
-    expect(within(group).getAllByRole("radio")).toHaveLength(5);
-    expect(screen.queryByLabelText("Component file (.wasm)")).toBeNull();
-    await userEvent.click(within(group).getByRole("radio", { name: /WebAssembly component/ }));
-    expect(screen.getByLabelText("Component file (.wasm)")).toBeInTheDocument();
+    const source = screen.getByRole("radiogroup", { name: "Source" });
+    await userEvent.click(within(source).getByRole("radio", { name: /Upload/ }));
+    expect(screen.queryByRole("radiogroup", { name: "Template" })).toBeNull();
+    expect(screen.getByText(/Drop a .wasm component here/)).toBeInTheDocument();
     const create = screen.getByRole("button", { name: "Create app" });
     await waitFor(() => expect(create).toBeEnabled());
     await userEvent.click(create);
     expect(await screen.findByText("Choose a .wasm file.")).toBeInTheDocument();
+  });
+
+  it("blocks Create for a JS WebAssembly template when the console cannot build it", async () => {
+    useShellHandlers();
+    renderAt("/acme/apps/new");
+    await userEvent.type(await screen.findByLabelText("App name"), "ok-name");
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Template" })).getByRole("radio", { name: /JS hello/ }));
+    expect(screen.getAllByText(/cannot compile JavaScript/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Create app" })).toBeDisabled();
   });
 
   it("moves through the template cards with the arrow keys", async () => {

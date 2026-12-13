@@ -18,6 +18,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useCopy } from "@/components/layout/entity-menus";
+import { useContextMenu } from "@/components/ui/context-menu";
 import { Kbd } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,6 +28,7 @@ import { errorMessage } from "@/lib/error-message";
 import { cn } from "@/lib/utils";
 
 import { AppPreview } from "./app-preview";
+import { Splitter, usePersistedSize } from "./splitter";
 import { useAppView, useCanDeploy, useFiles, useSaveFiles, useVersionState, type BuildDetails, type Diagnostic, type Files } from "./hooks";
 
 // CodeMirror and the TS worker live in this lazy chunk only.
@@ -55,6 +58,37 @@ function writeFlag(key: string, v: boolean) {
   }
 }
 
+// One file in the list; right-click opens it or copies its name or contents.
+function FileRow({ path, active, entry, contents, onOpen, entryLabel }: { path: string; active: boolean; entry: boolean; contents: string; onOpen: () => void; entryLabel: string }) {
+  const { t } = useTranslation("common");
+  const copy = useCopy();
+  const menu = useContextMenu(() => [
+    { heading: path },
+    { label: t("ctx.open"), onSelect: onOpen },
+    { separator: true },
+    { label: t("ctx.copyPath"), onSelect: () => copy(path) },
+    { label: t("ctx.copyValue"), onSelect: () => copy(contents) },
+  ]);
+  return (
+    <li {...menu.bind}>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-current={active ? "true" : undefined}
+        className={cn(
+          "flex h-7 w-full items-center gap-2 rounded-md px-2 text-[13px] outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus",
+          active ? "bg-active font-medium text-text" : "text-muted hover:text-text",
+        )}
+      >
+        <FileCode2 className="size-3.5 shrink-0 text-tag-blue-text" aria-hidden="true" />
+        <span className="truncate">{path}</span>
+        {entry ? <span className="ml-auto text-[10px] uppercase tracking-wide text-muted">{entryLabel}</span> : null}
+      </button>
+      {menu.menu}
+    </li>
+  );
+}
+
 // CodePage is the val.town-style editor: a toolbar, the file list, the editor, a collapsible
 // preview pane on the right and a logs dock at the bottom.
 export function CodePage({ org, app }: { org: string; app: string }) {
@@ -72,6 +106,10 @@ export function CodePage({ org, app }: { org: string; app: string }) {
   const [previewKey, setPreviewKey] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(() => readFlag(PREVIEW_KEY, true));
   const [logsOpen, setLogsOpen] = useState(() => readFlag(LOGS_KEY, false));
+  const [deployOpen, setDeployOpen] = useState(false);
+  const [railW, setRailW, resetRailW] = usePersistedSize("rt-code-rail-w", 208, 140, 420);
+  const [previewW, setPreviewW, resetPreviewW] = usePersistedSize("rt-code-preview-w", 460, 280, 900);
+  const [logsH, setLogsH, resetLogsH] = usePersistedSize("rt-code-logs-h", 256, 120, 640);
   // The newest saved version: the one Deploy would make live.
   const latest = savedVersion ?? (files.data?.version || null); // 0: nothing pushed yet, only a starter
   const version = useVersionState(org, app, latest);
@@ -177,13 +215,14 @@ export function CodePage({ org, app }: { org: string; app: string }) {
 
   const wasm = data.kind === "wasm";
   const live = view.data.live_version;
+  // Deploy makes the newest SAVED version live, so unsaved edits (dirty) must be saved first or they would be skipped.
   const deployable = canDeploy === true && latest !== null && latest !== live && version.data?.build_state === "ready";
   const diagnostics = failure?.diagnostics ?? [];
   const fileDiags = diagnostics.filter((d) => !d.file || d.file === path);
   const paths = Object.keys(current).sort();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col md:h-[calc(100dvh-107px)]">
+    <div className="flex min-h-0 flex-1 flex-col md:h-[calc(100dvh-123px)]">
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-bg px-3">
         <p className="flex min-w-0 items-center gap-1.5 text-sm">
           <span className="hidden text-muted sm:inline">{t("breadcrumb")}</span>
@@ -206,9 +245,9 @@ export function CodePage({ org, app }: { org: string; app: string }) {
             <Button
               variant="default"
               size="sm"
-              title={t("deployTitle", { version: latest })}
-              disabled={promote.isPending || save.isPending}
-              onClick={() => promote.mutate({ version: latest, etag: view.data.etag }, { onSuccess: () => setPreviewKey((k) => k + 1) })}
+              title={dirty ? t("deployDirty", { version: latest }) : t("deployTitle", { version: latest })}
+              disabled={promote.isPending || save.isPending || dirty}
+              onClick={() => setDeployOpen(true)}
             >
               {promote.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Rocket aria-hidden />}
               {t("deploy")}
@@ -224,7 +263,11 @@ export function CodePage({ org, app }: { org: string; app: string }) {
         </div>
       </header>
 
-      {wasm ? (
+      {data.kind === "wasm-js" ? (
+        <p role="note" className="border-b border-line bg-panel px-4 py-1.5 text-[13px] text-muted">
+          {t("wasmJs")}
+        </p>
+      ) : wasm ? (
         <p role="note" className="border-b border-line bg-panel px-4 py-2 text-sm">
           {t("wasm")}
         </p>
@@ -239,28 +282,23 @@ export function CodePage({ org, app }: { org: string; app: string }) {
       ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside className="hidden w-52 shrink-0 flex-col border-r border-line bg-panel md:flex" aria-label={t("files.title")}>
+        <aside className="hidden shrink-0 flex-col bg-panel md:flex" style={{ width: railW }} aria-label={t("files.title")}>
           <p className="px-3 pb-1 pt-3 text-[11px] font-semibold text-muted">{t("files.title")}</p>
           <ul className="flex flex-col gap-px px-2">
             {paths.map((p) => (
-              <li key={p}>
-                <button
-                  type="button"
-                  onClick={() => setActive(p)}
-                  aria-current={p === path ? "true" : undefined}
-                  className={cn(
-                    "flex h-7 w-full items-center gap-2 rounded-md px-2 text-[13px] outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus",
-                    p === path ? "bg-active font-medium text-text" : "text-muted hover:text-text",
-                  )}
-                >
-                  <FileCode2 className="size-3.5 shrink-0 text-tag-blue-text" aria-hidden="true" />
-                  <span className="truncate">{p}</span>
-                  {p === data.entry ? <span className="ml-auto text-[10px] uppercase tracking-wide text-muted">{t("files.entry")}</span> : null}
-                </button>
-              </li>
+              <FileRow
+                key={p}
+                path={p}
+                active={p === path}
+                entry={p === data.entry}
+                contents={current?.[p] ?? ""}
+                onOpen={() => setActive(p)}
+                entryLabel={t("files.entry")}
+              />
             ))}
           </ul>
         </aside>
+        <Splitter className="hidden md:block" axis="x" sign={1} size={railW} min={140} max={420} onResize={setRailW} onReset={resetRailW} label={t("resize.files")} />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {paths.length > 1 && (
@@ -298,10 +336,14 @@ export function CodePage({ org, app }: { org: string; app: string }) {
           {failure && <Problems failure={failure} />}
         </div>
 
+        {previewOpen ? (
+          <Splitter className="hidden lg:block" axis="x" sign={-1} size={previewW} min={280} max={900} onResize={setPreviewW} onReset={resetPreviewW} label={t("resize.preview")} />
+        ) : null}
         <section
           aria-label={t("preview.label")}
+          style={{ ["--preview-w" as string]: `${previewW}px` }}
           className={cn(
-            "flex min-h-[260px] flex-col gap-2 border-t border-line bg-panel p-2 md:min-h-0 lg:w-[42%] lg:border-l lg:border-t-0",
+            "flex min-h-[260px] flex-col gap-2 border-t border-line bg-panel p-2 md:min-h-0 lg:w-[var(--preview-w)] lg:shrink-0 lg:border-t-0",
             !previewOpen && "hidden",
           )}
         >
@@ -312,7 +354,8 @@ export function CodePage({ org, app }: { org: string; app: string }) {
         </section>
       </div>
 
-      <section aria-label={t("logsDock")} className="shrink-0 border-t border-line bg-panel">
+      {logsOpen ? <Splitter axis="y" sign={-1} size={logsH} min={120} max={640} onResize={setLogsH} onReset={resetLogsH} label={t("resize.logs")} /> : null}
+      <section aria-label={t("logsDock")} className={cn("shrink-0 bg-panel", !logsOpen && "border-t border-line")}>
         <button
           type="button"
           onClick={toggleLogs}
@@ -324,7 +367,7 @@ export function CodePage({ org, app }: { org: string; app: string }) {
           {logsOpen ? <ChevronDown className="ml-auto size-4" aria-hidden="true" /> : <ChevronUp className="ml-auto size-4" aria-hidden="true" />}
         </button>
         {logsOpen ? (
-          <div className="h-64 border-t border-line">
+          <div className="border-t border-line" style={{ height: logsH }}>
             <LogsView org={org} app={app} compact />
           </div>
         ) : null}
@@ -340,6 +383,20 @@ export function CodePage({ org, app }: { org: string; app: string }) {
         confirmLabel={t("leave.confirm")}
         onConfirm={() => {
           if (blocker.status === "blocked") blocker.proceed();
+        }}
+      />
+
+      <ConfirmDialog
+        open={deployOpen}
+        onOpenChange={setDeployOpen}
+        title={t("deployConfirm.title", { version: latest })}
+        description={<p>{t("deployConfirm.description", { version: latest, live: live ?? "-" })}</p>}
+        confirmLabel={t("deployConfirm.confirm", { version: latest })}
+        destructive={false}
+        onConfirm={() => {
+          setDeployOpen(false);
+          if (latest === null) return;
+          promote.mutate({ version: latest, etag: view.data.etag }, { onSuccess: () => setPreviewKey((k) => k + 1) });
         }}
       />
 

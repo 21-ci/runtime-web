@@ -10,7 +10,7 @@ import { DangerZone } from "@/components/features/app-settings/danger-zone";
 import { EgressSection } from "@/components/features/app-settings/egress";
 import { IngressSection } from "@/components/features/app-settings/ingress";
 import { LimitsSection } from "@/components/features/app-settings/limits";
-import { ScalingSection } from "@/components/features/app-settings/scaling";
+import { InstancesNotice } from "@/components/features/app-settings/instances-notice";
 import { StatusPill } from "@/components/features/app-settings/status-pill";
 import { useAppDetail } from "@/components/features/app-settings/api";
 import { WriteAccess } from "@/components/features/app-settings/shared";
@@ -150,7 +150,7 @@ function AppSettingsPage() {
           <WriteAccess.Provider value={can("app.update") === true}>
             {section === "general" ? (
               <>
-                <ScalingSection org={org} app={a} />
+                <InstancesNotice />
                 <IngressSection org={org} app={a} />
                 <EgressSection org={org} app={a} />
               </>

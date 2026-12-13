@@ -62,5 +62,17 @@
     "description": "Your unsaved changes to this app's code will be lost.",
     "confirm": "Discard changes"
   },
-  "deployTitle": "Deploy v{{version}}"
+  "deployTitle": "Deploy v{{version}}",
+  "deployDirty": "Save your edits first: Deploy makes saved v{{version}} live, without them.",
+  "deployConfirm": {
+    "title": "Deploy v{{version}}?",
+    "description": "Saved version {{version}} becomes live and replaces v{{live}}. Unsaved edits are not part of it.",
+    "confirm": "Deploy v{{version}}"
+  },
+  "wasmJs": "This JavaScript is compiled to a WebAssembly component on every save. One file, no Deno modules (std:*); handle requests with addEventListener(\"fetch\").",
+  "resize": {
+    "files": "Resize the file list",
+    "preview": "Resize the preview",
+    "logs": "Resize the logs"
+  }
 }

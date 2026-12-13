@@ -12,12 +12,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { EntityTile } from "@/components/ui/icon-tile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UrlBar } from "@/components/ui/url-bar";
 import type { AppSummary } from "@/hooks/orgs";
 import { cn } from "@/lib/utils";
 
+import { useCanDeploy } from "@/components/features/editor/hooks";
+import { AppIconPicker } from "./app-icon-picker";
 import type { AppView } from "./hooks";
 
 const STATE_VARIANT = { ready: "success", failed: "danger", building: "warning", pending: "warning" } as const;
@@ -29,10 +30,11 @@ const isKnownState = (s: string): s is KnownState => s in STATE_VARIANT;
 export function AppHeader({ org, slug, app, view }: { org: string; slug: string; app?: AppSummary | undefined; view?: AppView | undefined }) {
   const { t } = useTranslation("app-header");
   const state = app?.status.build_state;
+  const canEdit = useCanDeploy(org, app?.project) === true;
   return (
     <div data-testid="app-header" className="mx-auto flex w-full max-w-[1200px] flex-col gap-3 border-b border-line px-4 pt-6 pb-4 md:flex-row md:items-start md:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <EntityTile kind="app" name={slug} size="md" />
+        <AppIconPicker org={org} slug={slug} canEdit={canEdit} />
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="truncate text-2xl font-semibold leading-8 tracking-[-0.4px]">{app?.name ?? slug}</h1>
           <div className="flex min-h-5 flex-wrap items-center gap-1.5">

@@ -50,11 +50,34 @@
     "noProjects": "Нет проекта, в котором можно создать приложение. Попросите администратора организации дать доступ.",
     "loadingEnvironments": "Загрузка окружений…",
     "noEnvironments": "В этом проекте пока нет окружений.",
+    "group": {
+      "deno": "Deno (TypeScript)",
+      "wasm": "WebAssembly"
+    },
     "wasm": {
-      "title": "Компонент WebAssembly",
-      "blurb": "Загрузить файл .wasm",
-      "file": "Файл компонента (.wasm)",
-      "required": "Выберите файл .wasm."
+      "readFailed": "Не удалось прочитать файл. Выберите его снова.",
+      "dropNow": "Отпустите, чтобы использовать файл",
+      "browse": "Выбрать файл",
+      "checking": "Проверяем файл…",
+      "buildUnavailable": "Эта консоль работает на своём рантайме и не умеет компилировать JavaScript в WebAssembly. Выберите шаблон Rust или загрузите готовый компонент.",
+      "required": "Выберите файл .wasm.",
+      "drop": "Перетащите сюда компонент .wasm или нажмите, чтобы выбрать",
+      "dropHint": "Компонент WebAssembly с экспортом wasi:http/incoming-handler, до {{max}}",
+      "blocked": "Этот файл будет отклонён. Выберите компонент WebAssembly.",
+      "replace": "Выбрать другой файл",
+      "remove": "Убрать файл",
+      "tooLarge": "Файл больше {{max}}.",
+      "check": {
+        "component": "Компонент WebAssembly",
+        "module": "Базовый модуль: соберите компонент",
+        "notWasm": "Это не файл WebAssembly",
+        "handler": "Экспортирует {{name}}",
+        "noHandler": "Нет экспорта wasi:http/incoming-handler",
+        "imports": "Импортов: {{n}}, все доступны в runtime",
+        "badImports": "Недоступны в runtime: {{names}}",
+        "unreadable": "Секции не удалось прочитать здесь; runtime проверит файл при загрузке",
+        "size": "{{size}} из {{max}}"
+      }
     },
     "source": {
       "label": "Источник",
@@ -83,6 +106,38 @@
     "sqliteCrud": {
       "title": "SQLite CRUD",
       "blurb": "JSON API поверх таблицы"
+    },
+    "website": {
+      "title": "Сайт",
+      "blurb": "Страница с проверкой состояния"
+    },
+    "shortener": {
+      "title": "Сокращатель ссылок",
+      "blurb": "Короткие ссылки в KV"
+    },
+    "restApi": {
+      "title": "REST API",
+      "blurb": "Ресурс заметок с JSON-ошибками"
+    },
+    "kvCounter": {
+      "title": "Счётчик в KV",
+      "blurb": "Число, которое переживает перезапуски"
+    },
+    "telegramWebhook": {
+      "title": "Вебхук Telegram",
+      "blurb": "Бот, отвечающий на сообщения"
+    },
+    "wasmJsHello": {
+      "title": "JS hello",
+      "blurb": "JavaScript, компилируемый в WASM при сохранении"
+    },
+    "wasmJsJsonApi": {
+      "title": "JS JSON API",
+      "blurb": "Маршруты и JSON-эхо, компиляция в WASM"
+    },
+    "wasmRustHello": {
+      "title": "Rust hello",
+      "blurb": "Готовый компонент на Rust (здесь не редактируется)"
     }
   }
 }
