@@ -215,7 +215,8 @@ export function LogsView({
         </div>
       ) : null}
 
-      {!compact ? <p className="truncate text-[12px] text-muted" title={t("scope")}>{t("scope")}</p> : null}
+      {!compact ? <p className="text-[12px] text-muted">{t("scope")}</p> : null}
+      {!compact && !glance && filter.text ? <p className="text-[12px] text-muted">{t("exportScope")}</p> : null}
 
       {mode === "live" && stream.gap ? (
         <p role="status" className="px-2 text-[12px] text-muted">
@@ -243,6 +244,14 @@ export function LogsView({
           <p className="px-3 py-4 text-[13px] text-muted">{lines.length === 0 ? t("empty.compact") : t("empty.compactNoMatch")}</p>
         ) : mode === "range" && bounds && lines.length === 0 ? (
           <EmptyState variant="no-range" title={t("noRange", { since: formatDateTime(bounds.since), until: formatDateTime(bounds.until) })} />
+        ) : mode === "range" && lines.length > 0 && range.hasNextPage ? (
+          <div role="status" className="flex flex-col items-center gap-2 rounded-lg border border-line px-3 py-6 text-center">
+            <p className="text-sm font-medium text-text">{t("noMatchLoaded")}</p>
+            <p className="text-[13px] text-muted">{t("noMatchLoadedHint")}</p>
+            <Button variant="secondary" size="sm" disabled={range.isFetchingNextPage} onClick={() => void range.fetchNextPage()}>
+              {t("loadNewer")}
+            </Button>
+          </div>
         ) : (
           <EmptyState
             entity="logs"
