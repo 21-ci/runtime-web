@@ -114,6 +114,15 @@ function NewAppPage() {
     e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
   }
 
+  function onSourceKey(e: KeyboardEvent<HTMLDivElement>) {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    const next = (SOURCES.findIndex((s) => s.id === source) + step + SOURCES.length) % SOURCES.length;
+    setSource(SOURCES[next]!.id);
+    e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+  }
+
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -125,6 +134,7 @@ function NewAppPage() {
     if (!slug) next.slug = t("new.enterName");
     else if (liveSlugError) next.slug = liveSlugError;
     if (source === "upload" && !wasm) next.file = t("new.wasm.required");
+    else if (source === "upload" && disabledReason) next.file = disabledReason;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -142,7 +152,7 @@ function NewAppPage() {
     }
 
     create.mutate(
-      { project, environment, slug, template, name: name || undefined },
+      { project, environment, slug, template: git ? "http" : template, name: name || undefined },
       {
         onSuccess: (app) => {
           if (git) void navigate({ to: "/$org/apps/$app/settings", params: { org, app: app.slug }, search: { section: "git" } });
@@ -233,13 +243,14 @@ function NewAppPage() {
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium">{t("new.source.label")}</legend>
-          <div role="radiogroup" aria-label={t("new.source.label")} className="grid gap-2 sm:grid-cols-3">
+          <div role="radiogroup" aria-label={t("new.source.label")} onKeyDown={onSourceKey} className="grid gap-2 sm:grid-cols-3">
             {SOURCES.map(({ id, icon: Icon, hue }) => (
               <button
                 key={id}
                 type="button"
                 role="radio"
                 aria-checked={source === id}
+                tabIndex={source === id ? 0 : -1}
                 onClick={() => setSource(id)}
                 className={cn(
                   "flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-lg border bg-surface px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
@@ -310,7 +321,7 @@ function NewAppPage() {
             disabled={create.isPending || uploading || disabledReason !== null}
             aria-describedby={disabledReason ? "create-disabled-reason" : undefined}
           >
-            {t("new.create")}
+            {git ? t("new.createConnect") : t("new.create")}
           </Button>
         </div>
       </AuthForm>

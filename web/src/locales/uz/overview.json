@@ -1,6 +1,9 @@
 {
   "title": "Umumiy koʻrinish",
   "overviewConsole": {
+    "versionsAllTime": "Versiyalar (butun davr)",
+    "sourceStarter": "Boshlangʻich kod (jonli emas)",
+    "sourceSaved": "Oxirgi saqlangan kod · v{{version}} (jonli emas)",
     "deployments": "Joylashtirishlar",
     "logs": "Jonli loglar",
     "domains": "Domenlar",

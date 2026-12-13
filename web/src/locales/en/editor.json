@@ -21,6 +21,7 @@
     "blockedBody": "The console's security policy does not allow framing this app's origin. Open it in a new tab instead.",
     "openApp": "Open app",
     "frame": "App preview",
+    "nothingLive": "Nothing is live yet. Deploy a ready version to preview it.",
     "liveOnly": "The preview shows the live version (v{{version}}). Deploy to see your saved changes.",
     "needsKeyClear": "This app needs an API key, so the console cannot load it here. Call it with a key:"
   },

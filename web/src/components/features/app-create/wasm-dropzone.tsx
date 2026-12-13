@@ -77,7 +77,7 @@ export function WasmDropzone({ file, onFile, onReport, error }: Props) {
     else if (report.issues.includes("no_handler")) checks.push({ ok: false, text: t("new.wasm.check.noHandler") });
     if (report.imports === null) checks.push({ ok: true, text: t("new.wasm.check.unreadable") });
     else if (report.badImports.length > 0) checks.push({ ok: false, text: t("new.wasm.check.badImports", { names: report.badImports.join(", ") }) });
-    else checks.push({ ok: true, text: t("new.wasm.check.imports", { count: report.imports.length }) });
+    else checks.push({ ok: true, text: t("new.wasm.check.imports", { n: report.imports.length }) });
     checks.push({ ok: true, text: t("new.wasm.check.size", { size: formatBytes(report.bytes), max }) });
   }
 

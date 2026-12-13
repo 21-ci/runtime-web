@@ -1,6 +1,9 @@
 {
   "title": "Обзор",
   "overviewConsole": {
+    "versionsAllTime": "Версии (за всё время)",
+    "sourceStarter": "Исходный шаблон (не запущен)",
+    "sourceSaved": "Последний сохранённый код · v{{version}} (не запущен)",
     "deployments": "Развёртывания",
     "logs": "Живые логи",
     "domains": "Домены",

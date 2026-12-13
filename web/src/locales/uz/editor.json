@@ -21,6 +21,7 @@
     "blockedBody": "Konsol xavfsizlik siyosati bu ilova manzilini joylashga ruxsat bermaydi. Uni yangi varaqda oching.",
     "openApp": "Ilovani ochish",
     "frame": "Ilova koʻrinishi",
+    "nothingLive": "Hozircha hech narsa jonli emas. Koʻrish uchun tayyor versiyani joylang.",
     "liveOnly": "Oldindan koʻrish ishlayotgan versiyani (v{{version}}) koʻrsatadi. Saqlangan oʻzgarishlarni koʻrish uchun joylashtiring.",
     "needsKeyClear": "Bu ilovaga API kaliti kerak, shuning uchun konsol uni bu yerda yuklay olmaydi. Uni kalit bilan chaqiring:"
   },

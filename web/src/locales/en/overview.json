@@ -1,6 +1,9 @@
 {
   "title": "Overview",
   "overviewConsole": {
+    "versionsAllTime": "Versions (all time)",
+    "sourceStarter": "Starter source (not live)",
+    "sourceSaved": "Latest saved source · v{{version}} (not live)",
     "deployments": "Deployments",
     "logs": "Live logs",
     "domains": "Domains",

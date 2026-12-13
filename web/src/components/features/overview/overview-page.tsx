@@ -81,7 +81,7 @@ function LastHour({ org, app }: { org: string; app: string }) {
           <StatTile label={t("stats.requests")} value={typeof d?.requests === "number" ? formatCount(d.requests) : na} />
           <StatTile label={t("stats.errors")} value={typeof d?.errors === "number" ? formatCount(d.errors) : na} />
           <StatTile label={t("stats.p95")} value={typeof d?.p95_ms === "number" ? `${formatCount(Math.round(d.p95_ms))} ms` : na} />
-          <StatTile label={t("overviewConsole.deployments")} value={versions.data ? formatCount(versions.data.length) : na} />
+          <StatTile label={t("overviewConsole.versionsAllTime")} value={versions.data ? formatCount(versions.data.length) : na} />
         </dl>
         </>
       )}
@@ -218,6 +218,13 @@ export function OverviewPage({ org, app }: { org: string; app: string }) {
   }
 
   const a = view.data;
+  const sourceVersion = files.data?.version;
+  const sourceTitle =
+    sourceVersion === undefined || sourceVersion === a.live_version
+      ? t("overviewConsole.source")
+      : sourceVersion === 0
+        ? t("overviewConsole.sourceStarter")
+        : t("overviewConsole.sourceSaved", { version: sourceVersion });
   return (
     <div className="flex flex-col gap-6">
       {a.status.last_error ? (
@@ -235,7 +242,7 @@ export function OverviewPage({ org, app }: { org: string; app: string }) {
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <DomainsSummary org={org} app={app} url={a.url} />
-          <SectionCard title={t("overviewConsole.source")} actions={<Link to="/$org/apps/$app/code" params={{ org, app }} className={SMALL_CONTROL}>{t("overviewConsole.edit")}</Link>}>
+          <SectionCard title={sourceTitle} actions={<Link to="/$org/apps/$app/code" params={{ org, app }} className={SMALL_CONTROL}>{t("overviewConsole.edit")}</Link>}>
             {files.isError ? <QueryError error={files.error} onRetry={() => void files.refetch()} notFoundTitle={t("overviewConsole.source")} /> : files.isPending ? <Skeleton className="h-16" /> : (
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-[13px]">
                 <dt className="text-muted">{t("overviewConsole.entry")}</dt><dd className="break-all font-mono">{files.data.entry}</dd>

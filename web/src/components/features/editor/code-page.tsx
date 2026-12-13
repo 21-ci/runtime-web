@@ -348,7 +348,7 @@ export function CodePage({ org, app }: { org: string; app: string }) {
           )}
         >
           {latest !== null && latest !== live ? (
-            <p className="px-1 text-[12px] text-muted">{t("preview.liveOnly", { version: live ?? "-" })}</p>
+            <p className="px-1 text-[12px] text-muted">{live === null ? t("preview.nothingLive") : t("preview.liveOnly", { version: live })}</p>
           ) : null}
           <AppPreview org={org} app={app} url={view.data.url} title={t("preview.frame")} refreshKey={previewKey} className="min-h-[200px] flex-1 shadow-none" barClassName="bg-surface" />
         </section>
@@ -408,11 +408,13 @@ export function CodePage({ org, app }: { org: string; app: string }) {
           </DialogHeader>
           <DialogFooter>
             <Button
-              onClick={() => {
+              onClick={async () => {
+                const [v, f] = await Promise.all([view.refetch(), files.refetch()]);
+                if (v.isError || f.isError) return; // keep the local draft until the fresh source arrives
                 setStaleOpen(false);
                 setDraft(null);
-                void view.refetch();
-                void files.refetch();
+                setSavedVersion(null);
+                setFailure(null);
               }}
             >
               {t("stale.reload")}

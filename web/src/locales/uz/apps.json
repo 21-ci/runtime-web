@@ -24,13 +24,14 @@
   },
   "new": {
     "title": "Yangi ilova",
-    "description": "Shablonni tanlang, ilovaga nom bering va u qayerda ishlashini belgilang.",
+    "description": "Manbani tanlang, ilovaga nom bering va u qayerda ishlashini belgilang.",
     "project": "Loyiha",
     "environment": "Muhit",
     "appName": "Ilova nomi",
     "appNameHint": "Kichik lotin harflari, raqamlar va chiziqchalar.",
     "displayName": "Koʻrinadigan nom (ixtiyoriy)",
     "template": "Shablon",
+    "createConnect": "Ilova yaratish va Git ulash",
     "create": "Ilova yaratish",
     "chooseProject": "Loyihani tanlang.",
     "chooseEnvironment": "Muhitni tanlang.",
@@ -85,7 +86,7 @@
       "templateHint": "Boshlang‘ich shablondan",
       "gitHint": "Repozitoriydan joylashtirish",
       "uploadHint": ".wasm komponentni yuklash",
-      "gitNext": "Yaratgandan so‘ng repozitoriyni Git sozlamalarida ulaysiz."
+      "gitNext": "Yaratgandan so‘ng repozitoriyni Git sozlamalarida ulaysiz. Ilova HTTP shablonidan boshlanadi; ulamaguningizcha repozitoriydan hech narsa joylanmaydi."
     }
   },
   "templates": {

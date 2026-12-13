@@ -24,13 +24,14 @@
   },
   "new": {
     "title": "New app",
-    "description": "Pick a template, then name the app and choose where it runs.",
+    "description": "Choose a source, name the app and choose where it runs.",
     "project": "Project",
     "environment": "Environment",
     "appName": "App name",
     "appNameHint": "Lowercase letters, digits and dashes.",
     "displayName": "Display name (optional)",
     "template": "Template",
+    "createConnect": "Create app & connect Git",
     "create": "Create app",
     "chooseProject": "Choose a project.",
     "chooseEnvironment": "Choose an environment.",
@@ -85,7 +86,7 @@
       "templateHint": "Start from a starter",
       "gitHint": "Deploy from a repository",
       "uploadHint": "Upload a .wasm component",
-      "gitNext": "After creating, you will connect the repository in Git settings."
+      "gitNext": "After creating, you will connect the repository in Git settings. The app starts from the HTTP starter; nothing from the repository is deployed until you connect it."
     }
   },
   "templates": {
