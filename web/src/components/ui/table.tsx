@@ -1,8 +1,12 @@
+import { Copy } from "lucide-react";
 import * as React from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 
 import { Bounded } from "./bounded";
+import { useContextMenu } from "./context-menu";
 
 function labelCells(table: HTMLTableElement) {
   const heads = Array.from(table.tHead?.rows[0]?.cells ?? [], (th) => th.textContent ?? "");
@@ -54,10 +58,35 @@ const TableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes
 );
 TableBody.displayName = "TableBody";
 
+// Every body row has a right-click menu. A row that sets its own onContextMenu (DataTable rows with a
+// custom menu) replaces this default, "Copy row": the visible cells, tab-separated. Header rows and
+// spanning notes (empty or expanded rows) keep the browser's menu.
 const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTMLTableRowElement>>(
-  ({ className, ...props }, ref) => (
-    <tr ref={ref} className={cn("group border-b border-line transition-colors hover:bg-hover", className)} {...props} />
-  ),
+  ({ className, ...props }, ref) => {
+    const { t } = useTranslation("common");
+    const own = React.useRef<HTMLTableRowElement | null>(null);
+    React.useImperativeHandle(ref, () => own.current as HTMLTableRowElement);
+    const context = useContextMenu(() => {
+      const row = own.current;
+      if (!row || row.parentElement?.tagName !== "TBODY" || Array.from(row.cells).some((c) => c.colSpan > 1)) return [];
+      return [
+        {
+          label: t("ctx.copyRow"),
+          icon: <Copy />,
+          onSelect: () => {
+            const cells = Array.from(row.cells, (c) => c.textContent?.trim() ?? "");
+            void navigator.clipboard?.writeText(cells.join("\t")).then(() => toast.success(t("ctx.copied")));
+          },
+        },
+      ];
+    });
+    return (
+      <tr ref={own} className={cn("group border-b border-line transition-colors hover:bg-hover", className)} {...context.bind} {...props}>
+        {props.children}
+        {context.menu}
+      </tr>
+    );
+  },
 );
 TableRow.displayName = "TableRow";
 
