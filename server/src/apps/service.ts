@@ -146,6 +146,7 @@ export function appView(s: T.Service, etag: string, runtimeUrl: string) {
   const e = etag || s.etag;
   return {
     ...summary(s),
+    id: s.id,
     etag: e,
     runtime: s.runtime, profile: s.profile, access: s.access,
     branch: branchOf(s),
