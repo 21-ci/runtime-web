@@ -1,4 +1,5 @@
 {
+  "filterOverride": "Filtr qidiruv matni bilan berilgan: daraja {{level}}, tur {{kind}}. U yuqoridagi tanlovni almashtiradi.",
   "title": "Loglar",
   "compactLabel": "Loglar",
   "filterLabel": "Satrlarni filtrlash",

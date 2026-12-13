@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAppCapabilities, useCreateApp, useEnvironments, useProjects, type Template } from "@/hooks/orgs";
+import { useCan } from "@/hooks/authz";
 import { ApiError, getCsrfToken } from "@/lib/api";
 import { errorMessage } from "@/lib/error-message";
 import { canUpload, MAX_WASM_UPLOAD, type WasmReport } from "@/lib/playground/inspect";
@@ -75,6 +76,7 @@ function NewAppPage() {
   const [projectChoice, setProjectChoice] = useState(initialProject ?? "");
   const project = projectChoice || projects.data?.[0]?.slug || "";
   const envs = useEnvironments(org, project);
+  const canGit = useCan(org, project || undefined)("app.git.manage") !== false;
 
   const [envChoice, setEnvChoice] = useState("");
   // A branch's environment goes away with the branch, so it is never the default.
@@ -104,7 +106,9 @@ function NewAppPage() {
         ? t("new.loadingEnvironments")
         : envs.data && envs.data.length === 0
           ? t("new.noEnvironments")
-          : source === "template" && needsWasmBuild(template) && !canBuildWasm
+          : source === "git" && !canGit
+            ? t("new.gitNeedsRole")
+            : source === "template" && needsWasmBuild(template) && !canBuildWasm
             ? t("new.wasm.buildUnavailable")
             : source === "upload" && wasm && (wasm.size > MAX_WASM_UPLOAD || !wasmReport || !canUpload(wasmReport))
               ? wasmReport || wasm.size > MAX_WASM_UPLOAD ? t("new.wasm.blocked") : t("new.wasm.checking")

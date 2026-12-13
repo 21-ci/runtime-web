@@ -305,6 +305,13 @@ export function DeploymentsView({
           </button>
         </p>
       ) : null}
+      {liveVersion !== null ? (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-panel p-3 text-sm md:hidden">
+          <span className="flex items-center gap-2 font-medium">
+            {t("liveNow", { version: liveVersion })}
+          </span>
+        </div>
+      ) : null}
       <DataTable
         label={t("title")}
         columns={columns}

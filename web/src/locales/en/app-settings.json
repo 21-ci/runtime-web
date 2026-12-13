@@ -1,4 +1,5 @@
 {
+  "leave": {"title": "Discard unsaved changes?", "description": "Changes in this section haven't been saved. If you leave now they are lost.", "confirm": "Discard and leave"},
   "dangerRestricted": "Deleting this app needs a role that can delete apps.",
   "backToGeneral": "Back to General",
   "page": {

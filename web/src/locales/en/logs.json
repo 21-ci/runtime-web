@@ -1,4 +1,5 @@
 {
+  "filterOverride": "The search text sets the filter: level {{level}}, kind {{kind}}. It replaces the selects above.",
   "title": "Logs",
   "compactLabel": "Logs",
   "filterLabel": "Filter lines",

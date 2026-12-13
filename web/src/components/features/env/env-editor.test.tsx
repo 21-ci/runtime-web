@@ -120,12 +120,12 @@ describe("EnvEditor", () => {
     renderEditor();
     await screen.findByText("MODE");
     await userEvent.click(screen.getByRole("button", { name: "Edit all" }));
-    const value = screen.getByRole("textbox", { name: "Value" });
+    const value = screen.getByRole("textbox", { name: "Value 1" });
     await userEvent.clear(value);
     await userEvent.type(value, "dev");
     await userEvent.click(screen.getByRole("button", { name: "Add row" }));
-    await userEvent.type(screen.getAllByRole("textbox", { name: "Key" })[1], "DEBUG");
-    await userEvent.type(screen.getAllByRole("textbox", { name: "Value" })[1], "1");
+    await userEvent.type(screen.getByRole("textbox", { name: "Key 2" }), "DEBUG");
+    await userEvent.type(screen.getByRole("textbox", { name: "Value 2" }), "1");
     await userEvent.click(screen.getByRole("button", { name: "Save variables" }));
     await waitFor(() => expect(puts).toEqual([{ MODE: "dev", DEBUG: "1" }]));
     expect(await screen.findByText("DEBUG")).toBeInTheDocument();

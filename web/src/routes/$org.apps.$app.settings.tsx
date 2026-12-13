@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { Gauge, GitBranch, Globe, Settings, Shield, SlidersHorizontal, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -21,6 +21,7 @@ import { QueryError } from "@/components/features/empty/query-error";
 import { PageBody } from "@/components/layout/app-shell";
 import { SettingsRow as AdvancedRow, SettingsRows } from "@/components/layout/settings-section";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionCard } from "@/components/ui/section-card";
@@ -66,6 +67,10 @@ function AppSettingsPage() {
     if (!list || !el) return;
     list.scrollTo({ left: Math.max(0, el.offsetLeft - 16 - list.offsetLeft), behavior: "auto" });
   }, [section, detail.isPending]);
+  // Each section owns its form state, which a section switch or a route change discards. Any edit marks the page
+  // dirty and a submit clears it, so leaving with unsaved edits asks first.
+  const [dirty, setDirty] = useState(false);
+  const blocker = useBlocker({ shouldBlockFn: () => dirty, enableBeforeUnload: () => dirty, withResolver: true });
   const setSection = (id: SectionId) => void navigate({ to: ".", search: id === "general" ? {} : { section: id }, replace: true });
 
   if (detail.isError) {
@@ -146,7 +151,12 @@ function AppSettingsPage() {
           <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-bg to-transparent md:hidden" />
         </nav>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-6">
+        <div
+          className="flex min-w-0 flex-1 flex-col gap-6"
+          onInput={() => setDirty(true)}
+          onChange={() => setDirty(true)}
+          onSubmitCapture={() => setDirty(false)}
+        >
           <WriteAccess.Provider value={can("app.update") === true}>
             {section === "general" ? (
               <>
@@ -228,6 +238,20 @@ function AppSettingsPage() {
           ) : null}
         </div>
       </div>
+      <ConfirmDialog
+        open={blocker.status === "blocked"}
+        onOpenChange={(open) => {
+          if (!open && blocker.status === "blocked") blocker.reset();
+        }}
+        title={t("leave.title")}
+        description={<p>{t("leave.description")}</p>}
+        confirmLabel={t("leave.confirm")}
+        onConfirm={() => {
+          if (blocker.status !== "blocked") return;
+          setDirty(false);
+          blocker.proceed();
+        }}
+      />
     </PageBody>
   );
 }

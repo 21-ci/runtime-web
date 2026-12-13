@@ -47,6 +47,7 @@
     "slugPattern": "Use lowercase letters, digits and single hyphens (up to 63), starting and ending with a letter or digit.",
     "projectsFailed": "Could not load projects.",
     "environmentsFailed": "Could not load this project's environments.",
+    "gitNeedsRole": "Connecting Git to an app needs the admin role in this project. Pick another source or ask an admin.",
     "loadingProjects": "Loading projects…",
     "noProjects": "You have no project to create an app in. Ask an org admin for access to one.",
     "loadingEnvironments": "Loading environments…",

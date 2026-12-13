@@ -1,4 +1,5 @@
 {
+  "leave": {"title": "Saqlanmagan oʻzgarishlar bekor qilinsinmi?", "description": "Bu boʻlimdagi oʻzgarishlar saqlanmagan. Hozir chiqsangiz, ular yoʻqoladi.", "confirm": "Bekor qilib chiqish"},
   "dangerRestricted": "Ilovani oʻchirish uchun oʻchirish huquqiga ega rol kerak.",
   "backToGeneral": "Umumiyga qaytish",
   "page": {

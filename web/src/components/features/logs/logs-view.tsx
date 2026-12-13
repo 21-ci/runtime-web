@@ -85,6 +85,8 @@ export function LogsView({
   const filter = { ...parsed, ...(parsed.kind || !s.kind ? {} : { kind: s.kind }) };
   const serverFilter = { ...(filter.level ?? s.level ? { level: (filter.level ?? s.level) as NonNullable<LogSearch["level"]> } : {}), ...(filter.kind ? { kind: filter.kind } : {}) };
 
+  // A level:/kind: token in the search wins over the selects for what is shown; the note says so.
+  const overridden = (parsed.level !== undefined && parsed.level !== level) || (parsed.kind !== undefined && parsed.kind !== s.kind);
   const stream = useLogStream(org, app, level, mode === "live");
   const range = useLogRange(org, app, serverFilter, bounds);
 
@@ -155,6 +157,11 @@ export function LogsView({
               ))}
             </SelectContent>
           </Select>
+        ) : null}
+        {overridden ? (
+          <p className="basis-full text-[12px] text-muted" role="status">
+            {t("filterOverride", { level: filter.level ?? t("levels.all"), kind: filter.kind ?? t("kinds.all") })}
+          </p>
         ) : null}
         <span className={cn("flex flex-wrap items-center gap-2", compact ? "ms-auto" : "")}>
           {mode === "live" ? (

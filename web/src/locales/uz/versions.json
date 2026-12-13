@@ -1,4 +1,5 @@
 {
+  "liveNow": "v{{version}} ishlayapti",
   "title": "Joylashtirishlar",
   "description": "Ilovaning har bir yigʻilishi va ular orasidagi har bir almashtirish, eng yangisi birinchi. Tayyor versiyani joriy qiling yoki oldingisiga qayting.",
   "versionLabel": "v{{version}}",

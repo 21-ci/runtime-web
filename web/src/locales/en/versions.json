@@ -1,4 +1,5 @@
 {
+  "liveNow": "Serving v{{version}}",
   "title": "Deployments",
   "description": "Every build of this app and every switch between them, newest first. Promote a ready version or roll back to an earlier one.",
   "versionLabel": "v{{version}}",
