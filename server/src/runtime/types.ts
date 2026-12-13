@@ -258,6 +258,8 @@ export interface ServiceCreate extends ServiceBlocks {
 export type ServicePatch = ServiceBlocks;
 export interface ServiceFilter {
   slug?: string;
+  /** Operator only: services of one owner tenant. */
+  tenant?: string;
   project?: string;
   environment?: string;
   cursor?: string;

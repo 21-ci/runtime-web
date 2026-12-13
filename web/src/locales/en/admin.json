@@ -232,6 +232,12 @@
       "confirm": "Delete organization",
       "deleted": "{{name}} deleted",
       "notEmpty": "This organization still has projects or apps. Remove them first."
+    },
+    "unassigned": {
+      "title": "Unassigned services",
+      "description": "Services in an owner's default project, such as those created outside the console.",
+      "org": "org: {{slug}}",
+      "noOrg": "no console organization"
     }
   },
   "node": {

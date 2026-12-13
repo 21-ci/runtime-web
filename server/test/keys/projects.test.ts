@@ -28,6 +28,18 @@ describe("projects", () => {
     expect(list.items.map((x) => x.slug)).toContain("shop");
   });
 
+  it("owners add one environment; repeating is idempotent", async () => {
+    const app = testApp();
+    const org = await seedOrg(app);
+    const p = await people(app, org);
+    const url = `/api/orgs/${org.slug}/projects/default/environments`;
+    const first = await p.owner.call("POST", url, { name: "staging" });
+    expect(first.status).toBe(201);
+    const again = await p.owner.call("POST", url, { name: "staging" });
+    expect(((await again.json()) as { items: string[] }).items.filter((e) => e === "staging")).toHaveLength(1);
+    expect((await p.owner.call("POST", url, {})).status).toBe(422);
+  });
+
   it("validates bodies with 422 invalid", async () => {
     const app = testApp();
     const org = await seedOrg(app);

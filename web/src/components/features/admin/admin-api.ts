@@ -88,6 +88,20 @@ export function useAdminOrgs() {
   });
 }
 
+export type UnassignedGroup = {
+  tenant_id: string;
+  tenant_name: string;
+  org_slug: string | null;
+  services: { id: string; slug: string; name: string | null; runtime: string; project: string; environment: string; live_version: number | null }[];
+};
+
+export function useUnassignedServices() {
+  return useQuery({
+    queryKey: [...adminPrefix, "unassigned-services"],
+    queryFn: () => api.get<{ groups: UnassignedGroup[] }>("/admin/unassigned-services").then((r) => r.groups),
+  });
+}
+
 export function useOrgUsage(slug: string, range: { from: string; to: string }) {
   return useQuery({
     queryKey: [...adminPrefix, "org-usage", slug, range.from, range.to],

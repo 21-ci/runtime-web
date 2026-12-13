@@ -228,6 +228,8 @@ export class Scoped {
   getProjectEnvironments = (p: string) =>
     this.call<T.ProjectEnvironments>({ method: "GET", path: `/v1/projects/${seg(p)}/environments` });
   createProject = (b: T.ProjectCreate) => this.call<T.Project>({ method: "POST", path: "/v1/projects", body: b });
+  addProjectEnvironment = (p: string, name: string) =>
+    this.call<T.ProjectEnvironments>({ method: "POST", path: `/v1/projects/${seg(p)}/environments`, body: { name } });
   updateProject = (p: string, b: T.ProjectPatch) =>
     this.call<T.Project>({ method: "PATCH", path: `/v1/projects/${seg(p)}`, body: b });
   deleteProject = (p: string) => this.call<null>({ method: "DELETE", path: `/v1/projects/${seg(p)}` });

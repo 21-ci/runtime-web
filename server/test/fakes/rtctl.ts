@@ -530,6 +530,16 @@ export class FakeRtCtl implements RtCtl {
     if (is("GET", "projects", "*", "environments")) {
       return ok({ environments: pr.environments.map((e) => ({ name: e, services: this.svcsIn(pr.id, e) })) });
     }
+    if (is("POST", "projects", "*", "environments")) {
+      if (p.key && p.key.environments !== null) return scopeErr();
+      const name = obj(body).name;
+      const e = validEnvs([name as string]);
+      if (e) return e;
+      if (pr.environments.includes(name as string)) return ok({ project: pr.slug, environments: pr.environments });
+      pr.environments = [...pr.environments, name as string];
+      pr.updated_at = this.now();
+      return ok({ project: pr.slug, environments: pr.environments }, 201);
+    }
     if (is("PATCH", "projects", "*")) {
       if (p.key && p.key.environments !== null) return scopeErr();
       const b = obj(body);
