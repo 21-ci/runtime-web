@@ -20,7 +20,7 @@ function mount(ui: React.ReactNode) {
 }
 describe("app migration", () => {
   it("shows primary, warm and synced badges independently", async () => {
-    server.use(http.get("/api/admin/services/:id/migrations", () => HttpResponse.json({ items: [] })));
+    server.use(http.get("/api/admin/services/:id/cluster/migrations", () => HttpResponse.json({ items: [] })));
     mount(<>{["a", "b", "c"].map((node) => <PlacementBadges key={node} node={node} placements={[placement]} />)}</>);
     expect(screen.getByText("main, running")).toBeVisible();
     expect(screen.getByText("cached, ready to fallback")).toBeVisible();
@@ -28,7 +28,7 @@ describe("app migration", () => {
     expect(screen.getByText("3 ms")).toBeVisible();
   });
   it("shows migrating badge with real copy progress", async () => {
-    server.use(http.get("/api/admin/services/:id/migrations", () => HttpResponse.json({ items: [migration] })));
+    server.use(http.get("/api/admin/services/:id/cluster/migrations", () => HttpResponse.json({ items: [migration] })));
     mount(<PlacementBadges node="b" placements={[placement]} />);
     expect(await screen.findByText(/Migrating · Copy data/)).toBeVisible();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
@@ -36,13 +36,13 @@ describe("app migration", () => {
   it("requires successful dry run, excludes witnesses, polls and aborts before flip", async () => {
     const requests: unknown[] = [];
     server.use(
-      http.post("/api/admin/services/app-1/migrations", async ({ request }) => {
+      http.post("/api/admin/services/app-1/cluster/migrations", async ({ request }) => {
         const body = await request.json() as { dry_run: boolean };
         requests.push(body);
         return HttpResponse.json(body.dry_run ? { checks: [{ name: "quorum", ok: true, detail: "Healthy" }] } : migration, { status: body.dry_run ? 202 : 201 });
       }),
-      http.get("/api/admin/services/app-1/migrations/m1", () => HttpResponse.json(migration)),
-      http.post("/api/admin/services/app-1/migrations/m1/abort", () => HttpResponse.json({ ...migration, state: "aborted" })),
+      http.get("/api/admin/services/app-1/cluster/migrations/m1", () => HttpResponse.json(migration)),
+      http.post("/api/admin/services/app-1/cluster/migrations/m1/abort", () => HttpResponse.json({ ...migration, state: "aborted" })),
     );
     const user = userEvent.setup();
     mount(<MigrateDialog placement={placement} nodes={nodes} open onOpenChange={() => {}} />);
@@ -59,7 +59,7 @@ describe("app migration", () => {
     expect(requests).toEqual([{ to: "b", dry_run: true }, { to: "b", dry_run: false }]);
   });
   it("keeps start disabled on failed checks", async () => {
-    server.use(http.post("/api/admin/services/app-1/migrations", () => HttpResponse.json({ checks: [{ name: "disk", ok: false, detail: "Not enough space" }] }, { status: 202 })));
+    server.use(http.post("/api/admin/services/app-1/cluster/migrations", () => HttpResponse.json({ checks: [{ name: "disk", ok: false, detail: "Not enough space" }] }, { status: 202 })));
     const user = userEvent.setup();
     mount(<MigrateDialog placement={placement} nodes={nodes} open onOpenChange={() => {}} />);
     await user.click(screen.getByRole("combobox"));
@@ -70,11 +70,11 @@ describe("app migration", () => {
   });
   it("does not allow abort once traffic is switching", async () => {
     server.use(
-      http.post("/api/admin/services/app-1/migrations", async ({ request }) => {
+      http.post("/api/admin/services/app-1/cluster/migrations", async ({ request }) => {
         const body = await request.json() as { dry_run: boolean };
         return HttpResponse.json(body.dry_run ? { checks: [{ name: "target", ok: true, detail: "Ready" }] } : { ...migration, state: "flipping" });
       }),
-      http.get("/api/admin/services/app-1/migrations/m1", () => HttpResponse.json({ ...migration, state: "flipping" })),
+      http.get("/api/admin/services/app-1/cluster/migrations/m1", () => HttpResponse.json({ ...migration, state: "flipping" })),
     );
     const user = userEvent.setup();
     mount(<MigrateDialog placement={placement} nodes={nodes} open onOpenChange={() => {}} />);
@@ -92,7 +92,7 @@ describe("app migration", () => {
     server.use(
       http.get("/api/admin/cluster/placements", () => HttpResponse.json({ items: [placement] })),
       http.get("/api/admin/cluster/nodes", () => HttpResponse.json(fullNodes)),
-      http.get("/api/admin/services/app-1/migrations", () => failed
+      http.get("/api/admin/services/app-1/cluster/migrations", () => failed
         ? HttpResponse.json({ error: { code: "unavailable", message: "History unavailable" } }, { status: 503 })
         : HttpResponse.json({ items: [] })),
     );

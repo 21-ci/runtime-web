@@ -13,10 +13,10 @@ function normalizeMigration(migration: MigrationView): MigrationView {
 }
 export const migrationApi = {
   start: async (id: string, to: string, dry_run = false) => {
-    const result = await api.post<MigrationView | DryRun>(`/admin/services/${encodeURIComponent(id)}/migrations`, { to, dry_run });
+    const result = await api.post<MigrationView | DryRun>(`/admin/services/${encodeURIComponent(id)}/cluster/migrations`, { to, dry_run });
     return "checks" in result ? result : normalizeMigration(result);
   },
-  action: async (id: string, mid: string, action: "abort" | "rollback") => normalizeMigration(await api.post<MigrationView>(`/admin/services/${encodeURIComponent(id)}/migrations/${encodeURIComponent(mid)}/${action}`)),
+  action: async (id: string, mid: string, action: "abort" | "rollback") => normalizeMigration(await api.post<MigrationView>(`/admin/services/${encodeURIComponent(id)}/cluster/migrations/${encodeURIComponent(mid)}/${action}`)),
   placement: (id: string, body: { standbys?: string[]; pinned?: boolean }) => api.put<ServicePlacement>(`/admin/services/${encodeURIComponent(id)}/placement`, body),
 };
 export function usePlacements(enabled = true) {
@@ -24,10 +24,10 @@ export function usePlacements(enabled = true) {
 }
 export function useMigrations(id: string) {
   return useQuery({ queryKey: [...CLUSTER_KEY, "migrations", id], queryFn: async () => {
-    const result = await api.get<{ items: MigrationView[] }>(`/admin/services/${encodeURIComponent(id)}/migrations`);
+    const result = await api.get<{ items: MigrationView[] }>(`/admin/services/${encodeURIComponent(id)}/cluster/migrations`);
     return { items: result.items.map(normalizeMigration) };
   }, refetchInterval: 5000 });
 }
 export function useMigration(id: string, mid?: string) {
-  return useQuery({ queryKey: [...CLUSTER_KEY, "migration", id, mid], queryFn: async () => normalizeMigration(await api.get<MigrationView>(`/admin/services/${encodeURIComponent(id)}/migrations/${encodeURIComponent(mid!)}`)), enabled: !!mid, refetchInterval: (q) => q.state.data && TERMINAL[q.state.data.state] ? false : 1000 });
+  return useQuery({ queryKey: [...CLUSTER_KEY, "migration", id, mid], queryFn: async () => normalizeMigration(await api.get<MigrationView>(`/admin/services/${encodeURIComponent(id)}/cluster/migrations/${encodeURIComponent(mid!)}`)), enabled: !!mid, refetchInterval: (q) => q.state.data && TERMINAL[q.state.data.state] ? false : 1000 });
 }

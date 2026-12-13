@@ -243,12 +243,12 @@ export function registerCluster(r: Router, deps: Deps): void {
 
   const id = (ctx: RequestContext) => ctx.params.id ?? "";
   const servicePath = (ctx: RequestContext) => `/v1/services/${encodeURIComponent(id(ctx))}`;
-  const migrationPath = (ctx: RequestContext) => `${servicePath(ctx)}/migrations/${encodeURIComponent(ctx.params.mid ?? "")}`;
+  const migrationPath = (ctx: RequestContext) => `${servicePath(ctx)}/cluster/migrations/${encodeURIComponent(ctx.params.mid ?? "")}`;
 
   r.get("/api/admin/cluster/placements", s(async () => ok(await op().clusterRaw({ method: "GET", path: "/v1/cluster/placements" }))));
-  r.get("/api/admin/services/:id/migrations", s(async (ctx) => ok(await op().clusterRaw({ method: "GET", path: `${servicePath(ctx)}/migrations` }))));
-  r.get("/api/admin/services/:id/migrations/:mid", s(async (ctx) => ok(await op().clusterRaw({ method: "GET", path: migrationPath(ctx) }))));
-  r.post("/api/admin/services/:id/migrations", s(async (ctx) => {
+  r.get("/api/admin/services/:id/cluster/migrations", s(async (ctx) => ok(await op().clusterRaw({ method: "GET", path: `${servicePath(ctx)}/cluster/migrations` }))));
+  r.get("/api/admin/services/:id/cluster/migrations/:mid", s(async (ctx) => ok(await op().clusterRaw({ method: "GET", path: migrationPath(ctx) }))));
+  r.post("/api/admin/services/:id/cluster/migrations", s(async (ctx) => {
     const b = object(await readJson(ctx.req));
     const errs: Fields = {};
     text(b.to, "to", errs, true);
@@ -258,10 +258,10 @@ export function registerCluster(r: Router, deps: Deps): void {
     }
     done(errs);
     const body = pick(Object.fromEntries(["to", "include_queues", "handoff", "dry_run", "drain_timeout_ms", "max_hold_ms", "max_lag_bytes"].map((k) => [k, b[k]])));
-    return mutate(ctx, b.dry_run === true ? "app.migration.check" : "app.migration.start", id(ctx), { to: b.to }, () => op().clusterRaw({ method: "POST", path: `${servicePath(ctx)}/migrations`, body }), (x) => ok(x));
+    return mutate(ctx, b.dry_run === true ? "app.migration.check" : "app.migration.start", id(ctx), { to: b.to }, () => op().clusterRaw({ method: "POST", path: `${servicePath(ctx)}/cluster/migrations`, body }), (x) => ok(x));
   }));
   for (const action of ["abort", "rollback"] as const) {
-    r.post(`/api/admin/services/:id/migrations/:mid/${action}`, s(async (ctx) =>
+    r.post(`/api/admin/services/:id/cluster/migrations/:mid/${action}`, s(async (ctx) =>
       mutate(ctx, `app.migration.${action}`, id(ctx), { migration: ctx.params.mid }, () => op().clusterRaw({ method: "POST", path: `${migrationPath(ctx)}/${action}` }), (x) => ok(x)),
     ));
   }
