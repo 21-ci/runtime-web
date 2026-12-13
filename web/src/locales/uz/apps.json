@@ -25,6 +25,11 @@
   "new": {
     "title": "Yangi ilova",
     "description": "Manbani tanlang, ilovaga nom bering va u qayerda ishlashini belgilang.",
+    "createProject": "“{{name}}” loyihasini yaratish",
+    "searchProject": "Loyihalarni qidirish…",
+    "createEnvironment": "“{{name}}” muhitini yaratish",
+    "searchEnvironment": "Muhitlarni qidirish…",
+    "noMatch": "Hech narsa topilmadi.",
     "project": "Loyiha",
     "environment": "Muhit",
     "appName": "Ilova nomi",

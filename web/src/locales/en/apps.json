@@ -25,6 +25,11 @@
   "new": {
     "title": "New app",
     "description": "Choose a source, name the app and choose where it runs.",
+    "createProject": "Create project “{{name}}”",
+    "searchProject": "Search projects…",
+    "createEnvironment": "Create environment “{{name}}”",
+    "searchEnvironment": "Search environments…",
+    "noMatch": "No match.",
     "project": "Project",
     "environment": "Environment",
     "appName": "App name",

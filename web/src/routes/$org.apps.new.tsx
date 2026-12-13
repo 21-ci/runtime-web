@@ -7,14 +7,8 @@ import { WasmDropzone } from "@/components/features/app-create/wasm-dropzone";
 import { isWasmTemplate, needsWasmBuild, TEMPLATES } from "@/components/features/empty/no-apps";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useAppCapabilities, useCreateApp, useEnvironments, useProjects, type Template } from "@/hooks/orgs";
+import { Combobox } from "@/components/ui/combobox";
+import { useAddEnvironment, useAppCapabilities, useCreateApp, useCreateProject, useEnvironments, useProjects, type Template } from "@/hooks/orgs";
 import { useCan } from "@/hooks/authz";
 import { ApiError, getCsrfToken } from "@/lib/api";
 import { errorMessage } from "@/lib/error-message";
@@ -70,6 +64,8 @@ function NewAppPage() {
   const navigate = useNavigate();
   const projects = useProjects(org);
   const create = useCreateApp(org);
+  const createProject = useCreateProject(org);
+  const addEnvironment = useAddEnvironment(org);
   const caps = useAppCapabilities(org);
   const canBuildWasm = caps.data?.wasm_build === true;
 
@@ -190,48 +186,67 @@ function NewAppPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="project">{t("new.project")}</Label>
-            <Select
-              name="project"
+            <Combobox
+              id="project"
               value={project}
+              options={(projects.data ?? []).map((p) => ({ value: p.slug, label: p.name }))}
               onValueChange={(v) => {
                 setProjectChoice(v);
                 setEnvChoice("");
               }}
-            >
-              <SelectTrigger id="project" className="h-9 px-3 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(projects.data ?? []).map((p) => (
-                  <SelectItem key={p.slug} value={p.slug}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onCreate={(text) => {
+                const slug = text.toLowerCase();
+                createProject.mutate(
+                  { slug, name: text === slug ? undefined : text, environments: ["production"] },
+                  {
+                    onSuccess: (p) => {
+                      setProjectChoice(p.slug);
+                      setEnvChoice("");
+                    },
+                    onError: (err) => handleMutationError(err),
+                  },
+                );
+              }}
+              createLabel={(text) => t("new.createProject", { name: text })}
+              validateNew={(text) => slugError(text.toLowerCase())}
+              searchPlaceholder={t("new.searchProject")}
+              emptyLabel={t("new.noMatch")}
+              busy={createProject.isPending}
+              disabled={createProject.isPending}
+              invalid={!!errors.project}
+              aria-label={t("new.project")}
+            />
             {errors.project ? <p className="text-sm text-danger">{errors.project}</p> : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="environment">{t("new.environment")}</Label>
-            <Select name="environment" value={environment} onValueChange={setEnvChoice} disabled={envs.isPending && project !== ""}>
-              <SelectTrigger
-                id="environment"
-                aria-label={t("new.environment")}
-                aria-invalid={errors.environment ? true : undefined}
-                aria-busy={envs.isPending && project !== "" ? true : undefined}
-                className="h-9 px-3 text-sm"
-              >
-                <SelectValue placeholder={envs.isPending && project !== "" ? t("new.loadingEnvironments") : undefined} />
-              </SelectTrigger>
-              <SelectContent>
-                {(envs.data ?? []).map((e) => (
-                  <SelectItem key={e} value={e}>
-                    {isBranchEnvironment(e) ? t("new.branchEnvironment", { environment: e }) : e}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              id="environment"
+              value={environment}
+              options={(envs.data ?? []).map((e) => ({ value: e, label: isBranchEnvironment(e) ? t("new.branchEnvironment", { environment: e }) : e }))}
+              onValueChange={setEnvChoice}
+              onCreate={
+                project
+                  ? (text) => {
+                      const name = text.toLowerCase();
+                      addEnvironment.mutate(
+                        { project, environments: [...(envs.data ?? []), name] },
+                        { onSuccess: () => setEnvChoice(name), onError: (err) => handleMutationError(err) },
+                      );
+                    }
+                  : undefined
+              }
+              createLabel={(text) => t("new.createEnvironment", { name: text })}
+              validateNew={(text) => slugError(text.toLowerCase())}
+              placeholder={envs.isPending && project !== "" ? t("new.loadingEnvironments") : undefined}
+              searchPlaceholder={t("new.searchEnvironment")}
+              emptyLabel={t("new.noMatch")}
+              disabled={(envs.isPending && project !== "") || addEnvironment.isPending}
+              busy={envs.isPending && project !== ""}
+              invalid={!!errors.environment}
+              aria-label={t("new.environment")}
+            />
             {isBranchEnvironment(environment) ? <p className="text-sm text-muted">{t("new.branchEnvironmentHint")}</p> : null}
             {errors.environment ? <p className="text-sm text-danger">{errors.environment}</p> : null}
           </div>

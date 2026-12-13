@@ -114,6 +114,23 @@ describe("new app form", () => {
     expect(screen.getByRole("button", { name: "Create app" })).toBeDisabled();
   });
 
+  it("creates a missing environment inline and selects it", async () => {
+    useShellHandlers();
+    let sent: unknown;
+    server.use(
+      http.patch("/api/orgs/acme/projects/:p", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ slug: "p" });
+      }),
+    );
+    renderAt("/acme/apps/new");
+    await waitFor(() => expect(screen.getByLabelText("Environment")).toHaveTextContent("dev"));
+    await userEvent.click(screen.getByLabelText("Environment"));
+    const box = await screen.findByRole("combobox", { name: "Environment" }); expect(box).toHaveAttribute("aria-expanded", "true"); await userEvent.type(await screen.findByPlaceholderText("Search environments…"), "staging");
+    await userEvent.click(await screen.findByText(/Create environment/));
+    await waitFor(() => expect(sent).toEqual({ environments: ["dev", "prod", "staging"] }));
+  });
+
   it("moves through the template cards with the arrow keys", async () => {
     useShellHandlers();
     renderAt("/acme/apps/new");
