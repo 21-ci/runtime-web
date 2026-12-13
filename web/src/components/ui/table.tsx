@@ -68,7 +68,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     React.useImperativeHandle(ref, () => own.current as HTMLTableRowElement);
     const context = useContextMenu(() => {
       const row = own.current;
-      if (!row || row.parentElement?.tagName !== "TBODY" || Array.from(row.cells).some((c) => c.colSpan > 1)) return [];
+      if (!row || row.ariaHidden === "true" || row.parentElement?.tagName !== "TBODY" || Array.from(row.cells).some((c) => c.colSpan > 1)) return [];
       return [
         {
           label: t("ctx.copyRow"),
