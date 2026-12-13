@@ -13,7 +13,7 @@ export interface Files {
   entry: string;
   files: Record<string, string>;
   read_only: boolean;
-  kind: "ts" | "js" | "bundle" | "wasm";
+  kind: "ts" | "js" | "bundle" | "wasm" | "wasm-js";
 }
 
 const utf8Len = (s: string) => new TextEncoder().encode(s).length;

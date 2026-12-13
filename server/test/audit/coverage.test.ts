@@ -110,6 +110,11 @@ const AUDITED: Record<string, string[]> = {
   "DELETE /api/admin/branding": ["branding.reset"],
   "PUT /api/admin/branding/assets/:kind": ["branding.asset_update"],
   "DELETE /api/admin/branding/assets/:kind": ["branding.asset_delete"],
+  "POST /api/orgs/:org/security/rescan": ["vulns.scan"],
+  "POST /api/orgs/:org/mcp/connections": ["mcp.create"],
+  "DELETE /api/orgs/:org/mcp/connections/:id": ["mcp.delete"],
+  "POST /api/orgs/:org/mcp/connections/:id/authorize": ["mcp.authorize"],
+  "POST /api/orgs/:org/mcp/connections/:id/disconnect": ["mcp.disconnect"],
   // Setup's first org is audited by createOrg.
   "POST /api/setup": ["org.create"],
 };
@@ -136,6 +141,11 @@ const NOT_AUDITED: Record<string, string> = {
   "POST /api/me/totp/disable": "self-service 2FA",
   "POST /api/me/recovery-codes": "self-service 2FA",
   "POST /api/me/oauth/:provider/link": "starts an OAuth redirect; no state change yet",
+  "PUT /api/me/avatar": "self-service profile picture; no org scope",
+  "DELETE /api/me/avatar": "self-service profile picture; no org scope",
+  "PUT /api/orgs/:org/apps/:app/icon": "cosmetic sidebar glyph; no behavior or data changes",
+  "DELETE /api/orgs/:org/apps/:app/icon": "cosmetic sidebar glyph; no behavior or data changes",
+  "POST /api/orgs/:org/mcp/connections/:id/test": "calls the remote server's tool list and changes no stored state",
   "PUT /api/internal/assets/:id/:part": "internal asset upload chunks; the deploy that uses them is audited",
 };
 

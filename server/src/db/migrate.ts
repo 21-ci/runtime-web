@@ -6,6 +6,7 @@
 // row run in one batch, so a version is recorded only if its DDL committed.
 
 import type { Db } from "../storage/types.ts";
+import { extMigrations } from "./migrations_ext.ts";
 import { LATEST_SCHEMA_VERSION, migrations } from "./schema.ts";
 
 export const LATEST_VERSION = LATEST_SCHEMA_VERSION;
@@ -28,7 +29,16 @@ export async function migrate(db: Db): Promise<number> {
     }
     current = await currentVersion(db);
   }
+  await applyExtensions(db);
   return current;
+}
+
+async function applyExtensions(db: Db): Promise<void> {
+  await db.batch([{ sql: "CREATE TABLE IF NOT EXISTS schema_ext (name TEXT PRIMARY KEY)" }]);
+  for (const m of extMigrations) {
+    if (await db.first("SELECT 1 FROM schema_ext WHERE name = ?", [m.name])) continue;
+    await db.batch([...m.statements.map((sql) => ({ sql })), { sql: "INSERT OR IGNORE INTO schema_ext (name) VALUES (?)", args: [m.name] }]);
+  }
 }
 
 const migrated = new WeakMap<Db, Promise<number>>();

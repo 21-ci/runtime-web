@@ -28,6 +28,7 @@ import { loadConfig } from "../config.ts";
 import { setGitTestOrigin } from "../git/provider.ts";
 import { scheduled } from "../jobs.ts";
 import { normalizeRuntimeUrl, standaloneConnector } from "./connection.ts";
+import { buildJsComponent } from "./wasm-build.ts";
 import { guardedFetch } from "./egress.ts";
 import { diskAssets, diskBlobs } from "./files.ts";
 import { httpRtCtl } from "./rtctl.ts";
@@ -180,6 +181,7 @@ async function main(): Promise<void> {
   deps.fetch = guardedFetch({ allowedOrigins: () => [connector.origin(), config.gitTestOrigin].filter((o): o is string => !!o) });
   setGitTestOrigin(config.gitTestOrigin ?? null);
   deps.apps = appLookup(deps);
+  deps.wasmBuild = buildJsComponent;
   const app = createApp(deps);
   const bootstrapFile = env("RTWEB_BOOTSTRAP_FILE");
   if (bootstrapFile) {

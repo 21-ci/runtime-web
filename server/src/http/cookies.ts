@@ -13,6 +13,9 @@ export const sessionCookieName = (m: CookieMode): string => (m.insecure ? "rtw_s
 /** Holds the OAuth state + PKCE verifier for 10 minutes (api-web §OAuth). */
 export const oauthStateCookieName = (m: CookieMode): string => (m.insecure ? "rtw_oauth" : "__Host-rtw_oauth");
 
+/** Same for authorizing an MCP connection (kept apart so a login flow and an MCP flow never share state). */
+export const mcpOauthCookieName = (m: CookieMode): string => (m.insecure ? "rtw_mcp_oauth" : "__Host-rtw_mcp_oauth");
+
 export interface SetCookieOpts extends CookieMode {
   maxAgeSeconds: number;
 }

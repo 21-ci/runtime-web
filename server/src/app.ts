@@ -1,4 +1,5 @@
 import { Router } from "./http/router.ts";
+import type { WasmBuild } from "./apps/wasm-build.ts";
 import type { Storage } from "./storage/types.ts";
 import type { RtCtl } from "./runtime/types.ts";
 import { registerHealth } from "./routes/health.ts";
@@ -30,6 +31,10 @@ import { registerTelegram } from "./routes/telegram.ts";
 import { registerAlerts } from "./routes/alerts.ts";
 import { registerAgent } from "./routes/agent.ts";
 import { registerVulns } from "./routes/vulns.ts";
+import { registerGraph } from "./routes/graph.ts";
+import { registerMetrics } from "./routes/metrics.ts";
+import { registerSecurity } from "./routes/security.ts";
+import { registerMcp } from "./routes/mcp.ts";
 import type { AppLookup, TxtLookup } from "./domains/types.ts";
 import { appLookup } from "./apps/service.ts";
 import type { RouteInfo } from "./http/router.ts";
@@ -57,6 +62,8 @@ export interface Deps {
   txt?: TxtLookup;
   /** Standalone mode: the stored runtime connection; absent when the console runs on its runtime (embedded). */
   runtimeConnector?: RuntimeConnector;
+  /** JS → WASM component compiler for the editor; only the standalone console has one. */
+  wasmBuild?: WasmBuild;
 }
 
 export interface App {
@@ -92,6 +99,10 @@ export function createApp(deps: Deps): App {
   registerAlerts(router, deps);
   registerAgent(router, deps);
   registerVulns(router, deps);
+  registerGraph(router, deps);
+  registerMetrics(router, deps);
+  registerSecurity(router, deps);
+  registerMcp(router, deps);
   registerRuntime(router, deps);
   registerSpa(router, deps); // keep last: installs the SPA fallback
   const appOrigin = appFrameSources(deps.config.runtimePublicUrl);

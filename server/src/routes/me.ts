@@ -12,6 +12,7 @@ import { dbOf } from "../auth/types.ts";
 import { AppError, invalid } from "../http/errors.ts";
 import type { Handler, Router } from "../http/router.ts";
 import { json, noContent, readJson } from "../http/json.ts";
+import { avatarOf } from "./avatar.ts";
 import { sessionResp } from "./auth.ts";
 
 /** 422 invalid_code: the caller is signed in, so a wrong code is a bad field (api-web §1.5.1). */
@@ -56,6 +57,7 @@ export function registerMe(r: Router, deps: Deps): void {
       const pol = await getPolicy(db);
       return json({
         ...base,
+        avatar: await avatarOf(db, user.id),
         orgs,
         policy: { require_2fa: pol.require2fa, password_login_disabled: pol.passwordLoginDisabled },
         mfa_enrollment_required: pol.require2fa && !base.user.totp_enabled,
