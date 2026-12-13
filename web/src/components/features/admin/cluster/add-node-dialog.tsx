@@ -5,14 +5,12 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { clusterApi, useClusterAction, type NodeRole } from "./use-cluster";
 
 const ROLES: NodeRole[] = ["voter", "replica", "witness"];
-const SELECT =
-  "h-9 w-full rounded-md border border-line-strong bg-field px-3 text-sm text-text outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-focus";
 
 // The token is shown once and lives only in this component's state; closing the dialog drops it.
 export function AddNodeDialog() {
@@ -74,11 +72,11 @@ export function AddNodeDialog() {
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="cl-add-role">{t("add.role")}</Label>
-                <select id="cl-add-role" className={SELECT} value={role} onChange={(e) => setRole(e.target.value as NodeRole)}>
+                <NativeSelect id="cl-add-role" value={role} onChange={(e) => setRole(e.target.value as NodeRole)}>
                   {ROLES.map((r) => (
                     <option key={r} value={r}>{t(`role.${r}`)}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="cl-add-ttl">{t("add.ttl")}</Label>

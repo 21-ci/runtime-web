@@ -16,11 +16,15 @@ import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as OrgIndexRouteImport } from './routes/$org.index'
+import { Route as OrgBoardRouteImport } from './routes/$org.board'
+import { Route as OrgMetricsRouteImport } from './routes/$org.metrics'
+import { Route as OrgSecurityRouteImport } from './routes/$org.security'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAlertsRouteImport } from './routes/admin/alerts'
 import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as AdminBackupsRouteImport } from './routes/admin/backups'
 import { Route as AdminCacheRouteImport } from './routes/admin/cache'
+import { Route as AdminClusterRouteImport } from './routes/admin/cluster'
 import { Route as AdminDomainsRouteImport } from './routes/admin/domains'
 import { Route as AdminNodeRouteImport } from './routes/admin/node'
 import { Route as AdminOrgsRouteImport } from './routes/admin/orgs'
@@ -37,9 +41,10 @@ import { Route as OrgAppsNewRouteImport } from './routes/$org.apps.new'
 import { Route as OrgProjectsPRouteImport } from './routes/$org.projects.$p'
 import { Route as OrgSettingsAlertsRouteImport } from './routes/$org.settings.alerts'
 import { Route as OrgSettingsAuditRouteImport } from './routes/$org.settings.audit'
-import { Route as OrgSettingsPreferencesRouteImport } from './routes/$org.settings.preferences'
 import { Route as OrgSettingsGeneralRouteImport } from './routes/$org.settings.general'
+import { Route as OrgSettingsMcpRouteImport } from './routes/$org.settings.mcp'
 import { Route as OrgSettingsMembersRouteImport } from './routes/$org.settings.members'
+import { Route as OrgSettingsPreferencesRouteImport } from './routes/$org.settings.preferences'
 import { Route as OrgSettingsTokensRouteImport } from './routes/$org.settings.tokens'
 import { Route as OrgSettingsUsageRouteImport } from './routes/$org.settings.usage'
 import { Route as OrgAppsAppIndexRouteImport } from './routes/$org.apps.$app.index'
@@ -91,6 +96,21 @@ const OrgIndexRoute = OrgIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OrgRoute,
 } as any)
+const OrgBoardRoute = OrgBoardRouteImport.update({
+  id: '/board',
+  path: '/board',
+  getParentRoute: () => OrgRoute,
+} as any)
+const OrgMetricsRoute = OrgMetricsRouteImport.update({
+  id: '/metrics',
+  path: '/metrics',
+  getParentRoute: () => OrgRoute,
+} as any)
+const OrgSecurityRoute = OrgSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => OrgRoute,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -114,6 +134,11 @@ const AdminBackupsRoute = AdminBackupsRouteImport.update({
 const AdminCacheRoute = AdminCacheRouteImport.update({
   id: '/cache',
   path: '/cache',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminClusterRoute = AdminClusterRouteImport.update({
+  id: '/cluster',
+  path: '/cluster',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminDomainsRoute = AdminDomainsRouteImport.update({
@@ -196,19 +221,24 @@ const OrgSettingsAuditRoute = OrgSettingsAuditRouteImport.update({
   path: '/settings/audit',
   getParentRoute: () => OrgRoute,
 } as any)
-const OrgSettingsPreferencesRoute = OrgSettingsPreferencesRouteImport.update({
-  id: '/settings/preferences',
-  path: '/settings/preferences',
-  getParentRoute: () => OrgRoute,
-} as any)
 const OrgSettingsGeneralRoute = OrgSettingsGeneralRouteImport.update({
   id: '/settings/general',
   path: '/settings/general',
   getParentRoute: () => OrgRoute,
 } as any)
+const OrgSettingsMcpRoute = OrgSettingsMcpRouteImport.update({
+  id: '/settings/mcp',
+  path: '/settings/mcp',
+  getParentRoute: () => OrgRoute,
+} as any)
 const OrgSettingsMembersRoute = OrgSettingsMembersRouteImport.update({
   id: '/settings/members',
   path: '/settings/members',
+  getParentRoute: () => OrgRoute,
+} as any)
+const OrgSettingsPreferencesRoute = OrgSettingsPreferencesRouteImport.update({
+  id: '/settings/preferences',
+  path: '/settings/preferences',
   getParentRoute: () => OrgRoute,
 } as any)
 const OrgSettingsTokensRoute = OrgSettingsTokensRouteImport.update({
@@ -294,10 +324,14 @@ export interface FileRoutesByFullPath {
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRouteWithChildren
   '/setup': typeof SetupRoute
+  '/$org/board': typeof OrgBoardRoute
+  '/$org/metrics': typeof OrgMetricsRoute
+  '/$org/security': typeof OrgSecurityRoute
   '/admin/alerts': typeof AdminAlertsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/backups': typeof AdminBackupsRoute
   '/admin/cache': typeof AdminCacheRoute
+  '/admin/cluster': typeof AdminClusterRoute
   '/admin/domains': typeof AdminDomainsRoute
   '/admin/node': typeof AdminNodeRoute
   '/admin/orgs': typeof AdminOrgsRoute
@@ -315,9 +349,10 @@ export interface FileRoutesByFullPath {
   '/$org/projects/$p': typeof OrgProjectsPRoute
   '/$org/settings/alerts': typeof OrgSettingsAlertsRoute
   '/$org/settings/audit': typeof OrgSettingsAuditRoute
-  '/$org/settings/preferences': typeof OrgSettingsPreferencesRoute
   '/$org/settings/general': typeof OrgSettingsGeneralRoute
+  '/$org/settings/mcp': typeof OrgSettingsMcpRoute
   '/$org/settings/members': typeof OrgSettingsMembersRoute
+  '/$org/settings/preferences': typeof OrgSettingsPreferencesRoute
   '/$org/settings/tokens': typeof OrgSettingsTokensRoute
   '/$org/settings/usage': typeof OrgSettingsUsageRoute
   '/$org/apps/': typeof OrgAppsIndexRoute
@@ -339,10 +374,14 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/change-password': typeof ChangePasswordRoute
   '/setup': typeof SetupRoute
+  '/$org/board': typeof OrgBoardRoute
+  '/$org/metrics': typeof OrgMetricsRoute
+  '/$org/security': typeof OrgSecurityRoute
   '/admin/alerts': typeof AdminAlertsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/backups': typeof AdminBackupsRoute
   '/admin/cache': typeof AdminCacheRoute
+  '/admin/cluster': typeof AdminClusterRoute
   '/admin/domains': typeof AdminDomainsRoute
   '/admin/node': typeof AdminNodeRoute
   '/admin/orgs': typeof AdminOrgsRoute
@@ -359,9 +398,10 @@ export interface FileRoutesByTo {
   '/$org/projects/$p': typeof OrgProjectsPRoute
   '/$org/settings/alerts': typeof OrgSettingsAlertsRoute
   '/$org/settings/audit': typeof OrgSettingsAuditRoute
-  '/$org/settings/preferences': typeof OrgSettingsPreferencesRoute
   '/$org/settings/general': typeof OrgSettingsGeneralRoute
+  '/$org/settings/mcp': typeof OrgSettingsMcpRoute
   '/$org/settings/members': typeof OrgSettingsMembersRoute
+  '/$org/settings/preferences': typeof OrgSettingsPreferencesRoute
   '/$org/settings/tokens': typeof OrgSettingsTokensRoute
   '/$org/settings/usage': typeof OrgSettingsUsageRoute
   '/$org/apps': typeof OrgAppsIndexRoute
@@ -387,10 +427,14 @@ export interface FileRoutesById {
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRouteWithChildren
   '/setup': typeof SetupRoute
+  '/$org/board': typeof OrgBoardRoute
+  '/$org/metrics': typeof OrgMetricsRoute
+  '/$org/security': typeof OrgSecurityRoute
   '/admin/alerts': typeof AdminAlertsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/backups': typeof AdminBackupsRoute
   '/admin/cache': typeof AdminCacheRoute
+  '/admin/cluster': typeof AdminClusterRoute
   '/admin/domains': typeof AdminDomainsRoute
   '/admin/node': typeof AdminNodeRoute
   '/admin/orgs': typeof AdminOrgsRoute
@@ -408,9 +452,10 @@ export interface FileRoutesById {
   '/$org/projects/$p': typeof OrgProjectsPRoute
   '/$org/settings/alerts': typeof OrgSettingsAlertsRoute
   '/$org/settings/audit': typeof OrgSettingsAuditRoute
-  '/$org/settings/preferences': typeof OrgSettingsPreferencesRoute
   '/$org/settings/general': typeof OrgSettingsGeneralRoute
+  '/$org/settings/mcp': typeof OrgSettingsMcpRoute
   '/$org/settings/members': typeof OrgSettingsMembersRoute
+  '/$org/settings/preferences': typeof OrgSettingsPreferencesRoute
   '/$org/settings/tokens': typeof OrgSettingsTokensRoute
   '/$org/settings/usage': typeof OrgSettingsUsageRoute
   '/$org/apps/': typeof OrgAppsIndexRoute
@@ -437,10 +482,14 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/login'
     | '/setup'
+    | '/$org/board'
+    | '/$org/metrics'
+    | '/$org/security'
     | '/admin/alerts'
     | '/admin/audit'
     | '/admin/backups'
     | '/admin/cache'
+    | '/admin/cluster'
     | '/admin/domains'
     | '/admin/node'
     | '/admin/orgs'
@@ -458,9 +507,10 @@ export interface FileRouteTypes {
     | '/$org/projects/$p'
     | '/$org/settings/alerts'
     | '/$org/settings/audit'
-    | '/$org/settings/preferences'
     | '/$org/settings/general'
+    | '/$org/settings/mcp'
     | '/$org/settings/members'
+    | '/$org/settings/preferences'
     | '/$org/settings/tokens'
     | '/$org/settings/usage'
     | '/$org/apps/'
@@ -482,10 +532,14 @@ export interface FileRouteTypes {
     | '/'
     | '/change-password'
     | '/setup'
+    | '/$org/board'
+    | '/$org/metrics'
+    | '/$org/security'
     | '/admin/alerts'
     | '/admin/audit'
     | '/admin/backups'
     | '/admin/cache'
+    | '/admin/cluster'
     | '/admin/domains'
     | '/admin/node'
     | '/admin/orgs'
@@ -502,9 +556,10 @@ export interface FileRouteTypes {
     | '/$org/projects/$p'
     | '/$org/settings/alerts'
     | '/$org/settings/audit'
-    | '/$org/settings/preferences'
     | '/$org/settings/general'
+    | '/$org/settings/mcp'
     | '/$org/settings/members'
+    | '/$org/settings/preferences'
     | '/$org/settings/tokens'
     | '/$org/settings/usage'
     | '/$org/apps'
@@ -529,10 +584,14 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/login'
     | '/setup'
+    | '/$org/board'
+    | '/$org/metrics'
+    | '/$org/security'
     | '/admin/alerts'
     | '/admin/audit'
     | '/admin/backups'
     | '/admin/cache'
+    | '/admin/cluster'
     | '/admin/domains'
     | '/admin/node'
     | '/admin/orgs'
@@ -550,9 +609,10 @@ export interface FileRouteTypes {
     | '/$org/projects/$p'
     | '/$org/settings/alerts'
     | '/$org/settings/audit'
-    | '/$org/settings/preferences'
     | '/$org/settings/general'
+    | '/$org/settings/mcp'
     | '/$org/settings/members'
+    | '/$org/settings/preferences'
     | '/$org/settings/tokens'
     | '/$org/settings/usage'
     | '/$org/apps/'
@@ -633,6 +693,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgIndexRouteImport
       parentRoute: typeof OrgRoute
     }
+    '/$org/board': {
+      id: '/$org/board'
+      path: '/board'
+      fullPath: '/$org/board'
+      preLoaderRoute: typeof OrgBoardRouteImport
+      parentRoute: typeof OrgRoute
+    }
+    '/$org/metrics': {
+      id: '/$org/metrics'
+      path: '/metrics'
+      fullPath: '/$org/metrics'
+      preLoaderRoute: typeof OrgMetricsRouteImport
+      parentRoute: typeof OrgRoute
+    }
+    '/$org/security': {
+      id: '/$org/security'
+      path: '/security'
+      fullPath: '/$org/security'
+      preLoaderRoute: typeof OrgSecurityRouteImport
+      parentRoute: typeof OrgRoute
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -666,6 +747,13 @@ declare module '@tanstack/react-router' {
       path: '/cache'
       fullPath: '/admin/cache'
       preLoaderRoute: typeof AdminCacheRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cluster': {
+      id: '/admin/cluster'
+      path: '/cluster'
+      fullPath: '/admin/cluster'
+      preLoaderRoute: typeof AdminClusterRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/domains': {
@@ -780,13 +868,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgSettingsAuditRouteImport
       parentRoute: typeof OrgRoute
     }
-    '/$org/settings/preferences': {
-      id: '/$org/settings/preferences'
-      path: '/settings/preferences'
-      fullPath: '/$org/settings/preferences'
-      preLoaderRoute: typeof OrgSettingsPreferencesRouteImport
-      parentRoute: typeof OrgRoute
-    }
     '/$org/settings/general': {
       id: '/$org/settings/general'
       path: '/settings/general'
@@ -794,11 +875,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgSettingsGeneralRouteImport
       parentRoute: typeof OrgRoute
     }
+    '/$org/settings/mcp': {
+      id: '/$org/settings/mcp'
+      path: '/settings/mcp'
+      fullPath: '/$org/settings/mcp'
+      preLoaderRoute: typeof OrgSettingsMcpRouteImport
+      parentRoute: typeof OrgRoute
+    }
     '/$org/settings/members': {
       id: '/$org/settings/members'
       path: '/settings/members'
       fullPath: '/$org/settings/members'
       preLoaderRoute: typeof OrgSettingsMembersRouteImport
+      parentRoute: typeof OrgRoute
+    }
+    '/$org/settings/preferences': {
+      id: '/$org/settings/preferences'
+      path: '/settings/preferences'
+      fullPath: '/$org/settings/preferences'
+      preLoaderRoute: typeof OrgSettingsPreferencesRouteImport
       parentRoute: typeof OrgRoute
     }
     '/$org/settings/tokens': {
@@ -946,30 +1041,38 @@ const OrgAppsAppRouteWithChildren = OrgAppsAppRoute._addFileChildren(
 )
 
 interface OrgRouteChildren {
+  OrgBoardRoute: typeof OrgBoardRoute
+  OrgMetricsRoute: typeof OrgMetricsRoute
+  OrgSecurityRoute: typeof OrgSecurityRoute
   OrgIndexRoute: typeof OrgIndexRoute
   OrgAppsAppRoute: typeof OrgAppsAppRouteWithChildren
   OrgAppsNewRoute: typeof OrgAppsNewRoute
   OrgProjectsPRoute: typeof OrgProjectsPRoute
   OrgSettingsAlertsRoute: typeof OrgSettingsAlertsRoute
   OrgSettingsAuditRoute: typeof OrgSettingsAuditRoute
-  OrgSettingsPreferencesRoute: typeof OrgSettingsPreferencesRoute
   OrgSettingsGeneralRoute: typeof OrgSettingsGeneralRoute
+  OrgSettingsMcpRoute: typeof OrgSettingsMcpRoute
   OrgSettingsMembersRoute: typeof OrgSettingsMembersRoute
+  OrgSettingsPreferencesRoute: typeof OrgSettingsPreferencesRoute
   OrgSettingsTokensRoute: typeof OrgSettingsTokensRoute
   OrgSettingsUsageRoute: typeof OrgSettingsUsageRoute
   OrgAppsIndexRoute: typeof OrgAppsIndexRoute
 }
 
 const OrgRouteChildren: OrgRouteChildren = {
+  OrgBoardRoute: OrgBoardRoute,
+  OrgMetricsRoute: OrgMetricsRoute,
+  OrgSecurityRoute: OrgSecurityRoute,
   OrgIndexRoute: OrgIndexRoute,
   OrgAppsAppRoute: OrgAppsAppRouteWithChildren,
   OrgAppsNewRoute: OrgAppsNewRoute,
   OrgProjectsPRoute: OrgProjectsPRoute,
   OrgSettingsAlertsRoute: OrgSettingsAlertsRoute,
   OrgSettingsAuditRoute: OrgSettingsAuditRoute,
-  OrgSettingsPreferencesRoute: OrgSettingsPreferencesRoute,
   OrgSettingsGeneralRoute: OrgSettingsGeneralRoute,
+  OrgSettingsMcpRoute: OrgSettingsMcpRoute,
   OrgSettingsMembersRoute: OrgSettingsMembersRoute,
+  OrgSettingsPreferencesRoute: OrgSettingsPreferencesRoute,
   OrgSettingsTokensRoute: OrgSettingsTokensRoute,
   OrgSettingsUsageRoute: OrgSettingsUsageRoute,
   OrgAppsIndexRoute: OrgAppsIndexRoute,
@@ -982,6 +1085,7 @@ interface AdminRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminBackupsRoute: typeof AdminBackupsRoute
   AdminCacheRoute: typeof AdminCacheRoute
+  AdminClusterRoute: typeof AdminClusterRoute
   AdminDomainsRoute: typeof AdminDomainsRoute
   AdminNodeRoute: typeof AdminNodeRoute
   AdminOrgsRoute: typeof AdminOrgsRoute
@@ -996,6 +1100,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminBackupsRoute: AdminBackupsRoute,
   AdminCacheRoute: AdminCacheRoute,
+  AdminClusterRoute: AdminClusterRoute,
   AdminDomainsRoute: AdminDomainsRoute,
   AdminNodeRoute: AdminNodeRoute,
   AdminOrgsRoute: AdminOrgsRoute,

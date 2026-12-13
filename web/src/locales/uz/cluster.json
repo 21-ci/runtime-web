@@ -122,5 +122,16 @@
   "events": {
     "title": "Hodisalar",
     "empty": "Hozircha hodisa yo‘q."
+  },
+  "description": "Bu runtime ishlaydigan tugunlar: klaster yarating yoki unga qo‘shiling va a’zolarini boshqaring.",
+  "topology": {
+    "title": "Topologiya",
+    "description": "Tugunlar bo'yicha lider, rollar, holat va replikatsiya. Har 10 soniyada yangilanadi.",
+    "leader": "Lider",
+    "noReplication": "Replikatsiya ma'lumoti yo'q",
+    "lag": "Kechikish {{secs}} s",
+    "rtt": "RTT",
+    "cpu": "CPU",
+    "mem": "Xotira"
   }
 }

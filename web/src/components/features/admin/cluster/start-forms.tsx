@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SectionCard } from "@/components/ui/section-card";
 
@@ -119,14 +119,13 @@ function Join() {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="cl-join-token">{t("join.token")}</Label>
-            <textarea
+            <Textarea className="font-mono text-[13px]"
               id="cl-join-token"
               value={token}
               rows={3}
               autoComplete="off"
               spellCheck={false}
               onChange={(e) => setToken(e.target.value)}
-              className="w-full rounded-md border border-line-strong bg-field px-3 py-2 font-mono text-sm text-text outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-focus"
             />
           </div>
           <div className="flex flex-col gap-1.5">

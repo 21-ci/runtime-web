@@ -6,13 +6,14 @@ import { QueryError } from "@/components/features/empty/query-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/input";
+import { Input, Switch } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SectionCard } from "@/components/ui/section-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/error-message";
 
 import { NodesTable } from "./nodes-table";
+import { Topology } from "./topology";
 import { StartForms } from "./start-forms";
 import {
   clusterApi,
@@ -28,7 +29,7 @@ import {
 function Toggle({ label, hint, checked, disabled, onChange }: { label: string; hint?: string; checked: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex items-start gap-2 text-sm">
-      <input type="checkbox" role="switch" className="mt-1" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <Switch className="mt-1" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span>
         <span className="font-medium">{label}</span>
         {hint ? <span className="block text-muted">{hint}</span> : null}
@@ -148,6 +149,7 @@ function ClusterMode({ view }: { view: ClusterView }) {
   return (
     <div className="flex flex-col gap-6">
       <StatusCard view={view} nodes={nodes.data ?? []} />
+      {nodes.data ? <Topology nodes={nodes.data} /> : null}
       {nodes.isError ? (
         <QueryError error={nodes.error} onRetry={() => void nodes.refetch()} notFoundTitle={t("nodes.title")} />
       ) : nodes.isPending ? (

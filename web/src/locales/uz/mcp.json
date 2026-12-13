@@ -1,0 +1,65 @@
+{
+  "adminsOnly": "Faqat administratorlar uchun",
+  "adminsOnlyHint": "MCP ulanishlarini egalar va administratorlar boshqaradi.",
+  "loadFailed": "Ulanishlarni yuklab bo'lmadi",
+  "empty": "MCP ulanishlari yo'q",
+  "emptyHint": "AI agentlar vositalaridan foydalanishi uchun MCP serverni ulang.",
+  "add": "Ulanish qo'shish",
+  "addHint": "Manzil ommaviy https bo'lishi kerak. Sirlar shifrlanadi va qayta ko'rsatilmaydi.",
+  "create": "Yaratish",
+  "delete": "O'chirish",
+  "deleteTitle": "Ulanishni o'chirish",
+  "deleteBody": "{{name}} o'chirilsinmi? Saqlangan tokenlar yo'q qilinadi.",
+  "authorize": "Avtorizatsiya",
+  "reauthorize": "Qayta avtorizatsiya",
+  "disconnect": "Uzish",
+  "runTest": "Tekshirish",
+  "clients": {
+    "title": "Agentlaringiz ishlatadigan MCP serverlar",
+    "description": "Kirishsiz, token yoki OAuth (PKCE) bilan mijoz ulanishlari."
+  },
+  "server": {
+    "title": "Platformadan agent orqali foydalaning",
+    "description": "Runtime MCP'ni API token ko'rsatgan agentlarga taqdim etadi.",
+    "link": "API token yaratish"
+  },
+  "status": {
+    "ready": "Tayyor",
+    "needs_auth": "Kirish kerak",
+    "error": "Xato"
+  },
+  "auth": {
+    "none": "Kirishsiz",
+    "bearer": "Token",
+    "oauth": "OAuth"
+  },
+  "field": {
+    "name": "Nomi",
+    "url": "Server manzili",
+    "auth": "Kirish",
+    "bearer": "Token",
+    "clientId": "Client ID (ixtiyoriy)",
+    "clientSecret": "Client secret (ixtiyoriy)",
+    "scope": "Scope (ixtiyoriy)"
+  },
+  "oauthHint": "Server OAuth manzillari avtomatik aniqlanadi. Mijozni ro'yxatdan o'tkazish uchun Client ID ni bo'sh qoldiring.",
+  "test": {
+    "ok": "{{server}} ga ulandi",
+    "failed": "Xato: {{error}}",
+    "noTools": "Vositalar yo'q"
+  },
+  "oauthError": {
+    "issuer_mismatch": "Kirish rad etildi: emitent mos kelmadi",
+    "authorization_denied": "Kirish bekor qilindi yoki rad etildi",
+    "token_request_failed": "Server token so'rovini rad etdi",
+    "other": "Kirish amalga oshmadi"
+  },
+  "toast": {
+    "connected": "Ulanish avtorizatsiyadan o'tdi",
+    "created": "Ulanish yaratildi",
+    "createFailed": "Ulanishni yaratib bo'lmadi",
+    "deleted": "Ulanish o'chirildi",
+    "authorizeFailed": "Kirishni boshlab bo'lmadi",
+    "testFailed": "Tekshiruv amalga oshmadi"
+  }
+}

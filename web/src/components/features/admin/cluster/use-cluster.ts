@@ -50,14 +50,15 @@ export type NodePatch = { priority?: number; weight?: number; drain?: boolean };
 export type SettingsPatch = Partial<ClusterSettings>;
 
 const BASE = "/admin/cluster";
+const POLL_MS = 10_000;
 export const CLUSTER_KEY = ["admin", "cluster"] as const;
 
 export function useClusterView() {
-  return useQuery({ queryKey: CLUSTER_KEY, queryFn: () => api.get<ClusterView>(BASE) });
+  return useQuery({ queryKey: CLUSTER_KEY, queryFn: () => api.get<ClusterView>(BASE), refetchInterval: POLL_MS });
 }
 
 export function useClusterNodes(enabled: boolean) {
-  return useQuery({ queryKey: [...CLUSTER_KEY, "nodes"], queryFn: () => api.get<NodeView[]>(`${BASE}/nodes`), enabled });
+  return useQuery({ queryKey: [...CLUSTER_KEY, "nodes"], queryFn: () => api.get<NodeView[]>(`${BASE}/nodes`), enabled, refetchInterval: POLL_MS });
 }
 
 export function useClusterEvents(enabled: boolean) {

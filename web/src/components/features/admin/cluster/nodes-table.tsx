@@ -42,7 +42,7 @@ function NodeRow({ node, leaderKnown, currentNodeId, mobile = false, onPromote, 
   return (
     <Row aria-label={mobile ? node.name : undefined} className={mobile ? "grid grid-cols-2 gap-3 rounded-lg border border-line p-4 [&>div]:min-w-0 [&>div:first-child]:col-span-2 [&>div:last-child]:col-span-2" : undefined}>
       <Cell>
-        <span className="inline-flex items-center gap-1.5 font-medium">
+        <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 break-all font-medium">
           {node.is_leader ? <Crown role="img" aria-label={t("nodes.leader")} className="size-4 text-accent" /> : null}
           {node.name}
           {node.id === currentNodeId ? <Badge>{t("nodes.thisNode")}</Badge> : null}

@@ -122,5 +122,16 @@
   "events": {
     "title": "Events",
     "empty": "No events yet."
+  },
+  "description": "The nodes this runtime runs on: start or join a cluster, then follow and manage its members.",
+  "topology": {
+    "title": "Topology",
+    "description": "Leader, roles, health and replication per node. Refreshes every 10 seconds.",
+    "leader": "Leader",
+    "noReplication": "No replication data",
+    "lag": "Lag {{secs}}s",
+    "rtt": "RTT",
+    "cpu": "CPU",
+    "mem": "Memory"
   }
 }
