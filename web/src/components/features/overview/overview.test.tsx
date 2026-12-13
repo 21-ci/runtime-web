@@ -45,8 +45,8 @@ describe("app overview", () => {
     expect(await within(stats).findByText("42")).toBeInTheDocument();
     expect(within(stats).getByText("80 ms")).toBeInTheDocument();
     expect(within(stats).getByText("Errors").nextElementSibling).toHaveTextContent("2");
-    expect(within(stats).getByText("Deployments").nextElementSibling).toHaveTextContent("2");
-    expect(within(stats).getByText("Deployments")).toBeInTheDocument();
+    expect(within(stats).getByText("Versions (all time)").nextElementSibling).toHaveTextContent("2");
+    expect(within(stats).getByText("Versions (all time)")).toBeInTheDocument();
     expect(asked).toBe("?window=1h");
   });
 
@@ -58,7 +58,7 @@ describe("app overview", () => {
     renderAt("/acme/apps/hello");
     const stats = await screen.findByRole("region", { name: "Last hour" });
     expect(await within(stats).findByText("No requests in the last hour.")).toBeInTheDocument();
-    expect(within(stats).getByText("Deployments")).toBeInTheDocument();
+    expect(within(stats).getByText("Versions (all time)")).toBeInTheDocument();
     expect(within(stats).getAllByText("0")).toHaveLength(2);
     expect(within(stats).getByRole("link", { name: "View logs" })).toHaveAttribute("href", "/acme/apps/hello/logs");
   });
