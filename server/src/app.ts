@@ -9,6 +9,7 @@ import type { Hasher } from "./auth/password.ts";
 import { registerAuth } from "./routes/auth.ts";
 import { registerOrgs } from "./routes/orgs.ts";
 import { registerAdminUsers } from "./routes/admin_users.ts";
+import { registerAdminUnassigned } from "./routes/admin_unassigned.ts";
 import { registerInvites } from "./routes/invites.ts";
 import { registerTokens } from "./routes/tokens.ts";
 import { registerProjects } from "./routes/projects.ts";
@@ -35,6 +36,7 @@ import { registerGraph } from "./routes/graph.ts";
 import { registerMetrics } from "./routes/metrics.ts";
 import { registerSecurity } from "./routes/security.ts";
 import { registerMcp } from "./routes/mcp.ts";
+import { registerMcpServer } from "./routes/mcp_server.ts";
 import type { AppLookup, TxtLookup } from "./domains/types.ts";
 import { appLookup } from "./apps/service.ts";
 import type { RouteInfo } from "./http/router.ts";
@@ -79,6 +81,7 @@ export function createApp(deps: Deps): App {
   registerAuth(router, deps);
   registerOrgs(router, deps);
   registerAdminUsers(router, deps);
+  registerAdminUnassigned(router, deps);
   registerInvites(router, deps);
   registerTokens(router, deps);
   registerProjects(router, deps);
@@ -103,6 +106,7 @@ export function createApp(deps: Deps): App {
   registerMetrics(router, deps);
   registerSecurity(router, deps);
   registerMcp(router, deps);
+  registerMcpServer(router, deps);
   registerRuntime(router, deps);
   registerSpa(router, deps); // keep last: installs the SPA fallback
   const appOrigin = appFrameSources(deps.config.runtimePublicUrl);
