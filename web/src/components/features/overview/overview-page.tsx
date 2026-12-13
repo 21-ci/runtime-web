@@ -5,6 +5,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { appPath, useAppView } from "@/components/features/app-header/hooks";
+import { useIsInstanceAdmin } from "@/components/features/admin/gate";
+import { PlacementCard } from "@/components/features/admin/cluster/placement-card";
 import type { Domain } from "@/components/features/domains/domains-panel";
 import { LogsView } from "@/components/features/logs/logs-view";
 import { CopyButton } from "@/components/ui/url-bar";
@@ -200,6 +202,7 @@ export function OverviewPage({ org, app }: { org: string; app: string }) {
   const { t } = useTranslation("overview");
   const view = useAppView(org, app);
   const files = useFiles(org, app);
+  const instanceAdmin = useIsInstanceAdmin();
 
   if (view.isError) {
     return <QueryError error={view.error} onRetry={() => void view.refetch()} notFoundTitle={t("app.notFound")} />;
@@ -258,6 +261,7 @@ export function OverviewPage({ org, app }: { org: string; app: string }) {
         <FirstRun org={org} app={app} url={a.url} access={a.access} source={files.data ? files.data.files[files.data.entry] : undefined} />
       ) : null}
       <Activity org={org} app={app} />
+      {instanceAdmin && a.id ? <PlacementCard service={a.id} /> : null}
     </div>
   );
 }

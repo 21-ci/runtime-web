@@ -15,13 +15,14 @@ import { errorMessage } from "@/lib/error-message";
 import { AddNodeDialog } from "./add-node-dialog";
 import { clusterApi, useClusterAction, type NodeView } from "./use-cluster";
 
+import type { ServicePlacement } from "./use-migrations";
 const STATE_DOT: Record<string, "success" | "warning" | "danger" | "default"> = {
   up: "success",
   suspect: "warning",
   down: "danger",
 };
 
-function NodeRow({ node, leaderKnown, currentNodeId, mobile = false, onPromote, onRemove }: { node: NodeView; leaderKnown: boolean; currentNodeId: string; mobile?: boolean; onPromote: () => void; onRemove: () => void }) {
+function NodeRow({ node, placements, leaderKnown, currentNodeId, mobile = false, onPromote, onRemove }: { node: NodeView; placements: ServicePlacement[]; leaderKnown: boolean; currentNodeId: string; mobile?: boolean; onPromote: () => void; onRemove: () => void }) {
   const { t } = useTranslation("cluster");
   const [priority, setPriority] = useState(String(node.priority));
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +71,7 @@ function NodeRow({ node, leaderKnown, currentNodeId, mobile = false, onPromote, 
       <Cell>{mobile ? <p className="mb-1 text-xs text-muted">{t("nodes.weight")}</p> : null}{node.weight}</Cell>
       <Cell className="whitespace-nowrap">{mobile ? <p className="mb-1 text-xs text-muted">{t("nodes.lag")}</p> : null}{node.repl_lag_secs === null ? "–" : `${node.repl_lag_secs.toFixed(1)}s`}</Cell>
       <Cell className="whitespace-nowrap">{mobile ? <p className="mb-1 text-xs text-muted">{t("nodes.load")}</p> : null}{pct(node.cpu_pct)} / {pct(node.mem_pct)}</Cell>
+      <Cell>{mobile ? <p className="mb-1 text-xs text-muted">{t("placement.counts")}</p> : null}{placements.filter((p) => p.primary === node.id).length} / {placements.filter((p) => p.standbys.some((s) => s.node === node.id)).length}</Cell>
       <Cell>
         <div className="flex flex-wrap gap-1.5">
           <Button size="sm" disabled={patch.isPending || String(node.priority) === priority.trim()} onClick={save}>{t("nodes.save")}</Button>
@@ -122,7 +124,7 @@ function PromoteDialog({ node, onClose }: { node: NodeView | null; onClose: () =
   );
 }
 
-export function NodesTable({ nodes, leaderKnown, currentNodeId }: { nodes: NodeView[]; leaderKnown: boolean; currentNodeId: string }) {
+export function NodesTable({ nodes, placements = [], leaderKnown, currentNodeId }: { nodes: NodeView[]; placements?: ServicePlacement[]; leaderKnown: boolean; currentNodeId: string }) {
   const { t } = useTranslation("cluster");
   const [promoting, setPromoting] = useState<NodeView | null>(null);
   const [removing, setRemoving] = useState<NodeView | null>(null);
@@ -132,7 +134,7 @@ export function NodesTable({ nodes, leaderKnown, currentNodeId }: { nodes: NodeV
     <SectionCard title={t("nodes.title")} actions={<AddNodeDialog />} flush>
       <ul aria-label={t("nodes.title")} className="grid gap-3 p-4 lg:hidden">
         {nodes.map((n) => (
-          <NodeRow key={`${n.id}:${n.priority}`} mobile node={n} currentNodeId={currentNodeId} leaderKnown={leaderKnown} onPromote={() => setPromoting(n)} onRemove={() => setRemoving(n)} />
+          <NodeRow key={`${n.id}:${n.priority}`} mobile node={n} placements={placements} currentNodeId={currentNodeId} leaderKnown={leaderKnown} onPromote={() => setPromoting(n)} onRemove={() => setRemoving(n)} />
         ))}
       </ul>
       <div className="hidden lg:block">
@@ -146,12 +148,13 @@ export function NodesTable({ nodes, leaderKnown, currentNodeId }: { nodes: NodeV
             <TableHead>{t("nodes.weight")}</TableHead>
             <TableHead>{t("nodes.lag")}</TableHead>
             <TableHead>{t("nodes.load")}</TableHead>
+            <TableHead>{t("placement.counts")}</TableHead>
             <TableHead>{t("nodes.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {nodes.map((n) => (
-            <NodeRow key={`${n.id}:${n.priority}`} node={n} currentNodeId={currentNodeId} leaderKnown={leaderKnown} onPromote={() => setPromoting(n)} onRemove={() => setRemoving(n)} />
+            <NodeRow key={`${n.id}:${n.priority}`} node={n} placements={placements} currentNodeId={currentNodeId} leaderKnown={leaderKnown} onPromote={() => setPromoting(n)} onRemove={() => setRemoving(n)} />
           ))}
         </TableBody>
       </Table>

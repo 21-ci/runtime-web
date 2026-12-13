@@ -26,6 +26,8 @@ export const handlers = [
   ),
   http.get("/api/branding", () => HttpResponse.json(defaultBranding)),
   http.get("/api/admin/updates", () => HttpResponse.json({ enabled: true, checked_at: null, items: [] })),
+  http.get("/api/admin/cluster/placements", () => HttpResponse.json({ items: [] })),
+  http.get("/api/admin/services/:id/migrations", () => HttpResponse.json({ items: [] })),
   http.get("/api/setup", () => HttpResponse.json({ needed: false })),
   http.get("/api/orgs/:org/apps/:app/data-events", () =>
     HttpResponse.json({ state: "disabled", lag: 0, backlog: 0, last_error: null, tables: [], topic: null, warnings: [] }),

@@ -1,6 +1,20 @@
 {
   "title": "Cluster",
   "cancel": "Cancel",
+  "placement": {
+    "title": "App placement", "primary": "Primary", "running": "main, running",
+    "warm": "cached, ready to fallback", "synced": "data synced, cold", "cold": "Cold",
+    "migrating": "Migrating", "pinned": "Pin placement (prevent migrations)", "standbys": "Fallback nodes",
+    "counts": "Apps (primary / standby)"
+  },
+  "migration": {
+    "title": "Migrate {{app}}", "description": "Copy data and pre-warm the target before switching traffic. New requests are held briefly during the final sync.",
+    "target": "Target node", "choose": "Choose a data node", "noTargets": "No other healthy data nodes are available.",
+    "check": "Run checks", "start": "Migrate app", "abort": "Abort migration", "close": "Close",
+    "progress": "Data copied", "pause": "Measured request hold: {{ms}} ms", "history": "Migration history",
+    "empty": "No migrations yet.", "rollback": "Migrate back",
+    "phases": { "Pending": "Pending", "Preparing": "Prepare", "CopyingData": "Copy data", "CatchingUp": "Catch up", "Warming": "Pre-warm", "Freezing": "Hold requests", "FinalSync": "Final sync", "Flipping": "Switch traffic", "Flipped": "Traffic switched", "Committed": "Complete", "Released": "Released", "Aborting": "Aborting", "Aborted": "Aborted", "Failed": "Failed" }
+  },
   "role": {
     "voter": "Voter",
     "replica": "Replica",

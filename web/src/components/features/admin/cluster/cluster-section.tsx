@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/error-message";
 
 import { NodesTable } from "./nodes-table";
+import { usePlacements } from "./use-migrations";
 import { Topology } from "./topology";
 import { StartForms } from "./start-forms";
 import {
@@ -146,16 +147,18 @@ function Events({ enabled }: { enabled: boolean }) {
 function ClusterMode({ view }: { view: ClusterView }) {
   const { t } = useTranslation("cluster");
   const nodes = useClusterNodes(true);
+  const placements = usePlacements();
   return (
     <div className="flex flex-col gap-6">
       <StatusCard view={view} nodes={nodes.data ?? []} />
-      {nodes.data ? <Topology nodes={nodes.data} /> : null}
+      {nodes.data ? <Topology nodes={nodes.data} placements={placements.data?.items ?? []} /> : null}
+      {placements.isError ? <p role="alert" className="text-sm text-danger-text">{errorMessage(placements.error)}</p> : null}
       {nodes.isError ? (
         <QueryError error={nodes.error} onRetry={() => void nodes.refetch()} notFoundTitle={t("nodes.title")} />
       ) : nodes.isPending ? (
         <Skeleton className="h-40 w-full" />
       ) : (
-        <NodesTable nodes={nodes.data} leaderKnown={view.leader_id !== null} currentNodeId={view.node_id} />
+        <NodesTable nodes={nodes.data} placements={placements.data?.items ?? []} leaderKnown={view.leader_id !== null} currentNodeId={view.node_id} />
       )}
       <SettingsCard key={JSON.stringify(view.settings)} settings={view.settings} />
       <Events enabled />

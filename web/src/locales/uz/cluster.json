@@ -1,6 +1,20 @@
 {
   "title": "Klaster",
   "cancel": "Bekor qilish",
+  "placement": {
+    "title": "Ilova joylashuvi", "primary": "Asosiy tugun", "running": "asosiy, ishlayapti",
+    "warm": "keshlangan, almashishga tayyor", "synced": "ma’lumotlar sinxron, sovuq", "cold": "Sovuq",
+    "migrating": "Ko‘chirilmoqda", "pinned": "Joylashuvni mahkamlash (ko‘chirishni taqiqlash)", "standbys": "Zaxira tugunlar",
+    "counts": "Ilovalar (asosiy / zaxira)"
+  },
+  "migration": {
+    "title": "{{app}} ilovasini ko‘chirish", "description": "Trafikni o‘tkazishdan oldin ma’lumotlar nusxalanadi va tugun tayyorlanadi. Yakuniy sinxronlash vaqtida yangi so‘rovlar qisqa kutiladi.",
+    "target": "Maqsad tugun", "choose": "Ma’lumotlar tugunini tanlang", "noTargets": "Boshqa sog‘lom ma’lumotlar tugunlari yo‘q.",
+    "check": "Tekshirish", "start": "Ilovani ko‘chirish", "abort": "Ko‘chirishni to‘xtatish", "close": "Yopish",
+    "progress": "Nusxalangan ma’lumotlar", "pause": "O‘lchangan so‘rov kutishi: {{ms}} ms", "history": "Ko‘chirish tarixi",
+    "empty": "Hali ko‘chirishlar yo‘q.", "rollback": "Orqaga ko‘chirish",
+    "phases": { "Pending": "Kutilmoqda", "Preparing": "Tayyorlash", "CopyingData": "Nusxalash", "CatchingUp": "Yetib olish", "Warming": "Isitish", "Freezing": "So‘rovlarni kutish", "FinalSync": "Yakuniy sinxronlash", "Flipping": "Trafikni o‘tkazish", "Flipped": "Trafik o‘tkazildi", "Committed": "Tugallandi", "Released": "Bo‘shatildi", "Aborting": "To‘xtatilmoqda", "Aborted": "To‘xtatildi", "Failed": "Xato" }
+  },
   "role": {
     "voter": "Ovoz beruvchi",
     "replica": "Replika",

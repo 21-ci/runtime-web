@@ -12,6 +12,7 @@ export type Ingress = {
 
 // AppView is the detail body of GET …/{app} (docs/reference/api.md §8.1). Only the fields this UI reads.
 export type AppView = AppSummary & {
+  id?: string;
   etag: string;
   runtime: string;
   profile: string | null;
