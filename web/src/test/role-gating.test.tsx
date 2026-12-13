@@ -49,7 +49,7 @@ describe("role gating", { timeout: 15_000 }, () => {
     useProjectRoleHandlers("viewer");
     renderAt("/acme/apps/hello/settings");
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
-    await screen.findByRole("form", { name: /scaling/i });
+    await screen.findByRole("form", { name: /ingress|access/i });
     expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
     expect(screen.queryByRole("button", { name: "Danger zone" })).toBeNull();

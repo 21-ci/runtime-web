@@ -25,6 +25,8 @@ import empty from "./en/empty.json";
 import env from "./en/env.json";
 import errors from "./en/errors.json";
 import git from "./en/git.json";
+import insights from "./en/insights.json";
+import mcp from "./en/mcp.json";
 import invites from "./en/invites.json";
 import logs from "./en/logs.json";
 import members from "./en/members.json";
@@ -72,6 +74,8 @@ export const en = {
   security,
   shell,
   tokens,
+  insights,
+  mcp,
   triggers,
   monitoring,
   versions,

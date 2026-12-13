@@ -3,6 +3,10 @@
     "overview": "Обзор",
     "members": "Участники",
     "tokens": "Токены",
+    "board": "Доска",
+    "metrics": "Метрики",
+    "security": "Безопасность",
+    "mcp": "MCP",
     "alerts": "Оповещения",
     "auditLog": "Журнал аудита",
     "settings": "Настройки",
@@ -50,7 +54,8 @@
     "alerts": "Оповещения",
     "domains": "Домены",
     "settings": "Настройки инстанса",
-    "runtime": "Среда выполнения"
+    "runtime": "Среда выполнения",
+    "cluster": "Кластер"
   },
   "sidebar": {
     "label": "Боковая панель",
@@ -68,7 +73,9 @@
     "openProject": "Открыть проект",
     "projectsFailed": "Не удалось загрузить проекты.",
     "noProjects": "Нет проектов",
-    "noAppsYet": "Пока нет приложений"
+    "noAppsYet": "Пока нет приложений",
+    "collapseProject": "Свернуть {{name}}",
+    "expandProject": "Развернуть {{name}}"
   },
   "top": {
     "skipToContent": "Перейти к содержимому",

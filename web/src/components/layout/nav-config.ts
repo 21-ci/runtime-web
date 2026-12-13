@@ -14,6 +14,7 @@ import {
   Settings,
   Users,
   type LucideIcon,
+  Network,
   Package,
 } from "lucide-react";
 
@@ -26,6 +27,7 @@ export const INSTANCE_SECTIONS = [
   { to: "/admin/users", labelKey: "instance.users", icon: Users },
   { to: "/admin/orgs", labelKey: "instance.organizations", icon: Building2 },
   { to: "/admin/node", labelKey: "instance.node", icon: Server },
+  { to: "/admin/cluster", labelKey: "instance.cluster", icon: Network },
   { to: "/admin/domains", labelKey: "instance.domains", icon: Globe },
   { to: "/admin/backups", labelKey: "instance.backups", icon: Archive },
   { to: "/admin/cache", labelKey: "instance.cache", icon: Database },
@@ -69,6 +71,8 @@ export const APP_TOOLS: readonly AppSection[] = [
   { to: "/$org/apps/$app/code", labelKey: "appNav.code", icon: Code2, shortcut: "c" },
 ];
 
+export const APP_CODE: AppSection = { to: "/$org/apps/$app/code", labelKey: "appNav.code", icon: Code2, shortcut: "c" };
+
 type OrgNavKey = `nav.${"projects" | "activity"}` | "nav.settings";
 // ORG_SECTIONS are the three organization pages; Members, Tokens and Usage live under Settings.
 export const ORG_SECTIONS = [
@@ -82,6 +86,7 @@ export const ORG_SETTINGS = [
   { to: "/$org/settings/general", labelKey: "nav.general" },
   { to: "/$org/settings/members", labelKey: "nav.members" },
   { to: "/$org/settings/tokens", labelKey: "nav.tokens" },
+  { to: "/$org/settings/mcp", labelKey: "nav.mcp" },
   { to: "/$org/settings/usage", labelKey: "orgNav.usage" },
   { to: "/$org/settings/alerts", labelKey: "nav.alerts" },
   { to: "/$org/settings/preferences", labelKey: "nav.preferences" },

@@ -29,11 +29,11 @@ function asAdmin() {
 }
 
 describe("shell navigation", { timeout: 15_000 }, () => {
-  it("org scope lists Projects, Activity and Settings only", async () => {
+  it("org scope lists its pages and Settings", async () => {
     renderAt("/acme");
     const nav = within(await screen.findByRole("navigation", { name: "Organization" }));
     const names = nav.getAllByRole("link").map((l) => l.textContent);
-    expect(names).toEqual(["Overview", "Activity", "Settings"]);
+    expect(names).toEqual(["Overview", "Board", "Metrics", "Security", "Activity", "Settings"]);
   });
 
   it("Settings deep links to Members, Tokens, Usage under the settings scope", async () => {

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Building2, Check, ChevronsUpDown, UserRound } from "lucide-react";
+import { Building2, Check, ChevronsUpDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -16,22 +16,21 @@ import { IconTile, hueFor } from "@/components/ui/icon-tile";
 import { useOrgs } from "@/hooks/orgs";
 import { cn } from "@/lib/utils";
 
-// OrgAvatar and PersonAvatar are coloured icon tiles; the hue is stable per name.
-export function OrgAvatar({ name, className, solid = false }: { name: string; className?: string; solid?: boolean }) {
-  return <IconTile icon={Building2} hue={hueFor(name)} size="xs" solid={solid} className={cn("rounded-md", className)} />;
+// OrgAvatar is a coloured icon tile; the hue is stable per name.
+export function OrgAvatar({ name, className, solid = false, size = "xs" }: { name: string; className?: string; solid?: boolean; size?: "xs" | "sm" | "md" }) {
+  return <IconTile icon={Building2} hue={hueFor(name)} size={size} solid={solid} className={cn("rounded-md", className)} />;
 }
 
-export function PersonAvatar({ name, className, solid = false }: { name: string; className?: string; solid?: boolean }) {
-  return <IconTile icon={UserRound} hue={hueFor(name)} size="xs" solid={solid} className={cn("rounded-md", className)} />;
-}
-
-// OrgSwitcher changes the scope of the console. Switching drops every cached query first, so no
-// data from the previous org can render under the new scope.
-export function OrgSwitcher({ org }: { org: string }) {
+// OrgSwitcher sits at the top of the sidebar and changes the scope of the console. Switching
+// drops every cached query first, so no data from the previous org can render under the new scope.
+// In the rail it is the org's tile alone.
+export function OrgSwitcher({ org, rail = false }: { org: string; rail?: boolean }) {
   const orgs = useOrgs();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { t } = useTranslation(["shell", "members"]);
+  const current = orgs.data?.find((o) => o.slug === org);
+  const name = current?.name ?? org;
 
   function switchTo(slug: string) {
     if (slug === org) return;
@@ -46,12 +45,24 @@ export function OrgSwitcher({ org }: { org: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("orgSwitcher.switch")}
-        title={t("orgSwitcher.switch")}
-        className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted outline-none transition-colors duration-[120ms] hover:bg-hover hover:text-text data-[state=open]:bg-hover focus-visible:ring-2 focus-visible:ring-focus max-md:size-11"
+        title={rail ? name : undefined}
+        className={cn(
+          "shrink-0 cursor-pointer rounded-md text-text outline-none transition-colors duration-[120ms] hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus data-[state=open]:bg-hover",
+          rail ? "grid size-9 place-items-center" : "flex h-10 min-w-0 flex-1 items-center gap-2 px-2",
+        )}
       >
-        <ChevronsUpDown className="size-3.5" aria-hidden="true" />
+        <OrgAvatar name={name} solid size="sm" />
+        {rail ? null : (
+          <>
+            <span className="grid min-w-0 flex-1 text-start leading-tight">
+              <span className="truncate text-sm font-medium">{name}</span>
+              {current?.role ? <span className="truncate text-[12px] text-muted">{t(ROLE_KEY[current.role])}</span> : null}
+            </span>
+            <ChevronsUpDown className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+          </>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[240px]">
+      <DropdownMenuContent align="start" side={rail ? "right" : "bottom"} sideOffset={4} className="w-[240px]">
         <DropdownMenuLabel>{t("orgSwitcher.organizations")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {(orgs.data ?? []).map((o) => (

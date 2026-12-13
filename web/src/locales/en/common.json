@@ -62,5 +62,23 @@
     "min": "{{value}} min",
     "h": "{{value}} h",
     "d": "{{value}} d"
-  }
+  },
+  "showSecret": "Show value",
+  "hideSecret": "Hide value",
+  "ctx": {
+    "open": "Open",
+    "code": "Open code",
+    "deployments": "Deployments",
+    "logs": "Logs",
+    "settings": "Settings",
+    "copyName": "Copy name",
+    "copyLink": "Copy link",
+    "copyPath": "Copy path",
+    "copyRow": "Copy row as JSON",
+    "copyValue": "Copy value",
+    "copied": "Copied to clipboard",
+    "newApp": "New app here",
+    "menuFor": "Actions for {{name}}"
+  },
+  "clear": "Clear"
 }

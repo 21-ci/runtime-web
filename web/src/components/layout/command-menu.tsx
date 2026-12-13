@@ -7,6 +7,7 @@ import {
   FolderOpen,
   FolderPlus,
   LayoutDashboard,
+  PanelLeft,
   Plus,
   Settings,
   Shield,
@@ -39,7 +40,7 @@ function settingsIcon(path: string) {
 // CommandMenu is the ⌘K / Ctrl+K palette: actions, navigation, settings, projects and apps.
 // AppShell owns the open state and the shortcut; the items are scoped to the current org.
 export function CommandMenu({ org }: { org: string }) {
-  const { paletteOpen, setPaletteOpen, theme, setTheme } = useShell();
+  const { paletteOpen, setPaletteOpen, theme, setTheme, sidebarExpanded, setSidebarExpanded } = useShell();
   const [createOpen, setCreateOpen] = useState(false);
   const navigate = useNavigate();
   const router = useRouter();
@@ -110,6 +111,13 @@ export function CommandMenu({ org }: { org: string }) {
               className={ITEM}
             >
               <SunMoon className={ICON} aria-hidden="true" /> {t("palette.toggleTheme")}
+            </Command.Item>
+            <Command.Item
+              value={`toggle sidebar ${t("palette.toggleSidebar")}`}
+              onSelect={() => run(() => setSidebarExpanded(!sidebarExpanded))}
+              className={ITEM}
+            >
+              <PanelLeft className={ICON} aria-hidden="true" /> {sidebarExpanded ? t("palette.collapseSidebar") : t("palette.expandSidebar")}
             </Command.Item>
           </Command.Group>
 

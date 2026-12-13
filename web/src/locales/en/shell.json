@@ -3,6 +3,10 @@
     "overview": "Overview",
     "members": "Members",
     "tokens": "Tokens",
+    "board": "Board",
+    "metrics": "Metrics",
+    "security": "Security",
+    "mcp": "MCP",
     "alerts": "Alerts",
     "auditLog": "Audit log",
     "settings": "Settings",
@@ -50,7 +54,8 @@
     "alerts": "Alerts",
     "domains": "Domains",
     "settings": "Instance settings",
-    "runtime": "Runtime"
+    "runtime": "Runtime",
+    "cluster": "Cluster"
   },
   "sidebar": {
     "label": "Sidebar",
@@ -68,7 +73,9 @@
     "openProject": "Open project",
     "projectsFailed": "Could not load projects.",
     "noProjects": "No projects",
-    "noAppsYet": "No apps yet"
+    "noAppsYet": "No apps yet",
+    "collapseProject": "Collapse {{name}}",
+    "expandProject": "Expand {{name}}"
   },
   "top": {
     "skipToContent": "Skip to content",
