@@ -12,5 +12,55 @@
     "key": "API kaliti",
     "internal": "Ichki"
   },
-  "openDeployments": "Joylashtirishlarni ochish"
+  "openDeployments": "Joylashtirishlarni ochish",
+  "edit": "Kodni tahrirlash",
+  "deploy": "Joylashtirish",
+  "open": "Ochish",
+  "icon": {
+    "change": "Belgini almashtirish",
+    "title": "Ilova belgisi",
+    "description": "Ilova uchun belgi va rang tanlang. U ilova nomi yonida ko'rinadi.",
+    "icons": "Belgi",
+    "colors": "Rang",
+    "cancel": "Bekor qilish",
+    "save": "Belgini saqlash",
+    "names": {
+      "box": "Quti",
+      "globe": "Globus",
+      "zap": "Chaqmoq",
+      "rocket": "Raketa",
+      "database": "Ma'lumotlar bazasi",
+      "cloud": "Bulut",
+      "cpu": "Chip",
+      "code": "Kod",
+      "terminal": "Terminal",
+      "bot": "Bot",
+      "bell": "Qo'ng'iroq",
+      "mail": "Pochta",
+      "shopping-cart": "Savat",
+      "credit-card": "Karta",
+      "image": "Rasm",
+      "music": "Musiqa",
+      "chart": "Grafik",
+      "shield": "Qalqon",
+      "key": "Kalit",
+      "link": "Havola",
+      "clock": "Soat",
+      "users": "Odamlar",
+      "heart": "Yurak",
+      "star": "Yulduz"
+    },
+    "hues": {
+      "gray": "Kulrang",
+      "brown": "Jigarrang",
+      "orange": "To'q sariq",
+      "yellow": "Sariq",
+      "green": "Yashil",
+      "blue": "Ko'k",
+      "purple": "Binafsha",
+      "pink": "Pushti",
+      "red": "Qizil",
+      "teal": "Moviy-yashil"
+    }
+  }
 }

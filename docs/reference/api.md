@@ -457,6 +457,18 @@ All routes require `instance.admin`. Every mutation is audited.
 | GET | `/api/admin/backups` | `?cursor` | `200 {items: Backup[]; next_cursor}` | |
 | POST | `/api/admin/backups` | | `202 {id; state}`, audited. There is no route to download or delete a backup: the console's binding cannot reach them | `409 backup_running`, `503 backup_disabled`, `507 insufficient_storage` |
 | POST | `/api/admin/node/drain` | `{confirm: "drain"}` | `202 object` (runtime passthrough) | `422 invalid` (bad confirm) |
+| GET | `/api/admin/cluster` | | `200` runtime cluster view (`mode`, `leader_id`, `term`, `epoch`, `has_quorum`, `warning`, `settings`) | `409 cluster_not_enabled` |
+| POST | `/api/admin/cluster` | `{name, advertise_addr, region?, zone?, priority?: 0..100}` | `201` view, audited as `cluster.create` | `409 cluster_already_member`, `422 invalid` |
+| POST | `/api/admin/cluster/join` | `{token (≤4096 chars), address?, advertise_addr, region?, zone?, priority?}`; addresses are `host[:port]` (IP, `[v6]`, DNS), no scheme, path or userinfo | `202`, audited as `cluster.join` (the token is never recorded) | `400 join_token_*\|cluster_ca_mismatch`, `409 cluster_protocol_mismatch`, `502 cluster_unreachable`, `422 invalid` |
+| POST | `/api/admin/cluster/leave` | | `202`, audited as `cluster.leave` | `409 cluster_not_enabled` |
+| GET | `/api/admin/cluster/nodes` | | `200` node views | |
+| PUT | `/api/admin/cluster/nodes/:id` | `{priority?: 0..100, weight?, role?: "voter"\|"replica"\|"witness", region?, zone?, drain?}` | `200` node, audited as `cluster.node.update` | `404 node_not_found`, `307 not_leader` (`Location`), `422 invalid` |
+| DELETE | `/api/admin/cluster/nodes/:id` | | `204`, audited as `cluster.node.remove` | `404 node_not_found`, `503 no_quorum` |
+| POST | `/api/admin/cluster/join-tokens` | `{role: "voter"\|"replica"\|"witness", ttl_secs?: 1..86400}` | `200 {token; expires_at}` with `Cache-Control: no-store`, audited as `cluster.token.issue` (role and ttl only) | `422 invalid` |
+| PUT | `/api/admin/cluster/settings` | `{expose_heartbeat?, heartbeat_ms?, election_timeout_ms?, auto_failover?, auto_failback?}` (timings positive integers) | `200` settings, audited as `cluster.settings.update` | `422 invalid` |
+| POST | `/api/admin/cluster/leader/transfer` | `{node_id}` | `200`, audited as `cluster.leader.transfer` | `404 node_not_found` |
+| POST | `/api/admin/cluster/promote` | `{node_id, confirm: "PROMOTE <node_id>"}` (passed through unchanged) | `200`, audited as `cluster.promote` | `422 confirmation_mismatch` |
+| GET | `/api/admin/cluster/events` | `?limit` (1..500) | `200` events | `422 invalid` |
 | GET | `/api/admin/domains` | | `200 {items: (Domain & {org: {slug; name}})[]}` | |
 | GET | `/api/admin/audit` | `?org&actor&action&exclude_action&since&until&cursor&limit` (`since`, `until`: RFC 3339, inclusive) | `200 Page<AuditEntry>` (instance-wide) | |
 | GET | `/api/admin/updates` | | `200 {enabled; checked_at: number\|null; items: [{component: "runtime"\|"runtime_web"; repo; current: string\|null; latest: string\|null; outdated; check_failed; check_error: "http_<status>"\|"network"\|"bad_response"\|"unknown"\|null; notes_url: string\|null; commands: {bare; docker: string\|null}\|null}]}` | |
@@ -474,6 +486,9 @@ All routes require `instance.admin`. Every mutation is audited.
 | GET | `/api/admin/telemetry` | | `200 {sending: boolean\|null}`: whether the node sends its daily report; `null` when the node or its binding does not answer | |
 | GET | `/api/admin/settings` | | `200 InstanceSettings` | |
 | PUT | `/api/admin/settings` | `Partial<InstanceSettingsWrite>` | `200 InstanceSettings` | `422 invalid` (`details.fields.password_login_disabled` when SSO-only is enabled with no OAuth/OIDC provider configured; `auth.SetPolicy` returns `Conflict{sso_not_configured}`, and the handler maps it to this 422) |
+
+**Cluster** (the `/api/admin/cluster*` rows above; instance admin only): they proxy the runtime control API. Runtime errors keep their status and `code` (`not_leader` stays `307` with `Location`), and a mutation is audited only after the runtime accepts it.
+
 
 ```ts
 type Usage = { app: string | null /* slug, null if deleted */; day: string; invocations: number;

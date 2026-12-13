@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { QueryError } from "@/components/features/empty/query-error";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/input";
+import { Input, Switch } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
@@ -240,13 +240,10 @@ function BrandingForm({ branding, onStale }: { branding: Branding; onStale: () =
         </div>
 
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             name="hide_powered_by"
             checked={draft.hide_powered_by}
             onChange={(e) => set("hide_powered_by", e.target.checked)}
-            className="size-4"
           />
           {t("fields.hidePoweredBy", { name: UPSTREAM_NAME })}
         </label>

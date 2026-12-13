@@ -18,6 +18,7 @@ import { ConnectGit, useNoGitLink } from "@/components/features/git/connect-git"
 import { QueryError } from "@/components/features/empty/query-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { type ContextMenuEntry } from "@/components/ui/context-menu";
 import { useCan } from "@/hooks/authz";
 import {
   Dialog,
@@ -40,6 +41,7 @@ import { formatDateTime, formatDuration, formatRelative } from "@/lib/format";
 
 import { migrationRefused, MigrationsCard, PromotePreflight } from "./migrations";
 
+import { Checkbox } from "@/components/ui/input";
 import {
   type BuildState,
   type Version,
@@ -192,6 +194,18 @@ export function DeploymentsView({
     );
   };
 
+  const versionMenu = (v: Version): ContextMenuEntry[] => {
+    const rollback = liveVersion !== null && v.version < liveVersion;
+    return [
+      { label: t("buildLogFor", { version: v.version }), onSelect: () => setLogVersion(v.version) },
+      ...(!v.live ? [{ label: t("diffFor", { version: v.version }), onSelect: () => setDiffVersion(v.version) }] : []),
+      ...(deploy && v.build_state === "failed" ? [{ label: t("rebuildFor", { version: v.version }), disabled: rebuild.isPending, onSelect: () => rebuild.mutate(v.version, { onSuccess: () => setLogVersion(v.version) }) }] : []),
+      ...(deploy && !v.live
+        ? [{ label: rollback ? t("rollbackFor", { version: v.version }) : t("promoteFor", { version: v.version }), disabled: v.build_state !== "ready" || !etag, onSelect: () => setPromoteTarget(v) }]
+        : []),
+    ];
+  };
+
   // A version made by a switch has no author or git commit of its own: its source is the version it was switched from.
   const switchedFrom = (r: HistoryRow): number | null => {
     if (r.type === "switch") return r.item.source?.version ?? null;
@@ -291,12 +305,20 @@ export function DeploymentsView({
           </button>
         </p>
       ) : null}
+      {liveVersion !== null ? (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-panel p-3 text-sm md:hidden">
+          <span className="flex items-center gap-2 font-medium">
+            {t("liveNow", { version: liveVersion })}
+          </span>
+        </div>
+      ) : null}
       <DataTable
         label={t("title")}
         columns={columns}
         rows={rows}
         rowKey={(r) => r.key}
         count={t("count", { count: rows.length })}
+        rowMenu={(r) => (r.type === "version" ? versionMenu(r.version) : [])}
         toolbar={
           <>
             <FilterSelect label={t("filter.state")} value={active.state ?? ALL} onChange={(v) => setFilter("state", v)} options={(["ready", "building", "failed"] satisfies StateFilter[]).map((v) => ({ value: v, label: t(`state.${v}`) }))} allLabel={t("filter.allStates")} />
@@ -360,10 +382,18 @@ export function DeploymentsView({
             </>
           ) : (
             <>
+              {migrations.isError && !isRollback ? (
+                <div role="alert" className="flex flex-col items-start gap-2 text-sm">
+                  <p className="text-danger-text">{t("migrationsUnavailable")}</p>
+                  <Button type="button" variant="secondary" size="sm" disabled={migrations.isFetching} onClick={() => void migrations.refetch()}>
+                    {t("common:retry")}
+                  </Button>
+                </div>
+              ) : null}
               {pendingNames.length > 0 && !isRollback ? <PromotePreflight check={dryRun} /> : null}
               {isRollback && target ? <RollbackChecklist org={org} app={app} version={target.version} /> : null}
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={closeSockets} onChange={(e) => setCloseSockets(e.target.checked)} />
+                <Checkbox checked={closeSockets} onChange={(e) => setCloseSockets(e.target.checked)} />
                 {t("platform:promote.closeSockets")}
               </label>
               <DialogFooter>
@@ -371,7 +401,7 @@ export function DeploymentsView({
                   {t("common:cancel")}
                 </Button>
                 <Button
-                  disabled={promote.isPending || !etag || (needsCheck && (dryRun.isPending || migrationRefused(dryRun.error)))}
+                  disabled={promote.isPending || !etag || (migrations.isError && !isRollback) || (needsCheck && (dryRun.isPending || migrationRefused(dryRun.error)))}
                   onClick={() => {
                     if (!target || !etag) return;
                     promote.mutate({ version: target.version, etag, closeSockets }, { onSuccess: (s) => setSwitchId(s.id) });
@@ -425,7 +455,10 @@ function BuildLogDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation(["versions", "common"]);
-  const log = useBuildLog(org, app, version ?? 0, version !== null);
+  const versionsQ = useVersions(org, app);
+  const state = versionsQ.data?.find((v) => v.version === version)?.build_state;
+  const building = state === "pending" || state === "fetching" || state === "building";
+  const log = useBuildLog(org, app, version ?? 0, version !== null, building);
   return (
     <Sheet open={version !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="flex w-full flex-col gap-3 p-4 sm:max-w-2xl">
@@ -436,9 +469,14 @@ function BuildLogDialog({
         {log.isPending ? (
           <Skeleton className="h-24 w-full" />
         ) : log.isError ? (
-          <p className="text-sm text-muted">{t("buildLogError")}</p>
+          <div role="alert" className="flex flex-col items-start gap-2 text-sm">
+            <p className="text-muted">{t("buildLogError")}</p>
+            <Button type="button" variant="secondary" size="sm" disabled={log.isFetching} onClick={() => void log.refetch()}>
+              {t("common:retry")}
+            </Button>
+          </div>
         ) : log.data.length === 0 ? (
-          <p className="text-sm text-muted">{t("buildLogEmpty")}</p>
+          <p className="text-sm text-muted" role="status">{building ? t("buildLogWaiting") : t("buildLogEmpty")}</p>
         ) : (
           <>
             <div>
@@ -543,10 +581,13 @@ function DiffDialog({
   const open = version !== null;
   const candidate = useFiles(org, app, version ?? 0, open);
   const live = useFiles(org, app, undefined, open);
-  const loading = candidate.isPending || live.isPending;
+  const failed = candidate.isError || live.isError;
+  const loading = !failed && (candidate.isPending || live.isPending);
+  // A WASM component has no source to compare; say so instead of reporting "no differences".
+  const noSource = !failed && !loading && (candidate.data?.kind === "wasm" || live.data?.kind === "wasm");
 
   let rows: { path: string; status: "added" | "removed" | "changed" }[] = [];
-  if (!loading && candidate.data && live.data) {
+  if (!loading && !failed && !noSource && candidate.data && live.data) {
     const a = candidate.data.files;
     const b = live.data.files;
     const paths = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
@@ -566,6 +607,23 @@ function DiffDialog({
         </DialogHeader>
         {loading ? (
           <Skeleton className="h-24 w-full" />
+        ) : failed ? (
+          <div role="alert" className="flex flex-col items-start gap-2 text-sm">
+            <p className="text-danger-text">{t("diffFailed", { version: version ?? "" })}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                if (candidate.isError) void candidate.refetch();
+                if (live.isError) void live.refetch();
+              }}
+            >
+              {t("common:retry")}
+            </Button>
+          </div>
+        ) : noSource ? (
+          <p className="text-sm text-muted">{t("diffNoSource")}</p>
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted">{t("diffEmpty")}</p>
         ) : (

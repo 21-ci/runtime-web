@@ -23,6 +23,7 @@ import { useVersions } from "@/components/features/deployments/use-versions";
 
 import { ConnectGit, useNoGitLink } from "@/components/features/git/connect-git";
 import { NewBranchDialog } from "./new-branch-dialog";
+import { Checkbox } from "@/components/ui/input";
 import {
   type Branch,
   type Switch,
@@ -440,7 +441,7 @@ function SwitchDialog({
           <>
             <Preflight data={preflight.data} branch={branch} />
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={closeSockets} onChange={(e) => setCloseSockets(e.target.checked)} />
+              <Checkbox checked={closeSockets} onChange={(e) => setCloseSockets(e.target.checked)} />
               {t("preflight.closeSockets")}
             </label>
           </>

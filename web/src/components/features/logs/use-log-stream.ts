@@ -32,8 +32,13 @@ export function retryDelay(attempt: number): number {
   return Math.min(RETRY_BASE_MS * 2 ** attempt, RETRY_MAX_MS);
 }
 
+// Lines normally arrive in seq order. After a reconnect at a lower level the replay brings older
+// seqs, so they are merged in rather than appended.
 function append(prev: LogLine[], add: LogLine[]): LogLine[] {
-  return [...prev, ...add].slice(-MAX_LINES);
+  const next = [...prev, ...add];
+  const last = prev.length > 0 ? prev[prev.length - 1].seq : -Infinity;
+  if (add.some((l) => l.seq < last)) next.sort((a, b) => a.seq - b.seq);
+  return next.slice(-MAX_LINES);
 }
 
 function parseData<T>(raw: unknown): T | null {
@@ -62,9 +67,9 @@ export function useLogStream(org: string, app: string, level: LogLevel, enabled 
   const [generation, setGeneration] = useState(0);
   const attemptRef = useRef(0);
 
-  // A new stream (org, app or level changed) starts from empty state; reset during render rather
-  // than synchronously inside the effect.
-  const streamKey = `${org}\u0000${app}\u0000${level}`;
+  // A new stream (org or app changed) starts from empty state; reset during render rather than
+  // synchronously inside the effect. A level change reconnects but keeps what was already read.
+  const streamKey = `${org}\u0000${app}`;
   const [activeKey, setActiveKey] = useState(streamKey);
   if (activeKey !== streamKey) {
     setActiveKey(streamKey);

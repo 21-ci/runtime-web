@@ -1,4 +1,5 @@
 {
+  "liveNow": "v{{version}} ishlayapti",
   "title": "Joylashtirishlar",
   "description": "Ilovaning har bir yigʻilishi va ular orasidagi har bir almashtirish, eng yangisi birinchi. Tayyor versiyani joriy qiling yoki oldingisiga qayting.",
   "versionLabel": "v{{version}}",
@@ -37,10 +38,14 @@
   "notFoundDescription": "Oʻchirilgan boʻlishi yoki sizda kirish huquqi yoʻq boʻlishi mumkin.",
   "buildLogTitle": "Yigʻish jurnali, {{version}}-versiya",
   "buildLogError": "Yigʻish jurnalini yuklab boʻlmadi.",
+  "migrationsUnavailable": "Bu joylash migratsiyalarini tekshirib boʻlmadi, shuning uchun uni hozircha jonli qilib boʻlmaydi.",
+  "buildLogWaiting": "Build chiqishi kutilmoqda…",
   "buildLogEmpty": "Yigʻish chiqishi yoʻq.",
   "buildLogLines": "Yigʻish jurnali qatorlari",
   "diffTitle": "{{version}}-versiya ishlayotgan versiya bilan solishtirildi",
   "diffEmpty": "Ishlayotgan versiyadan farqlar yoʻq.",
+  "diffFailed": "{{version}}-versiyani ishlayotgan versiya bilan solishtirish uchun fayllarni yuklab boʻlmadi.",
+  "diffNoSource": "Bu kompilyatsiya qilingan WebAssembly komponenti, solishtirish uchun manba yoʻq.",
   "diffStatus": {
     "added": "qoʻshilgan",
     "removed": "oʻchirilgan",

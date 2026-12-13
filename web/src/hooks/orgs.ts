@@ -43,7 +43,39 @@ export type Usage = {
   egress_bytes: number;
   storage_bytes: number;
 };
-export type Template = "http" | "cron" | "queue" | "sqlite-crud";
+export type Template =
+  | "http" | "cron" | "queue" | "sqlite-crud" | "website" | "shortener" | "rest-api" | "kv-counter" | "telegram-webhook"
+  | "wasm-js-hello" | "wasm-js-json-api" | "wasm-rust-hello";
+
+/** What the console can do for new apps; `wasm_build` is false when it runs on its runtime (no JS → WASM compiler). */
+export function useAppCapabilities(org: string) {
+  return useQuery({
+    queryKey: ["app-capabilities", org],
+    queryFn: () => api.get<{ wasm_build: boolean }>(`/orgs/${enc(org)}/app-capabilities`),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export interface AppIconChoice {
+  icon: string;
+  hue: string;
+}
+
+/** The icon the org's apps were given, by app slug. */
+export function useAppIcons(org: string) {
+  return useQuery({
+    queryKey: ["app-icons", org],
+    queryFn: () => api.get<{ items: Record<string, AppIconChoice> }>(`/orgs/${enc(org)}/app-icons`).then((r) => r.items),
+  });
+}
+
+export function useSetAppIcon(org: string, app: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (choice: AppIconChoice) => api.put<void>(`/orgs/${enc(org)}/apps/${enc(app)}/icon`, choice),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app-icons", org] }),
+  });
+}
 
 export function useOrgs() {
   return useQuery({

@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { GithubAppRepoPicker, type GithubAppSelection } from "./github-app-repo-picker";
@@ -10,7 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Checkbox, Input } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { SectionCard } from "@/components/ui/section-card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -65,7 +66,7 @@ export function GitSettings({ org, app }: { org: string; app: string }) {
           <>
             <LinkSummary org={org} app={app} link={link} />
             <RulesEditor key={JSON.stringify(rules)} org={org} app={app} rules={rules} />
-            <Deliveries items={deliveries} />
+            <Deliveries items={deliveries} onRefresh={() => void git.refetch()} refreshing={git.isFetching} />
             <PreviewsToggle org={org} app={app} enabled={link.previews === true} />
           </>
         ) : (
@@ -89,6 +90,8 @@ function LinkForm({ org, app, onCreated }: { org: string; app: string; onCreated
   const [branch, setBranch] = useState("main");
   const [subdir, setSubdir] = useState("");
   const [token, setToken] = useState("");
+  // Linking must not change what is live: building every push live is an explicit choice.
+  const [autoPromote, setAutoPromote] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const msg = (name: string) => {
@@ -117,7 +120,7 @@ function LinkForm({ org, app, onCreated }: { org: string; app: string; onCreated
     if (!selection) return;
     setFormError(null);
     create.mutate(
-      { provider: "github", base_url: "https://github.com", installation_id: selection.installation_id, repo: selection.repo, branch: selection.branch, auto_promote: true },
+      { provider: "github", base_url: "https://github.com", installation_id: selection.installation_id, repo: selection.repo, branch: selection.branch, auto_promote: autoPromote },
       { onSuccess: onCreated, onError: (err) => setFormError(errorMessage(err)) },
     );
   };
@@ -132,7 +135,7 @@ function LinkForm({ org, app, onCreated }: { org: string; app: string; onCreated
       return;
     }
     create.mutate(
-      { provider, base_url: baseUrl, repo, branch, auto_promote: true, ...(subdir ? { subdir } : {}), ...(token ? { token } : {}) },
+      { provider, base_url: baseUrl, repo, branch, auto_promote: autoPromote, ...(subdir ? { subdir } : {}), ...(token ? { token } : {}) },
       {
         onSuccess: onCreated,
         onError: (err) => {
@@ -151,6 +154,7 @@ function LinkForm({ org, app, onCreated }: { org: string; app: string; onCreated
       <form onSubmit={submitApp} className="flex max-w-xl flex-col gap-4">
         <p className="text-sm text-muted">{t("empty")}</p>
         <GithubAppRepoPicker org={org} onChange={onPick} />
+        <AutoPromoteOption checked={autoPromote} onChange={setAutoPromote} />
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="secondary" disabled={connecting} onClick={connectGithub}>{t("githubApp.connect")}</Button>
           <Button type="submit" disabled={create.isPending || !selection}>{t("create")}</Button>
@@ -181,27 +185,45 @@ function LinkForm({ org, app, onCreated }: { org: string; app: string; onCreated
       <Field id="git-branch" label={t("branch")} value={branch} onChange={setBranch} required error={msg("branch")} />
       <Field id="git-subdir" label={t("subdir")} value={subdir} onChange={setSubdir} error={msg("subdir")} />
       <Field id="git-token" label={t("token")} hint={t("tokenHint")} value={token} onChange={setToken} type="password" error={msg("token")} />
+      <AutoPromoteOption checked={autoPromote} onChange={setAutoPromote} />
       {formError ? <p role="alert" className="text-sm text-danger">{formError}</p> : null}
       <div><Button type="submit" disabled={create.isPending}>{t("create")}</Button></div>
     </form>
   );
 }
 
+function AutoPromoteOption({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  const { t } = useTranslation("git");
+  return (
+    <label className="flex items-start gap-2 text-sm">
+      <Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5" />
+      <span>
+        {t("autoPromote")}
+        <span className="block text-xs text-muted">{t("autoPromoteHint")}</span>
+      </span>
+    </label>
+  );
+}
+
 function Field(p: { id: string; label: string; hint?: string; value: string; onChange: (v: string) => void; required?: boolean; placeholder?: string; type?: string; error?: string | undefined }) {
+  const invalid = p.error ? { "aria-invalid": true, "aria-describedby": `${p.id}-error` } : {};
+  const placeholder = p.placeholder ? { placeholder: p.placeholder } : {};
+  const field = {
+    id: p.id,
+    value: p.value,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => p.onChange(e.target.value),
+    autoComplete: "off" as const,
+    required: Boolean(p.required),
+    ...invalid,
+    ...placeholder,
+  };
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={p.id}>{p.label}</Label>
-      <Input
-        id={p.id}
-        value={p.value}
-        onChange={(e) => p.onChange(e.target.value)}
-        autoComplete="off"
-        {...(p.required ? { required: true } : {})}
-        {...(p.placeholder ? { placeholder: p.placeholder } : {})}
-        {...(p.type ? { type: p.type } : {})}
-      />
+      {/* A password or a token is masked until the user reveals it. */}
+      {p.type === "password" ? <SecretInput {...field} /> : <Input {...field} type={p.type} />}
       {p.hint ? <p className="text-xs text-muted">{p.hint}</p> : null}
-      {p.error ? <p role="alert" className="text-sm text-danger">{p.error}</p> : null}
+      {p.error ? <p id={`${p.id}-error`} role="alert" className="text-sm text-danger-text">{p.error}</p> : null}
     </div>
   );
 }
@@ -232,7 +254,7 @@ function PreviewsToggle({ org, app, enabled }: { org: string; app: string; enabl
   const update = useUpdateGitLink(org, app);
   return (
     <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" checked={enabled} disabled={update.isPending} onChange={(e) => update.mutate({ previews: e.target.checked })} />
+      <Checkbox checked={enabled} disabled={update.isPending} onChange={(e) => update.mutate({ previews: e.target.checked })} />
       {t("previews.enable")}
     </label>
   );
@@ -281,7 +303,7 @@ function RulesEditor({ org, app, rules }: { org: string; app: string; rules: Git
           <Input aria-label={t("pattern")} placeholder="feature/*" className="w-48" value={r.ref_pattern} onChange={(e) => change(i, { ref_pattern: e.target.value })} />
           <Input aria-label={t("branchName")} placeholder="staging" className="w-40" value={r.branch_name} onChange={(e) => change(i, { branch_name: e.target.value })} />
           <label className="flex items-center gap-2 text-sm" title={t("autoSwitchHint")}>
-            <input type="checkbox" checked={r.auto_switch} onChange={(e) => change(i, { auto_switch: e.target.checked })} />
+            <Checkbox checked={r.auto_switch} onChange={(e) => change(i, { auto_switch: e.target.checked })} />
             {t("autoSwitch")}
           </label>
           {r.paused ? (
@@ -291,7 +313,7 @@ function RulesEditor({ org, app, rules }: { org: string; app: string; rules: Git
             </>
           ) : null}
           <Button size="icon" variant="ghost" aria-label={t("removeRule", { pattern: r.ref_pattern })} onClick={() => setDraft(draft.filter((_, j) => j !== i))}>
-            <Trash2 className="size-4" aria-hidden />
+            <Trash2 aria-hidden />
           </Button>
         </div>
       ))}
@@ -304,12 +326,15 @@ function RulesEditor({ org, app, rules }: { org: string; app: string; rules: Git
   );
 }
 
-function Deliveries({ items }: { items: GitDelivery[] }) {
+function Deliveries({ items, onRefresh, refreshing }: { items: GitDelivery[]; onRefresh: () => void; refreshing: boolean }) {
   const { t } = useTranslation("git");
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{t("deliveries")}</h3>
-      {items.length === 0 ? <p className="text-sm text-muted">{t("noDeliveries")}</p> : null}
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{t("deliveries")}</h3>
+        <Button type="button" size="sm" variant="secondary" disabled={refreshing} onClick={onRefresh}>{t("refreshDeliveries")}</Button>
+      </div>
+      {items.length === 0 ? <p className="text-sm text-muted" role="status">{t("noDeliveries")}</p> : null}
       <ul className="flex flex-col gap-1 text-sm">
         {items.map((d) => (
           <li key={`${d.ref}:${d.sha}`} className="flex flex-wrap items-center gap-3">

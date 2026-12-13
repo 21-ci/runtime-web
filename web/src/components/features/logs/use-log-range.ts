@@ -13,7 +13,7 @@ type RangePage = { lines: LogLine[]; next: number | null };
 // runtime answers oldest first, so the next page starts at the last line's time; seq drops what the two share.
 async function readPage(url: string, since: number, signal: AbortSignal): Promise<RangePage> {
   const res = await fetch(url, { signal, credentials: "same-origin" });
-  if (!res.ok || !res.body) throw new ApiError(res.status, "log_range_failed", await res.text());
+  if (!res.ok || !res.body) throw new ApiError(res.status, "log_range_failed", `HTTP ${res.status}`);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   const lines: LogLine[] = [];
   let tail = "";

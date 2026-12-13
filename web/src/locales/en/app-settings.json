@@ -1,4 +1,7 @@
 {
+  "leave": {"title": "Discard unsaved changes?", "description": "Changes in this section haven't been saved. If you leave now they are lost.", "confirm": "Discard and leave"},
+  "dangerRestricted": "Deleting this app needs a role that can delete apps.",
+  "backToGeneral": "Back to General",
   "page": {
     "title": "Settings",
     "description": "{{name}} · {{environment}}",
@@ -30,8 +33,8 @@
       "building": "building",
       "pending": "pending"
     },
-    "tier": "tier {{tier}}",
-    "inflight": "{{count}} in flight"
+    "tier": "Tier: {{tier}}",
+    "inflight": "In flight: {{count}}"
   },
   "access": {
     "title": "Access",
@@ -64,18 +67,6 @@
     "formLabel": "Callers settings",
     "save": "Save callers",
     "saved": "Callers saved"
-  },
-  "scaling": {
-    "title": "Scaling",
-    "description": "How many instances run, from idle to peak.",
-    "min": "Min instances",
-    "max": "Max instances",
-    "formLabel": "Scaling settings",
-    "minInvalid": "Use a whole number, 0 or more.",
-    "maxInvalid": "Use a whole number, 1 or more.",
-    "maxBelowMin": "Max must be at least min.",
-    "save": "Save scaling",
-    "saved": "Scaling saved"
   },
   "limits": {
     "title": "Limits",
@@ -166,5 +157,10 @@
   "integrations": {
     "domains": "Custom domains",
     "domainsHint": "Serve this app from your own hostnames."
+  },
+  "instances": {
+    "title": "Instances",
+    "description": "How many instances run is set by the instance admin, with the rest of the cluster.",
+    "open": "Open instance admin"
   }
 }

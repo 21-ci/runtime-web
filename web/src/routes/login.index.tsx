@@ -121,6 +121,14 @@ function LoginPage() {
         </div>
       ) : null}
 
+      {passwordVisible && providers.data && providers.data.providers.length > 0 ? (
+        <div className="mb-4 flex items-center gap-3 text-[12px] uppercase tracking-wide text-faint" aria-hidden="true">
+          <span className="h-px flex-1 bg-line" />
+          {t("login.or")}
+          <span className="h-px flex-1 bg-line" />
+        </div>
+      ) : null}
+
       {passwordVisible && providers.data ? (
         <AuthForm errors={errors} onSubmit={onSubmit}>
           <FormField

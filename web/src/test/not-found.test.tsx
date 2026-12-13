@@ -30,7 +30,7 @@ describe("not found", () => {
     renderAt("/acme/apps/does-not-exist");
     expect(await screen.findByText("App not found")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /back to the organization/i })).toHaveAttribute("href", "/acme");
-    expect(screen.queryByRole("group", { name: /app navigation/i })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: /app navigation/i })).toBeNull();
     expect(screen.queryByText("does-not-exist")).toBeNull();
   });
 });

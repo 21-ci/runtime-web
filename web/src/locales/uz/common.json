@@ -62,5 +62,27 @@
     "min": "{{value}} daq",
     "h": "{{value}} soat",
     "d": "{{value}} kun"
-  }
+  },
+  "showSecret": "Qiymatni ko‘rsatish",
+  "hideSecret": "Qiymatni yashirish",
+  "sortBy": "Saralash",
+  "sortNone": "Ustunni tanlang",
+  "sortAsc": "Oʻsish tartibida, kamayishga oʻtkazish",
+  "sortDesc": "Kamayish tartibida, oʻsishga oʻtkazish",
+  "ctx": {
+    "open": "Ochish",
+    "code": "Kodni ochish",
+    "deployments": "Joylashtirishlar",
+    "logs": "Jurnallar",
+    "settings": "Sozlamalar",
+    "copyName": "Nomni nusxalash",
+    "copyLink": "Havolani nusxalash",
+    "copyPath": "Yo‘lni nusxalash",
+    "copyRow": "Qatorni JSON sifatida nusxalash",
+    "copyValue": "Qiymatni nusxalash",
+    "copied": "Buferga nusxalandi",
+    "newApp": "Bu yerda yangi ilova",
+    "menuFor": "{{name}} amallari"
+  },
+  "clear": "Tozalash"
 }

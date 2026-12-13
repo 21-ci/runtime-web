@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setCsrfToken } from "@/lib/api";
 import { server } from "@/test/msw";
@@ -8,10 +8,19 @@ import { renderAt } from "@/test/render";
 import { useShellHandlers } from "@/test/shell-fixtures";
 
 import { useAppHandlers } from "../app-header/fixtures";
+import { FakeEventSource } from "../logs/fake-event-source";
 
 beforeEach(() => {
   setCsrfToken("csrf-token-1");
+  FakeEventSource.instances = [];
+  vi.stubGlobal("EventSource", FakeEventSource);
+  server.use(
+    http.get("/api/orgs/:org/apps/:app/domains", () => HttpResponse.json({ items: [] })),
+    http.get("/api/orgs/:org/apps/:app/files", () => HttpResponse.json({ version: 2, entry: "main.ts", files: { "main.ts": "export default {}" }, read_only: false, kind: "ts" })),
+  );
 });
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("app overview", () => {
   const versions = [
@@ -35,11 +44,13 @@ describe("app overview", () => {
     const stats = await screen.findByRole("region", { name: "Last hour" });
     expect(await within(stats).findByText("42")).toBeInTheDocument();
     expect(within(stats).getByText("80 ms")).toBeInTheDocument();
-    expect(within(stats).getByText("5.0%")).toBeInTheDocument();
+    expect(within(stats).getByText("Errors").nextElementSibling).toHaveTextContent("2");
+    expect(within(stats).getByText("Versions (all time)").nextElementSibling).toHaveTextContent("2");
+    expect(within(stats).getByText("Versions (all time)")).toBeInTheDocument();
     expect(asked).toBe("?window=1h");
   });
 
-  it("replaces the tiles with one sentence when there were no requests", async () => {
+  it("keeps zero request metrics and deployment count visible when traffic is empty", async () => {
     useShellHandlers();
     useAppHandlers();
     withVersions();
@@ -47,7 +58,8 @@ describe("app overview", () => {
     renderAt("/acme/apps/hello");
     const stats = await screen.findByRole("region", { name: "Last hour" });
     expect(await within(stats).findByText("No requests in the last hour.")).toBeInTheDocument();
-    expect(within(stats).queryByText("p95")).not.toBeInTheDocument();
+    expect(within(stats).getByText("Versions (all time)")).toBeInTheDocument();
+    expect(within(stats).getAllByText("0")).toHaveLength(2);
     expect(within(stats).getByRole("link", { name: "View logs" })).toHaveAttribute("href", "/acme/apps/hello/logs");
   });
 
@@ -82,6 +94,22 @@ describe("app overview", () => {
     expect(within(card).getAllByText("Build failed")).toHaveLength(4);
     expect(within(card).queryByText("Raw")).not.toBeInTheDocument();
     expect(within(card).getByRole("link", { name: "View all" })).toHaveAttribute("href", "/acme/apps/hello/deployments");
+  });
+
+  it("connects overview operations to real app pages and shows saved source metadata", async () => {
+    useShellHandlers();
+    useAppHandlers();
+    withVersions();
+    renderAt("/acme/apps/hello");
+    const source = await screen.findByRole("region", { name: "Source" });
+    expect(within(source).getByRole("link", { name: "Edit code" })).toHaveAttribute("href", "/acme/apps/hello/code");
+    expect(await within(source).findByText("main.ts")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Live logs" })).toBeInTheDocument();
+    const logs = screen.getByRole("region", { name: "Live logs" });
+    expect(within(logs).queryByRole("button", { name: /clear/i })).toBeNull();
+    expect(within(logs).queryByRole("button", { name: /export/i })).toBeNull();
+    const domains = screen.getByRole("region", { name: "Domains" });
+    expect(within(domains).getByRole("link", { name: "Manage" })).toHaveAttribute("href", "/acme/apps/hello/domains");
   });
 
   it("leaves identity, the code list and the data export to other pages", async () => {

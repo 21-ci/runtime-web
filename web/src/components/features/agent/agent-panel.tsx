@@ -41,11 +41,13 @@ export function AgentPanel({
   role,
   open,
   onOpenChange,
+  initialPrompt = "",
 }: {
   org: string;
   role: OrgRole;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialPrompt?: string;
 }) {
   const { t } = useTranslation("agent");
   const canConfigure = role === "owner" || role === "admin";
@@ -53,7 +55,7 @@ export function AgentPanel({
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
   const [messages, setMessages] = useState<AgentMessage[]>([]);
   const [pending, setPending] = useState<PendingAction[]>([]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialPrompt);
   const [chatError, setChatError] = useState<string | null>(null);
   const chat = useAgentChat(org);
   const endRef = useRef<HTMLDivElement>(null);

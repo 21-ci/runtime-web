@@ -63,6 +63,8 @@ export function useShellHandlers(logoutSpy?: () => void) {
         : HttpResponse.json(me),
     ),
     http.get("/api/orgs", () => HttpResponse.json({ items: orgs })),
+    http.get("/api/orgs/:org/app-capabilities", () => HttpResponse.json({ wasm_build: false })),
+    http.get("/api/orgs/:org/app-icons", () => HttpResponse.json({ items: {} })),
     http.get("/api/orgs/:org/projects", ({ params }) =>
       HttpResponse.json({ items: params.org === "acme" ? projects : [] }),
     ),

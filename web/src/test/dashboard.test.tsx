@@ -23,6 +23,7 @@ const audit = [
 
 function dashboardHandlers(opts: { audit?: unknown[] } = {}) {
   server.use(
+    http.get("/api/orgs/:org/apps/:app/domains", () => HttpResponse.json({ items: [] })),
     http.get("/api/orgs/:org/audit", () => HttpResponse.json({ items: opts.audit ?? audit, next_cursor: null })),
     http.get("/api/orgs/:org/apps/:app/versions", () =>
       HttpResponse.json({ items: [{ version: 1, build_state: "ready", live: true, source_digest: null, failure: null, author: null, created_at: Date.now() - 3_600_000 }] }),
@@ -33,7 +34,55 @@ function dashboardHandlers(opts: { audit?: unknown[] } = {}) {
 beforeEach(() => setCsrfToken(null));
 
 describe("org dashboard", { timeout: 15_000 }, () => {
-  it("shows four compact quick actions", async () => {
+  it("opens the agent with the typed prompt without sending it", async () => {
+    useShellHandlers();
+    dashboardHandlers();
+    renderAt("/acme");
+    const prompt = await screen.findByRole("textbox", { name: "Ask Runtime AI" });
+    await userEvent.type(prompt, "Inspect my app logs");
+    await userEvent.click(screen.getByRole("button", { name: "Run" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("textbox")).toHaveValue("Inspect my app logs");
+  });
+
+  it("fills the inline prompt from a suggestion", async () => {
+    useShellHandlers();
+    dashboardHandlers();
+    renderAt("/acme");
+    await userEvent.click(await screen.findByRole("button", { name: "Inspect quotas across projects" }));
+    expect(screen.getByRole("textbox", { name: "Ask Runtime AI" })).toHaveValue("Inspect quotas across projects");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows API-backed quick access columns", async () => {
+    useShellHandlers();
+    dashboardHandlers();
+    server.use(http.get("/api/orgs/:org/apps/:app/domains", () => HttpResponse.json({ items: [{ id: "d1", host: "hello.example.test", app: "hello", status: "active" }] })));
+    renderAt("/acme");
+    const domains = await screen.findByRole("region", { name: "Domains" });
+    expect(await within(domains).findByRole("link", { name: "hello.example.test" })).toHaveAttribute("href", "/acme/apps/hello/domains");
+    const recent = screen.getByRole("region", { name: "Recents" });
+    expect(await within(recent).findByText(/App create/)).toBeInTheDocument();
+  });
+
+  it("offers an Add domain link when no domains exist", async () => {
+    useShellHandlers();
+    dashboardHandlers();
+    renderAt("/acme");
+    const domains = await screen.findByRole("region", { name: "Domains" });
+    expect(await within(domains).findByRole("link", { name: "Add domain" })).toHaveAttribute("href", expect.stringMatching(/^\/acme\/apps\/[^/]+\/domains$/));
+  });
+
+  it("puts New project and New app on the Projects heading row", async () => {
+    useShellHandlers();
+    dashboardHandlers();
+    renderAt("/acme");
+    const grid = await screen.findByRole("region", { name: "Projects" });
+    const actions = await within(grid).findByRole("region", { name: "Quick actions" });
+    expect(within(actions).getByRole("button", { name: "New project" })).toBeInTheDocument();
+  });
+
+  it("shows project creation actions", async () => {
     useShellHandlers();
     dashboardHandlers();
     renderAt("/acme");
@@ -41,8 +90,6 @@ describe("org dashboard", { timeout: 15_000 }, () => {
     // New project is owner/admin only, so it appears once the org role has loaded.
     await within(actions).findByRole("button", { name: "New project" });
     expect(within(actions).getByRole("link", { name: "New app" })).toHaveAttribute("href", "/acme/apps/new");
-    expect(within(actions).getByRole("link", { name: "Invite member" })).toBeInTheDocument();
-    expect(within(actions).getByRole("link", { name: "Create token" })).toBeInTheDocument();
     expect(within(actions).queryByText("Add domain")).not.toBeInTheDocument();
   });
 
@@ -123,10 +170,11 @@ describe("apps page", { timeout: 15_000 }, () => {
     useShellHandlers();
     server.use(http.get("/api/orgs/:org/apps", () => HttpResponse.json({ items: more, next_cursor: null })));
     renderAt("/acme/apps");
-    await screen.findByRole("link", { name: "Worker" });
-    await userEvent.click(screen.getByRole("button", { name: "App" }));
-    await userEvent.click(screen.getByRole("button", { name: "App" }));
-    const names = screen.getAllByRole("link").filter((l) => /^(Hello|Worker)$/.test(l.textContent ?? "") && l.closest("tr"));
+    const table = await screen.findByRole("table", { name: "Apps" });
+    await within(table).findByRole("link", { name: "Worker" });
+    await userEvent.click(within(table).getByRole("button", { name: "App" }));
+    await userEvent.click(within(table).getByRole("button", { name: "App" }));
+    const names = within(table).getAllByRole("link").filter((l) => /^(Hello|Worker)$/.test(l.textContent ?? "") && l.closest("tr"));
     expect(names.map((l) => l.textContent)).toEqual(["Worker", "Hello"]);
   });
 });

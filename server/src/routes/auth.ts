@@ -11,6 +11,7 @@ import { totpEnabled } from "../auth/totp.ts";
 import { dbOf, userJson, type SessionUser } from "../auth/types.ts";
 import type { RequestContext, Router } from "../http/router.ts";
 import { json, noContent, readJson } from "../http/json.ts";
+import { registerAvatar } from "./avatar.ts";
 import { registerMe } from "./me.ts";
 import { registerOAuth } from "./oauth.ts";
 import { registerSetup } from "./setup.ts";
@@ -63,5 +64,6 @@ export function registerAuth(r: Router, deps: Deps): void {
   );
 
   registerMe(r, deps);
+  registerAvatar(r, deps);
   registerOAuth(r, deps);
 }

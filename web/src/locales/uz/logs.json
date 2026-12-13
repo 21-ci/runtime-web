@@ -1,4 +1,5 @@
 {
+  "filterOverride": "Filtr qidiruv matni bilan berilgan: daraja {{level}}, tur {{kind}}. U yuqoridagi tanlovni almashtiradi.",
   "title": "Loglar",
   "compactLabel": "Loglar",
   "filterLabel": "Satrlarni filtrlash",
@@ -33,7 +34,7 @@
     "compact": "Ilova biror narsa chiqarganda satrlar shu yerda paydo boʻladi. Hech narsa chiqarmagan soʻrov satr qoʻshmaydi.",
     "compactNoMatch": "Filtrga mos satrlar yoʻq."
   },
-  "scope": "Bu yerda kodingiz chiqargan matn va yigʻish natijasi, tugun saqlagan qismidan. Soʻrovlar birma-bir koʻrsatilmaydi: ularning soni va xatolari ilovaning Umumiy koʻrinishida.",
+  "scope": "Kodingiz va yigʻish chiqishi, tugun saqlagan qismi. Soʻrovlar soni va xatolari Umumiy koʻrinishda.",
   "streamEnded": "Log oqimi tugadi.",
   "kindLabel": "Tur",
   "kinds": {
@@ -49,6 +50,9 @@
   },
   "rangeLabel": "Oraliq",
   "refresh": "Yangilash",
+  "noMatchLoaded": "Yuklangan qatorlarda mos keluvchi yoʻq",
+  "noMatchLoadedHint": "Bulardan keyin yana qatorlar bor. Qidiruvni tozalamay yuklang.",
+  "exportScope": "Eksport matn qidiruvidan tashqari qatorlarni ham oʻz ichiga oladi (faqat vaqt, daraja va tur).",
   "loadNewer": "Yangiroq qatorlarni yuklash",
   "rangeError": "Bu oraliq uchun loglarni yuklab boʻlmadi.",
   "retry": "Qayta urinish",

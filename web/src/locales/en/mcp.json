@@ -1,0 +1,65 @@
+{
+  "adminsOnly": "Admins only",
+  "adminsOnlyHint": "Owners and admins manage MCP connections.",
+  "loadFailed": "Could not load connections",
+  "empty": "No MCP connections",
+  "emptyHint": "Connect an MCP server so your AI agents can use its tools.",
+  "add": "Add connection",
+  "addHint": "The URL must be public https. Secrets are encrypted and never shown again.",
+  "create": "Create",
+  "delete": "Delete",
+  "deleteTitle": "Delete connection",
+  "deleteBody": "Delete {{name}}? Stored tokens are destroyed.",
+  "authorize": "Authorize",
+  "reauthorize": "Reauthorize",
+  "disconnect": "Disconnect",
+  "runTest": "Test",
+  "clients": {
+    "title": "MCP servers your agents use",
+    "description": "Client connections with none, bearer or OAuth (PKCE) sign-in."
+  },
+  "server": {
+    "title": "Use this platform from an agent",
+    "description": "The runtime serves MCP to agents that present an API token.",
+    "link": "Create an API token"
+  },
+  "status": {
+    "ready": "Ready",
+    "needs_auth": "Needs sign-in",
+    "error": "Error"
+  },
+  "auth": {
+    "none": "No auth",
+    "bearer": "Bearer token",
+    "oauth": "OAuth"
+  },
+  "field": {
+    "name": "Name",
+    "url": "Server URL",
+    "auth": "Sign-in",
+    "bearer": "Bearer token",
+    "clientId": "Client ID (optional)",
+    "clientSecret": "Client secret (optional)",
+    "scope": "Scope (optional)"
+  },
+  "oauthHint": "The server's OAuth endpoints are discovered automatically. Leave the client ID empty to register one.",
+  "test": {
+    "ok": "Connected to {{server}}",
+    "failed": "Failed: {{error}}",
+    "noTools": "No tools"
+  },
+  "oauthError": {
+    "issuer_mismatch": "Sign-in was rejected: the issuer did not match",
+    "authorization_denied": "Sign-in was cancelled or denied",
+    "token_request_failed": "The server refused the token request",
+    "other": "Sign-in failed"
+  },
+  "toast": {
+    "connected": "Connection authorized",
+    "created": "Connection created",
+    "createFailed": "Could not create the connection",
+    "deleted": "Connection deleted",
+    "authorizeFailed": "Could not start sign-in",
+    "testFailed": "Test failed"
+  }
+}

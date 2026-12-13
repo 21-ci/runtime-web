@@ -4,6 +4,7 @@
 import agent from "./en/agent.json";
 import dependencies from "./en/dependencies.json";
 import notices from "./en/notices.json";
+import preferences from "./en/preferences.json";
 import admin from "./en/admin.json";
 import alerts from "./en/alerts.json";
 import appHeader from "./en/app-header.json";
@@ -15,6 +16,7 @@ import branches from "./en/branches.json";
 import operator from "./en/operator.json";
 import plans from "./en/plans.json";
 import platform from "./en/platform.json";
+import cluster from "./en/cluster.json";
 import branding from "./en/branding.json";
 import common from "./en/common.json";
 import domains from "./en/domains.json";
@@ -23,6 +25,8 @@ import empty from "./en/empty.json";
 import env from "./en/env.json";
 import errors from "./en/errors.json";
 import git from "./en/git.json";
+import insights from "./en/insights.json";
+import mcp from "./en/mcp.json";
 import invites from "./en/invites.json";
 import logs from "./en/logs.json";
 import members from "./en/members.json";
@@ -41,6 +45,7 @@ export const en = {
   agent,
   dependencies,
   notices,
+  preferences,
   alerts,
   "app-header": appHeader,
   "app-settings": appSettings,
@@ -51,6 +56,7 @@ export const en = {
   operator,
   plans,
   platform,
+  cluster,
   branding,
   common,
   domains,
@@ -68,6 +74,8 @@ export const en = {
   security,
   shell,
   tokens,
+  insights,
+  mcp,
   triggers,
   monitoring,
   versions,

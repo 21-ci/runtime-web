@@ -91,6 +91,8 @@ export const OP_PATHS = [
   "/v1/services/*/hosts/*",
   "/v1/telemetry/console",
   "/v1/telemetry/preview",
+  "/v1/cluster",
+  "/v1/cluster/*",
 ];
 export const TENANT_PATHS = [
   "/v1/scratch",

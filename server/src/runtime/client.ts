@@ -139,6 +139,41 @@ export class Scoped {
     return res;
   }
 
+  /**
+   * Cluster control call: returns the runtime's answer for every status (the caller maps errors 1:1 and needs the
+   * Location header of a 307 not_leader); only transport failures throw.
+   */
+  async clusterRaw(req: CtlReq): Promise<CtlRes> {
+    let res: CtlRes;
+    try {
+      res = await this.deadline(req, 0);
+    } catch (e) {
+      rethrowBudget(e);
+      if (e instanceof RuntimeError || e instanceof RuntimeUnavailable) throw e;
+      throw new RuntimeUnavailable(`${req.method} ${req.path}: ${(e as Error)?.message ?? String(e)}`);
+    }
+    if (res.status === 502 && res.headers["x-rt-reason"] === "binding_upstream") {
+      throw new RuntimeUnavailable(`${req.method} ${req.path}: binding_upstream`);
+    }
+    return res;
+  }
+
+  // cluster (operator)
+  clusterView = () => this.clusterRaw({ method: "GET", path: "/v1/cluster" });
+  clusterCreate = (b: unknown) => this.clusterRaw({ method: "POST", path: "/v1/cluster", body: b });
+  clusterJoin = (b: unknown) => this.clusterRaw({ method: "POST", path: "/v1/cluster/join", body: b });
+  clusterLeave = () => this.clusterRaw({ method: "POST", path: "/v1/cluster/leave" });
+  clusterNodes = () => this.clusterRaw({ method: "GET", path: "/v1/cluster/nodes" });
+  clusterPatchNode = (id: string, b: unknown) =>
+    this.clusterRaw({ method: "PUT", path: `/v1/cluster/nodes/${seg(id)}`, body: b });
+  clusterRemoveNode = (id: string) => this.clusterRaw({ method: "DELETE", path: `/v1/cluster/nodes/${seg(id)}` });
+  clusterJoinToken = (b: unknown) => this.clusterRaw({ method: "POST", path: "/v1/cluster/join-tokens", body: b });
+  clusterSettings = (b: unknown) => this.clusterRaw({ method: "PUT", path: "/v1/cluster/settings", body: b });
+  clusterTransfer = (b: unknown) => this.clusterRaw({ method: "POST", path: "/v1/cluster/leader/transfer", body: b });
+  clusterPromote = (b: unknown) => this.clusterRaw({ method: "POST", path: "/v1/cluster/promote", body: b });
+  clusterEvents = (limit?: number) =>
+    this.clusterRaw({ method: "GET", path: "/v1/cluster/events", query: limit === undefined ? undefined : { limit } });
+
   async call<V>(req: CtlReq, atLeastMs = 0): Promise<V> {
     return (await this.raw(req, atLeastMs)).body as V;
   }

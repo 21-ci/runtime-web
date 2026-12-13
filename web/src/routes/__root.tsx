@@ -13,6 +13,7 @@ type RouterContext = { queryClient: QueryClient };
 export type Me = {
   user: User;
   csrf: string;
+  avatar?: { kind: "image" | "icon"; value: string } | null;
   orgs: { slug: string; name: string; role: OrgRole }[];
   policy: { require_2fa: boolean; password_login_disabled: boolean };
   mfa_enrollment_required: boolean;

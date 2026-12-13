@@ -3,6 +3,10 @@
     "overview": "Umumiy koʻrinish",
     "members": "Aʼzolar",
     "tokens": "Tokenlar",
+    "board": "Doska",
+    "metrics": "Metrikalar",
+    "security": "Xavfsizlik",
+    "mcp": "MCP",
     "alerts": "Ogohlantirishlar",
     "auditLog": "Audit jurnali",
     "settings": "Sozlamalar",
@@ -16,7 +20,11 @@
     "allAppsInProject": "Loyihadagi barcha ilovalar",
     "organization": "Tashkilot",
     "configure": "Sozlash",
-    "apps": "Ilovalar"
+    "apps": "Ilovalar",
+    "preferences": "Interfeys sozlamalari",
+    "activity": "Faoliyat",
+    "general": "Umumiy",
+    "settingsSections": "Sozlamalar boʻlimlari"
   },
   "appNav": {
     "overview": "Umumiy koʻrinish",
@@ -45,8 +53,9 @@
     "backups": "Zaxira nusxalar",
     "alerts": "Ogohlantirishlar",
     "domains": "Domenlar",
-    "settings": "Sozlamalar",
-    "runtime": "Runtime"
+    "settings": "Instans sozlamalari",
+    "runtime": "Runtime",
+    "cluster": "Klaster"
   },
   "sidebar": {
     "label": "Yon panel",
@@ -64,7 +73,9 @@
     "openProject": "Loyihani ochish",
     "projectsFailed": "Loyihalarni yuklab boʻlmadi.",
     "noProjects": "Loyihalar yoʻq",
-    "noAppsYet": "Hali ilovalar yoʻq"
+    "noAppsYet": "Hali ilovalar yoʻq",
+    "collapseProject": "{{name}}ni yig‘ish",
+    "expandProject": "{{name}}ni ochish"
   },
   "top": {
     "skipToContent": "Asosiy qismga oʻtish",
@@ -122,15 +133,14 @@
     "hintNavigate": "↑↓ tanlash",
     "hintSelect": "↵ ochish",
     "hintClose": "esc yopish",
-    "goToMembers": "A’zolarga o‘tish",
-    "goToTokens": "Tokenlarga o‘tish"
+    "appSection": "Ilova: {{label}}"
   },
   "settings": {
-    "org": "Tashkilot sozlamalari",
-    "members": "Aʼzolar",
-    "tokens": "Tokenlar",
-    "alerts": "Ogohlantirishlar",
-    "auditLog": "Audit jurnali",
+    "org": "Sozlamalar: umumiy",
+    "members": "Sozlamalar: aʼzolar",
+    "tokens": "Sozlamalar: tokenlar",
+    "alerts": "Sozlamalar: ogohlantirishlar",
+    "auditLog": "Faoliyat",
     "accountSecurity": "Hisob xavfsizligi",
     "instanceUsers": "Instans: foydalanuvchilar",
     "instanceOrgs": "Instans: tashkilotlar",
@@ -141,7 +151,9 @@
     "instanceAlerts": "Instansiya: ogohlantirishlar",
     "instanceDomains": "Instans: domenlar",
     "instanceSettings": "Instans: sozlamalar",
-    "instanceRuntime": "Instansiya: runtime"
+    "instanceRuntime": "Instansiya: runtime",
+    "preferences": "Sozlamalar: interfeys",
+    "usage": "Sozlamalar: foydalanish"
   },
   "home": {
     "title": "Runtime konsoli",

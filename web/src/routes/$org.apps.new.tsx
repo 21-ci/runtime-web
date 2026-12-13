@@ -3,7 +3,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { AuthForm, FormField } from "@/components/auth/auth-form";
-import { TEMPLATES } from "@/components/features/empty/no-apps";
+import { WasmDropzone } from "@/components/features/app-create/wasm-dropzone";
+import { isWasmTemplate, needsWasmBuild, TEMPLATES } from "@/components/features/empty/no-apps";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -13,19 +14,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCreateApp, useEnvironments, useProjects, type Template } from "@/hooks/orgs";
+import { useAppCapabilities, useCreateApp, useEnvironments, useProjects, type Template } from "@/hooks/orgs";
+import { useCan } from "@/hooks/authz";
 import { ApiError, getCsrfToken } from "@/lib/api";
 import { errorMessage } from "@/lib/error-message";
+import { canUpload, MAX_WASM_UPLOAD, type WasmReport } from "@/lib/playground/inspect";
 import { handleMutationError } from "@/lib/query";
 import { isBranchEnvironment, slugError } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 import { IconTile, type Hue } from "@/components/ui/icon-tile";
 import { PageHeader } from "@/components/ui/page-header";
-import { Cpu, Plus } from "lucide-react";
+import { Cpu, GitBranch, LayoutTemplate, Plus, type LucideIcon } from "lucide-react";
 
-type Kind = Template | "wasm";
-const KIND_HUE: Record<Kind, Hue> = { http: "blue", cron: "pink", queue: "orange", "sqlite-crud": "teal", wasm: "purple" };
-const KINDS = [...TEMPLATES, { id: "wasm", titleKey: "new.wasm.title", blurbKey: "new.wasm.blurb", Icon: Cpu }] as const;
+// The colour of each template's tile, shared with the empty project state.
+const TEMPLATE_HUE: Record<Template, Hue> = { http: "blue", cron: "pink", queue: "orange", "sqlite-crud": "teal", website: "green", shortener: "yellow", "rest-api": "purple", "kv-counter": "orange", "telegram-webhook": "blue", "wasm-js-hello": "purple", "wasm-js-json-api": "pink", "wasm-rust-hello": "red" };
+type Source = "template" | "git" | "upload";
+// Where the app's first version comes from. Each source shows only its own fields below.
+const SOURCES: readonly { id: Source; icon: LucideIcon; hue: Hue }[] = [
+  { id: "template", icon: LayoutTemplate, hue: "blue" },
+  { id: "git", icon: GitBranch, hue: "orange" },
+  { id: "upload", icon: Cpu, hue: "purple" },
+];
 import { toast } from "sonner";
 
 type NewAppSearch = { project?: string };
@@ -61,10 +70,13 @@ function NewAppPage() {
   const navigate = useNavigate();
   const projects = useProjects(org);
   const create = useCreateApp(org);
+  const caps = useAppCapabilities(org);
+  const canBuildWasm = caps.data?.wasm_build === true;
 
   const [projectChoice, setProjectChoice] = useState(initialProject ?? "");
   const project = projectChoice || projects.data?.[0]?.slug || "";
   const envs = useEnvironments(org, project);
+  const canGit = useCan(org, project || undefined)("app.git.manage") !== false;
 
   const [envChoice, setEnvChoice] = useState("");
   // A branch's environment goes away with the branch, so it is never the default.
@@ -72,17 +84,21 @@ function NewAppPage() {
   const [slugText, setSlugText] = useState("");
   const liveSlugError = slugError(slugText.trim());
 
-  const [template, setTemplate] = useState<Kind>("http");
-  const [git, setGit] = useState(false);
-  const source: "template" | "git" | "upload" = git ? "git" : template === "wasm" ? "upload" : "template";
-  function pickSource(next: "template" | "git" | "upload") {
-    setGit(next === "git");
-    setTemplate(next === "upload" ? "wasm" : "http");
-  }
+  const [template, setTemplate] = useState<Template>("http");
+  const [source, setSource] = useState<Source>("template");
+  const git = source === "git";
   const [wasm, setWasm] = useState<File | null>(null);
+  // What the pre-flight read found in the chosen component: it decides whether Create is offered.
+  const [wasmReport, setWasmReport] = useState<WasmReport | null>(null);
   const [uploading, setUploading] = useState(false);
   // Why Create is unavailable, shown next to it instead of a silently disabled button.
-  const disabledReason = projects.isPending
+  const loadFailed = projects.isError || (project !== "" && envs.isError);
+  const retryLoad = () => void (projects.isError ? projects.refetch() : envs.refetch());
+  const disabledReason = projects.isError
+    ? t("new.projectsFailed")
+    : project !== "" && envs.isError
+      ? t("new.environmentsFailed")
+      : projects.isPending
     ? t("new.loadingProjects")
     : !project
       ? t("new.noProjects")
@@ -90,14 +106,30 @@ function NewAppPage() {
         ? t("new.loadingEnvironments")
         : envs.data && envs.data.length === 0
           ? t("new.noEnvironments")
-          : null;
+          : source === "git" && !canGit
+            ? t("new.gitNeedsRole")
+            : source === "template" && needsWasmBuild(template) && !canBuildWasm
+            ? t("new.wasm.buildUnavailable")
+            : source === "upload" && wasm && (wasm.size > MAX_WASM_UPLOAD || !wasmReport || !canUpload(wasmReport))
+              ? wasmReport || wasm.size > MAX_WASM_UPLOAD ? t("new.wasm.blocked") : t("new.wasm.checking")
+              : null;
   const [errors, setErrors] = useState<Record<string, string>>({});
   function onKindKey(e: KeyboardEvent<HTMLDivElement>) {
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (step === 0) return;
     e.preventDefault();
-    const next = (KINDS.findIndex((k) => k.id === template) + step + KINDS.length) % KINDS.length;
-    setTemplate(KINDS[next]!.id);
+    const order = [...TEMPLATES.filter((k) => !isWasmTemplate(k.id)), ...TEMPLATES.filter((k) => isWasmTemplate(k.id))];
+    const next = (order.findIndex((k) => k.id === template) + step + order.length) % order.length;
+    setTemplate(order[next]!.id);
+    e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+  }
+
+  function onSourceKey(e: KeyboardEvent<HTMLDivElement>) {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    const next = (SOURCES.findIndex((s) => s.id === source) + step + SOURCES.length) % SOURCES.length;
+    setSource(SOURCES[next]!.id);
     e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
   }
 
@@ -111,11 +143,12 @@ function NewAppPage() {
     if (!environment) next.environment = t("new.chooseEnvironment");
     if (!slug) next.slug = t("new.enterName");
     else if (liveSlugError) next.slug = liveSlugError;
-    if (template === "wasm" && !wasm) next.file = t("new.wasm.required");
+    if (source === "upload" && !wasm) next.file = t("new.wasm.required");
+    else if (source === "upload" && disabledReason) next.file = disabledReason;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    if (template === "wasm") {
+    if (source === "upload") {
       if (!wasm) return;
       setUploading(true);
       void uploadWasm(org, { project, environment, slug, name }, wasm)
@@ -129,7 +162,7 @@ function NewAppPage() {
     }
 
     create.mutate(
-      { project, environment, slug, template, name: name || undefined },
+      { project, environment, slug, template: git ? "http" : template, name: name || undefined },
       {
         onSuccess: (app) => {
           if (git) void navigate({ to: "/$org/apps/$app/settings", params: { org, app: app.slug }, search: { section: "git" } });
@@ -220,74 +253,71 @@ function NewAppPage() {
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium">{t("new.source.label")}</legend>
-          <div role="radiogroup" aria-label={t("new.source.label")} className="grid gap-2 sm:grid-cols-3">
-            {(["template", "git", "upload"] as const).map((id) => (
+          <div role="radiogroup" aria-label={t("new.source.label")} onKeyDown={onSourceKey} className="grid gap-2 sm:grid-cols-3">
+            {SOURCES.map(({ id, icon: Icon, hue }) => (
               <button
                 key={id}
                 type="button"
                 role="radio"
                 aria-checked={source === id}
-                onClick={() => pickSource(id)}
+                tabIndex={source === id ? 0 : -1}
+                onClick={() => setSource(id)}
                 className={cn(
-                  "min-h-11 rounded-lg border bg-surface px-3 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
+                  "flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-lg border bg-surface px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
                   source === id ? "border-accent ring-1 ring-accent" : "border-line hover:border-line-strong",
                 )}
               >
-                <span className="block font-medium">{t(`new.source.${id}`)}</span>
-                <span className="block text-muted">{t(`new.source.${id}Hint`)}</span>
+                <IconTile icon={Icon} hue={hue} size="md" solid />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{t(`new.source.${id}`)}</span>
+                  <span className="block text-[13px] text-muted">{t(`new.source.${id}Hint`)}</span>
+                </span>
               </button>
             ))}
           </div>
-          {git ? <p className="text-sm text-muted">{t("new.source.gitNext")}</p> : null}
         </fieldset>
 
-        {git ? null : (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">{t("new.template")}</legend>
-          <div role="radiogroup" aria-label={t("new.template")} onKeyDown={onKindKey} className="grid gap-2 sm:grid-cols-2">
-            {KINDS.map(({ id, titleKey, blurbKey, Icon }) => {
-              const checked = template === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={checked}
-                  tabIndex={checked ? 0 : -1}
-                  onClick={() => setTemplate(id)}
-                  className={cn(
-                    "flex h-full min-w-0 items-center gap-3 rounded-lg border bg-surface p-3 text-left shadow-card outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
-                    checked ? "border-accent ring-1 ring-accent" : "border-line hover:border-line-strong",
-                  )}
-                >
-                  <IconTile icon={Icon} hue={KIND_HUE[id]} size="md" solid />
-                  <span className="min-w-0">
-                    <span className="block break-words text-sm font-medium">{t(titleKey)}</span>
-                    <span className="block break-words text-sm text-muted">{t(blurbKey)}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-        )}
+        {source === "git" ? <p className="text-sm text-muted">{t("new.source.gitNext")}</p> : null}
 
-        {template === "wasm" ? (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wasm-file">{t("new.wasm.file")}</Label>
-            <input
-              id="wasm-file"
-              type="file"
-              accept=".wasm,application/wasm"
-              className="text-sm"
-              aria-invalid={errors.file ? true : undefined}
-              onChange={(e) => setWasm(e.target.files?.[0] ?? null)}
-            />
-            {errors.file ? <p role="alert" className="text-sm text-danger">{errors.file}</p> : null}
-            <p className="text-xs text-muted">{t("operator:wasm.cli")} <code className="break-all font-mono">21ci push --service &lt;app&gt; component.wasm</code></p>
-          </div>
+        {source === "template" ? (
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-1 text-sm font-medium">{t("new.template")}</legend>
+            <div role="radiogroup" aria-label={t("new.template")} onKeyDown={onKindKey} className="flex flex-col gap-4">
+              {(["deno", "wasm"] as const).map((group) => (
+                <div key={group} className="flex flex-col gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t(`new.group.${group}`)}</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {TEMPLATES.filter((k) => isWasmTemplate(k.id) === (group === "wasm")).map(({ id, titleKey, blurbKey, Icon }) => {
+                      const checked = template === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="radio"
+                          aria-checked={checked}
+                          tabIndex={checked ? 0 : -1}
+                          onClick={() => setTemplate(id)}
+                          className={cn(
+                            "flex h-full min-w-0 cursor-pointer items-center gap-3 rounded-lg border bg-surface p-3 text-left shadow-card outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
+                            checked ? "border-accent ring-1 ring-accent" : "border-line hover:border-line-strong",
+                          )}
+                        >
+                          <IconTile icon={Icon} hue={TEMPLATE_HUE[id]} size="md" solid />
+                          <span className="min-w-0">
+                            <span className="block break-words text-sm font-medium">{t(titleKey)}</span>
+                            <span className="block break-words text-[13px] text-muted">{t(blurbKey)}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </fieldset>
         ) : null}
 
+        {source === "upload" ? <WasmDropzone file={wasm} onFile={setWasm} onReport={setWasmReport} error={errors.file} /> : null}
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           {disabledReason ? (
@@ -295,13 +325,18 @@ function NewAppPage() {
               {disabledReason}
             </p>
           ) : null}
+          {loadFailed ? (
+            <Button type="button" variant="secondary" onClick={retryLoad}>
+              {t("common:retry")}
+            </Button>
+          ) : null}
           <Button
             type="submit"
             variant="default"
             disabled={create.isPending || uploading || disabledReason !== null}
             aria-describedby={disabledReason ? "create-disabled-reason" : undefined}
           >
-            {t("new.create")}
+            {git ? t("new.createConnect") : t("new.create")}
           </Button>
         </div>
       </AuthForm>

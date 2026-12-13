@@ -91,7 +91,6 @@ export function DlqCard({ org, app }: { org: string; app: string }) {
         destructive={false}
         pending={redrive.isPending}
         error={redriveErr ? <p role="alert" className="text-sm text-danger-text">{redriveErr.message}</p> : null}
-        onRetry={redriveErr?.retry ? () => redrive.mutate(undefined) : undefined}
         onConfirm={() =>
           redrive.mutate(undefined, {
             onSuccess: (res) => {
@@ -115,7 +114,6 @@ export function DlqCard({ org, app }: { org: string; app: string }) {
         confirmDisabled={typed !== purgeWord}
         pending={purge.isPending}
         error={purgeErr ? <p role="alert" className="text-sm text-danger-text">{purgeErr.message}</p> : null}
-        onRetry={purgeErr?.retry ? () => purge.mutate(undefined) : undefined}
         onConfirm={() =>
           purge.mutate(undefined, {
             onSuccess: () => {

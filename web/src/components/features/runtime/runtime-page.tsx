@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionCard } from "@/components/ui/section-card";
@@ -133,9 +134,8 @@ function ConnectCard({ view }: { view: RuntimeView }) {
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="runtime-token">{t("runtimeConn.token")}</Label>
-          <Input
+          <SecretInput
             id="runtime-token"
-            type="password"
             required
             value={token}
             onChange={(e) => setToken(e.target.value)}

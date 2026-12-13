@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Checkbox, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/error-message";
@@ -64,15 +64,15 @@ export function NewBranchDialog({ org, app, onClose }: { org: string; app: strin
             <p className="break-all text-xs text-muted">{name && !nameBad ? t("branch.slugWillBe", { slug: `${app}-br-${name}` }) : t("branch.namePattern")}</p>
           </div>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={parentCode} onChange={(e) => setParentCode(e.target.checked)} />
+            <Checkbox className="mt-1" checked={parentCode} onChange={(e) => setParentCode(e.target.checked)} />
             <span>{t("branches:parentCode")}<span className="block text-xs text-muted">{t("branches:parentCodeHint")}</span></span>
           </label>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={copyData} onChange={(e) => setCopyData(e.target.checked)} />
+            <Checkbox className="mt-1" checked={copyData} onChange={(e) => setCopyData(e.target.checked)} />
             <span>{t("branch.copyData")}<span className="block text-xs text-muted">{t("branch.copyDataHint")}</span></span>
           </label>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={isPublic && !copyData} disabled={copyData} onChange={(e) => setIsPublic(e.target.checked)} />
+            <Checkbox className="mt-1" checked={isPublic && !copyData} disabled={copyData} onChange={(e) => setIsPublic(e.target.checked)} />
             <span>{t("branch.public")}<span className="block text-xs text-muted">{t("branch.publicHint")}</span></span>
           </label>
           <div className="flex flex-col gap-1.5">

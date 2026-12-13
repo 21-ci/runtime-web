@@ -1,13 +1,15 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Database } from "lucide-react";
+import { Copy, Database } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import { QueryError } from "@/components/features/empty/query-error";
+import { useContextMenu } from "@/components/ui/context-menu";
 import { BoundedList } from "@/components/ui/bounded";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
+import { CodeArea, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionCard } from "@/components/ui/section-card";
@@ -113,6 +115,30 @@ function downloadCsv(result: QueryResult) {
   URL.revokeObjectURL(url);
 }
 
+function ResultRow({ row, columns }: { row: unknown[]; columns: string[] }) {
+  const { t } = useTranslation("common");
+  const context = useContextMenu(() => [
+    {
+      label: t("ctx.copyRow"),
+      icon: <Copy />,
+      onSelect: () => {
+        const obj = Object.fromEntries(columns.map((c, j) => [c, row[j]]));
+        void navigator.clipboard?.writeText(JSON.stringify(obj, null, 2)).then(() => toast.success(t("ctx.copied")));
+      },
+    },
+  ]);
+  return (
+    <TableRow {...context.bind}>
+      {row.map((v, j) => (
+        <TableCell key={j} title={timestampHint(columns[j] ?? "", v) ?? undefined} className="max-w-xs truncate font-mono text-[13px]">
+          {cellText(v)}
+        </TableCell>
+      ))}
+      {context.menu}
+    </TableRow>
+  );
+}
+
 function ResultTable({ result, types }: { result: QueryResult; types?: Record<string, string> }) {
   const { t } = useTranslation("platform");
   const { t: te } = useTranslation("empty");
@@ -143,13 +169,7 @@ function ResultTable({ result, types }: { result: QueryResult; types?: Record<st
         </TableHeader>
         <TableBody>
           {shown.map((row, i) => (
-            <TableRow key={i}>
-              {row.map((v, j) => (
-                <TableCell key={j} title={timestampHint(result.columns[j] ?? "", v) ?? undefined} className="max-w-xs truncate font-mono text-[13px]">
-                  {cellText(v)}
-                </TableCell>
-              ))}
-            </TableRow>
+            <ResultRow key={i} row={row} columns={result.columns} />
           ))}
         </TableBody>
       </Table>
@@ -264,16 +284,16 @@ function SqlBox({ org, app }: { org: string; app: string }) {
     <SectionCard title={t("data.query")}>
       <form onSubmit={submit} className="flex flex-col gap-2">
         <Label htmlFor="data-sql">{t("data.sql")}</Label>
-        <textarea
+        <CodeArea
           id="data-sql"
           value={sql}
-          rows={4}
-          spellCheck={false}
+          rows={6}
           autoComplete="off"
+          placeholder="SELECT * FROM users LIMIT 50;"
           onChange={(e) => setSql(e.target.value)}
-          className="rounded-sm border border-line-strong bg-surface p-2 font-mono text-sm text-text focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-focus"
+          onRun={() => sql.trim() && run.mutate(sql)}
         />
-        <p className="text-xs text-muted">{t("data.sqlHint")}</p>
+        <p className="text-xs text-muted">{t("data.sqlHint")} <kbd className="rounded border border-line bg-panel px-1 font-sans text-[11px]">⌘↵</kbd></p>
         <div><Button type="submit" disabled={run.isPending || !sql.trim()}>{t("data.run")}</Button></div>
       </form>
       {run.isError ? <p className="mt-2 text-sm text-danger" role="alert">{sqlMessage(run.error, run.variables ?? sql, t)}</p> : null}
