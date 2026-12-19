@@ -1,5 +1,20 @@
 {
   "title": "Cluster",
+  "ingress": {
+    "title": "HAProxy instances", "description": "Enable preconfigured nodes for incoming HTTPS and HTTP traffic.",
+    "add": "Add instance", "enable": "Enable instance", "saving": "Enabling…", "node": "Configured node", "choose": "Choose a configured node",
+    "allowlist": "Only nodes preconfigured by the operator can be enabled. Addresses cannot be entered here.",
+    "generation": "Generation {{count}}", "applied": "Applied generation {{count}}", "enabled": "Enabled", "off": "Disabled",
+    "targets": "Configuration readiness", "empty": "No nodes have been configured by the operator.", "noTargets": "No HAProxy targets configured.",
+    "disabled": "Ingress management is not configured on this runtime.",
+    "stale": "Configuration changed. Refreshing the current generation; review your selection and enable again."
+  },
+  "performance": {
+    "title": "App performance", "description": "Inspect pressure, replica readiness and app migrations.",
+    "appDescription": "Replica readiness and request activity for this app.",
+    "pressure": "Cluster pressure", "readiness": "Ready / target", "queued": "Queued", "running": "Running",
+    "history": "Activity", "inspect": "Inspect migrations"
+  },
   "cancel": "Cancel",
   "placement": {
     "title": "App placement", "primary": "Primary", "running": "main, running",

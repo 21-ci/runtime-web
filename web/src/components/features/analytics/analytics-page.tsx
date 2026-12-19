@@ -19,6 +19,7 @@ import { i18n } from "@/lib/i18n";
 import { hourGrid, outcomeSegments } from "./analytics-lib";
 import { DumbbellList, HourHeatmap, ShareBar } from "./blocks";
 import { BranchCompare } from "./branch-compare";
+import { AppPerformance } from "./app-performance";
 
 const RANGES = ["1h", "24h"] as const;
 type Range = (typeof RANGES)[number];
@@ -121,6 +122,7 @@ function RequestHours({ org, app }: { org: string; app: string }) {
 export function AnalyticsView({ org, app }: { org: string; app: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      <AppPerformance org={org} app={app} />
       <AppCharts org={org} app={app} />
       <Outcomes org={org} app={app} />
       <RequestHours org={org} app={app} />

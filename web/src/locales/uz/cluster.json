@@ -1,5 +1,20 @@
 {
   "title": "Klaster",
+  "ingress": {
+    "title": "HAProxy nusxalari", "description": "Kiruvchi HTTPS va HTTP trafigi uchun sozlangan tugunlarni yoqing.",
+    "add": "Nusxa qo‘shish", "enable": "Nusxani yoqish", "saving": "Yoqilmoqda…", "node": "Sozlangan tugun", "choose": "Sozlangan tugunni tanlang",
+    "allowlist": "Faqat operator oldindan sozlagan tugunlarni yoqish mumkin. Bu yerda manzil kiritilmaydi.",
+    "generation": "{{count}}-avlod", "applied": "Qo‘llangan avlod: {{count}}", "enabled": "Yoqilgan", "off": "O‘chirilgan",
+    "targets": "Konfiguratsiya tayyorligi", "empty": "Operator hali tugunlarni sozlamagan.", "noTargets": "HAProxy manzillari sozlanmagan.",
+    "disabled": "Bu muhitda kiruvchi trafikni boshqarish sozlanmagan.",
+    "stale": "Konfiguratsiya o‘zgardi. Joriy avlod yangilanmoqda; tanlovni tekshirib, qayta yoqing."
+  },
+  "performance": {
+    "title": "Ilova unumdorligi", "description": "Yuklama, nusxalar tayyorligi va ilova ko‘chirishlarini tekshiring.",
+    "appDescription": "Ushbu ilovaning nusxalari tayyorligi va so‘rovlar faolligi.",
+    "pressure": "Klaster yuklamasi", "readiness": "Tayyor / maqsad", "queued": "Navbatda", "running": "Bajarilmoqda",
+    "history": "Faollik", "inspect": "Ko‘chirishlarni ko‘rish"
+  },
   "cancel": "Bekor qilish",
   "placement": {
     "title": "Ilova joylashuvi", "primary": "Asosiy tugun", "running": "asosiy, ishlayapti",
