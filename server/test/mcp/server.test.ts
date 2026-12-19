@@ -52,11 +52,13 @@ describe("POST /mcp", () => {
     await call(ro, "list_apps", {});
     const denied = (await (await call(ro, "create_project", { slug: "nope" })).json()) as { result: { isError: boolean } };
     expect(denied.result.isError).toBe(true);
-    await call(rw, "update_app", { app: "missing", name: "x" });
+    await call(rw, "update_app", { app: "missing", patch: { name: "x" } });
+    const ok = (await (await call(rw, "update_app", { app: "hello", patch: { name: "Renamed" } })).json()) as { result: { isError: boolean } };
+    expect(ok.result.isError).toBe(false);
     const rows = await w.app.deps.storage.db.all<{ data: string }>("SELECT data FROM audit WHERE action = 'mcp.tool.call' ORDER BY ts");
     const seen = rows.map((r) => JSON.parse(r.data) as { via: string; tool: string; status: string });
     expect(seen.every((r) => r.via === "mcp" && ["create_project", "update_app"].includes(r.tool))).toBe(true);
-    expect(seen.map((r) => r.status)).toEqual(["failed", "failed"]);
+    expect(seen.map((r) => r.status)).toEqual(["failed", "failed", "done"]);
   });
 
   it("answers malformed, unknown and non-POST requests with protocol errors", async () => {
