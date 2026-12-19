@@ -276,9 +276,10 @@ export function registerCluster(r: Router, deps: Deps): void {
     const body = pick(Object.fromEntries(["to", "include_queues", "handoff", "dry_run", "drain_timeout_ms", "max_hold_ms", "max_lag_bytes"].map((k) => [k, b[k]])));
     return mutate(ctx, b.dry_run === true ? "app.migration.check" : "app.migration.start", id(ctx), { to: b.to }, () => op().clusterRaw({ method: "POST", path: `${servicePath(ctx)}/cluster/migrations`, body }), (x) => ok(x));
   }));
+  const audited = { abort: "app.migration.abort", rollback: "app.migration.rollback" } as const;
   for (const action of ["abort", "rollback"] as const) {
     r.post(`/api/admin/services/:id/cluster/migrations/:mid/${action}`, s(async (ctx) =>
-      mutate(ctx, `app.migration.${action}`, id(ctx), { migration: ctx.params.mid }, () => op().clusterRaw({ method: "POST", path: `${migrationPath(ctx)}/${action}` }), (x) => ok(x)),
+      mutate(ctx, audited[action], id(ctx), { migration: ctx.params.mid }, () => op().clusterRaw({ method: "POST", path: `${migrationPath(ctx)}/${action}` }), (x) => ok(x)),
     ));
   }
   r.put("/api/admin/services/:id/placement", s(async (ctx) => {

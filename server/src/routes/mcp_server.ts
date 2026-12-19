@@ -7,7 +7,9 @@
 
 import type { Deps } from "../app.ts";
 import * as A from "../apps/service.ts";
+import { redacted } from "../agent/actions.ts";
 import { TOOLS, type Tool } from "../agent/tools.ts";
+import { audit } from "../audit/audit.ts";
 import { IP_FAILURE_LIMIT, isBlocked, rateLimited, recordFailure } from "../auth/ratelimit.ts";
 import { dbOf } from "../auth/types.ts";
 import { sha256Hex } from "../crypto/hash.ts";
@@ -83,10 +85,25 @@ async function call(deps: Deps, ctx: RequestContext, id: unknown, params: Args):
     id,
     result: { content: [{ type: "text", text: JSON.stringify(v ?? null) }], isError },
   });
+  const record = (status: "done" | "failed", error?: string) =>
+    tool.write
+      ? audit(deps, {
+          actor,
+          orgId: org.id,
+          action: "mcp.tool.call",
+          target: String(args.app ?? args.project ?? args.slug ?? ""),
+          detail: { via: "mcp", tool: tool.name, status, args: redacted(tool, args), ...(error ? { error } : {}) },
+        })
+      : undefined;
   try {
-    return text(await rt(() => tool.run({ deps, org, sub: subject, actor, cli }, args)), false);
+    const out = await rt(() => tool.run({ deps, org, sub: subject, actor, cli }, args));
+    await record("done");
+    return text(out, false);
   } catch (e) {
-    if (e instanceof AppError) return text(errorBody(e).error, true);
+    if (e instanceof AppError) {
+      await record("failed", `${e.code}: ${e.message}`);
+      return text(errorBody(e).error, true);
+    }
     throw e;
   }
 }

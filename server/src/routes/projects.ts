@@ -90,7 +90,7 @@ export function registerProjects(r: Router, deps: Deps): void {
       const { org, sub, actor } = await access(ctx);
       const name = parseEnvironment(await readJson<unknown>(ctx.req));
       const items = await addEnvironment(deps, org, sub, ctx.params.p as string, name);
-      await audit(deps, { actor, orgId: org.id, action: "project.update", target: ctx.params.p as string, detail: { environment_added: name } });
+      await audit(deps, { actor, orgId: org.id, action: "project.environment.add", target: ctx.params.p as string, detail: { environment_added: name } });
       return json({ items }, 201);
     }),
   );
