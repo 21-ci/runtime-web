@@ -78,10 +78,10 @@ describe("guardedFetch transport", () => {
 
   it("checks the addresses at connect time", async () => {
     await guard()("http://pub.test/x");
-    const lookup = lastLookup as (h: string, o: { all?: boolean }, cb: (e: Error | null, a: unknown, f?: number) => void) => void;
+    type Lookup = (h: string, o: { all?: boolean }, cb: (e: Error | null, a: unknown, f?: number) => void) => void;
     const run = (resolve: () => Promise<{ address: string; family: number }[]>, all: boolean) => {
       const f = guardedFetch({ allowedOrigins: () => [], resolve });
-      return f("http://pub.test/x").then(() => new Promise<{ e: Error | null; a: unknown }>((r) => (lastLookup as typeof lookup)("pub.test", { all }, (e, a) => r({ e, a }))));
+      return f("http://pub.test/x").then(() => new Promise<{ e: Error | null; a: unknown }>((r) => (lastLookup as Lookup)("pub.test", { all }, (e, a) => r({ e, a }))));
     };
     expect((await run(async () => PUBLIC, true)).a).toEqual(PUBLIC);
     expect((await run(async () => PUBLIC, false)).a).toBe("93.184.216.34");
