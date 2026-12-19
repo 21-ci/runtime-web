@@ -42,4 +42,34 @@ describe("POST /mcp", () => {
     expect((await rpc(w, t, { jsonrpc: "2.0", method: "notifications/initialized" })).status).toBe(202);
     void APPS;
   });
+  it("audits write tools, allowed or denied, and nothing for reads", async () => {
+    const w = await world();
+    await createApp(w.admin);
+    const rw = await mint(w, { scopes: ["services:read", "services:write"] });
+    const ro = await mint(w, { scopes: ["services:read"] });
+    const call = (t: string, name: string, args: Record<string, unknown>) =>
+      rpc(w, t, { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name, arguments: args } });
+    await call(ro, "list_apps", {});
+    const denied = (await (await call(ro, "create_project", { slug: "nope" })).json()) as { result: { isError: boolean } };
+    expect(denied.result.isError).toBe(true);
+    await call(rw, "update_app", { app: "missing", name: "x" });
+    const rows = await w.app.deps.storage.db.all<{ data: string }>("SELECT data FROM audit WHERE action = 'mcp.tool.call' ORDER BY ts");
+    const seen = rows.map((r) => JSON.parse(r.data) as { via: string; tool: string; status: string });
+    expect(seen.every((r) => r.via === "mcp" && ["create_project", "update_app"].includes(r.tool))).toBe(true);
+    expect(seen.map((r) => r.status)).toEqual(["failed", "failed"]);
+  });
+
+  it("answers malformed, unknown and non-POST requests with protocol errors", async () => {
+    const w = await world();
+    const t = await mint(w, { scopes: ["services:read"] });
+    const raw = await w.app.call("POST", "/mcp", { body: "[1]", headers: { authorization: `Bearer ${t}` } });
+    expect(raw.status).toBe(400);
+    const unknown = (await (await rpc(w, t, { jsonrpc: "2.0", id: 1, method: "nope" })).json()) as { error: { code: number } };
+    expect(unknown.error.code).toBe(-32601);
+    const tool = (await (await rpc(w, t, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "nope" } })).json()) as { error: { code: number } };
+    expect(tool.error.code).toBe(-32602);
+    expect(((await (await rpc(w, t, { jsonrpc: "2.0", id: 3, method: "ping" })).json()) as { result: unknown }).result).toEqual({});
+    const get = await w.app.call("GET", "/mcp", { headers: { authorization: `Bearer ${t}` } });
+    expect(get.status).toBe(405);
+  });
 });
