@@ -138,6 +138,7 @@ nav:
   - Admin guide:
       - admin/index.md
       - Operations: admin/operations.md
+      - Cluster scheduling and ingress: admin/cluster-operations.md
       - Branding: admin/branding.md
       - Languages: admin/languages.md
   - Operate:

@@ -9,6 +9,8 @@ Routine tasks for the host and the node under a Runtime Web instance. Each secti
 Commands are for a bare install; the docker-mode equivalent follows where it differs (the compose project is
 `runtime-web`, its files are in `/opt/runtime-web/docker`).
 
+For cluster scheduling, verified SSH installation, HAProxy status, migration fencing and rollback, see [Cluster operations](cluster-operations.md). That guide separates public ingress membership from App placement and data recovery.
+
 ## Runtime node
 
 The console runs on one runtime node as the service `rtweb`, in the tenant `runtime-web`. The node runs the Apps,
