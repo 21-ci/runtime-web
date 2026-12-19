@@ -8,7 +8,7 @@
 import type { Deps } from "../app.ts";
 import * as A from "../apps/service.ts";
 import { TOOLS, type Tool } from "../agent/tools.ts";
-import { IP_FAILURE_LIMIT, ipKey, isBlocked, rateLimited, recordFailure } from "../auth/ratelimit.ts";
+import { IP_FAILURE_LIMIT, isBlocked, rateLimited, recordFailure } from "../auth/ratelimit.ts";
 import { dbOf } from "../auth/types.ts";
 import { sha256Hex } from "../crypto/hash.ts";
 import { authenticateBearer, bearerOf, bearerSecret } from "../keys/bearer.ts";

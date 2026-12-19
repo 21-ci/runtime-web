@@ -3,6 +3,8 @@
 
 import type { Deps } from "../app.ts";
 import { authOf, requireSession, withRetryAfter } from "../auth/middleware.ts";
+import { dbOf } from "../auth/types.ts";
+import { appIndexSlugs } from "../apps/index-table.ts";
 import { AppError, badRequest, invalid } from "../http/errors.ts";
 import { csvLine, exportFileName, exportFormat, exportResponse, rangeBound, isoTime } from "../http/export.ts";
 import { json, noContent, readJson } from "../http/json.ts";
@@ -25,6 +27,19 @@ import type * as T from "../runtime/types.ts";
 
 type AppHandler = (c: A.OrgCtx, ctx: RequestContext) => Promise<Response>;
 
+type ServicePerformance = { service_id: string; ready: number; target: number; queued: number; running: number; reason: string };
+type Performance = { pressure: string; services: ServicePerformance[]; history: { at_ms: number; reason: string }[] };
+
+async function appPerformance(cli: A.OrgCtx["cli"], id: string): Promise<Performance> {
+  const value = await rt(() => cli.call<Performance>({ method: "GET", path: `/v1/services/${encodeURIComponent(id)}/performance` }));
+  return {
+    pressure: "redacted",
+    services: value.services.filter((service) => service.service_id === id).map(({ service_id, ready, target, queued, running, reason }) =>
+      ({ service_id, ready, target, queued, running, reason })),
+    history: value.history.map(({ at_ms, reason }) => ({ at_ms, reason })),
+  };
+}
+
 /** Body cap for PUT …/files (runtime request body cap is 10 MB). */
 const MAX_FILES_BODY = 10 << 20;
 
@@ -41,6 +56,30 @@ export function registerApps(router: Router, deps: Deps): void {
   const base = "/api/orgs/:org/apps";
   const one = `${base}/:app`;
   const slug = (ctx: RequestContext) => ctx.params.app ?? "";
+
+  // IDs are resolved through the local app index, then re-authorized against the
+  // runtime with the owning org's key. Never use operator credentials here.
+  router.get("/api/apps/:id/performance", withRetryAfter(requireSession(deps, async (ctx) => {
+    const id = ctx.params.id ?? "";
+    const db = await dbOf(deps);
+    const appSlug = (await appIndexSlugs(db, [id])).get(id);
+    if (!appSlug) throw new AppError(404, "not_found", "not found");
+    const indexed = await db.first<{ slug: string }>(
+      "SELECT o.slug FROM app_index a JOIN orgs o ON o.id = a.org_id WHERE a.service_id = ? AND a.slug = ? AND o.deleted_at IS NULL",
+      [id, appSlug],
+    );
+    if (!indexed) throw new AppError(404, "not_found", "not found");
+    const { org, subject, actor } = await orgAccess(deps, authOf(ctx).user, indexed.slug);
+    const cli = await A.orgClient(deps, org);
+    const app = await A.appFor({ deps, org, sub: subject, actor, cli }, appSlug, "app.read");
+    if (app.id !== id) throw new AppError(404, "not_found", "not found");
+    return json(await appPerformance(cli, id), 200, { "cache-control": "no-store" });
+  })));
+
+  router.get(`${one}/performance`, route(async (c, ctx) => {
+    const app = await A.appFor(c, slug(ctx), "app.read");
+    return json(await appPerformance(c.cli, app.id), 200, { "cache-control": "no-store" });
+  }));
 
   router.get(base, route(async (c, ctx) => {
     const q = ctx.url.searchParams;

@@ -245,6 +245,22 @@ export function registerCluster(r: Router, deps: Deps): void {
   const servicePath = (ctx: RequestContext) => `/v1/services/${encodeURIComponent(id(ctx))}`;
   const migrationPath = (ctx: RequestContext) => `${servicePath(ctx)}/cluster/migrations/${encodeURIComponent(ctx.params.mid ?? "")}`;
 
+  r.get("/api/admin/cluster/ingress", s(async () => ok(await op().clusterRaw({ method: "GET", path: "/v1/cluster/ingress" }))));
+  r.get("/api/admin/cluster/performance", s(async () => ok(await op().clusterRaw({ method: "GET", path: "/v1/cluster/performance" }))));
+  r.put("/api/admin/cluster/ingress", s(async (ctx) => {
+    const raw: unknown = await readJson(ctx.req);
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new AppError(400, "invalid_request", "expected an object");
+    const b = raw as Body;
+    if (Object.keys(b).some((key) => !["node_id", "enabled", "generation"].includes(key))
+      || typeof b.node_id !== "string" || !b.node_id.trim() || b.node_id.length > TEXT_MAX
+      || typeof b.enabled !== "boolean"
+      || typeof b.generation !== "number" || !Number.isSafeInteger(b.generation) || b.generation < 0) {
+      throw new AppError(400, "invalid_request", "expected node_id, enabled and a non-negative safe generation");
+    }
+    const body = { node_id: b.node_id, enabled: b.enabled, generation: b.generation };
+    return mutate(ctx, "cluster.ingress.update", b.node_id, { enabled: b.enabled, generation: b.generation },
+      () => op().clusterRaw({ method: "PUT", path: "/v1/cluster/ingress", body }), (res) => ok(res));
+  }));
   r.get("/api/admin/cluster/placements", s(async () => ok(await op().clusterRaw({ method: "GET", path: "/v1/cluster/placements" }))));
   r.get("/api/admin/services/:id/cluster/migrations", s(async (ctx) => ok(await op().clusterRaw({ method: "GET", path: `${servicePath(ctx)}/cluster/migrations` }))));
   r.get("/api/admin/services/:id/cluster/migrations/:mid", s(async (ctx) => ok(await op().clusterRaw({ method: "GET", path: migrationPath(ctx) }))));
