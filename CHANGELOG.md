@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Instance admins can inspect Deno and WebAssembly engine availability, state and in-flight work, set CPU-core
+  limits, and stop or resume new work. Disabling an engine or setting its limit to zero requires confirmation;
+  running work drains without being interrupted.
+
+### Upgrade notes
+
+- Engine management requires runtime 0.3.0, the republished `rtctl` SDK, and the updated binding allowlist in
+  `deploy/rt.rtweb.toml`. Manual installations must update the binding and restart the runtime.
+- The next release targets 0.3.0. Package versions and runtime installer/image pins remain unchanged until the
+  runtime release has published verified checksums and an immutable image digest.
+
 ## [0.2.0] - 2026-12-20
 
 ### Upgrade notes

@@ -400,5 +400,38 @@
     "saved": "Telegram sozlamalari saqlandi",
     "test": "Sinov xabarini yuborish",
     "testSent": "Sinov xabari yuborildi"
+  },
+  "engines": {
+    "title": "Dvigatellar",
+    "description": "Har bir bajarish dvigateli uchun CPU chegarasini belgilang yoki dvigatelni o‘chiring. Chegaralar butun tugunga ta’sir qiladi va ishlayotgan ishni to‘xtatmaydi.",
+    "retry": "Qayta urinish",
+    "names": {
+      "deno": "Deno",
+      "wasm": "WebAssembly"
+    },
+    "state": {
+      "active": "Faol",
+      "draining": "Yakunlanmoqda",
+      "disabled": "O‘chirilgan"
+    },
+    "unavailable": "Mavjud emas",
+    "unavailableHint": "Bu tugunga o‘rnatilmagan",
+    "inflight_one": "{{count}} vazifa bajarilmoqda",
+    "inflight_other": "{{count}} vazifa bajarilmoqda",
+    "accept": "{{engine}} uchun yangi ishni qabul qilish",
+    "acceptHint": "O‘chiq: yangi so‘rovlar qabul qilinmaydi, ishlayotgan vazifalar tugaydi.",
+    "limitLabel": "{{engine}} uchun CPU yadro chegarasi",
+    "noLimit": "Chegarasiz",
+    "limitHint": "Yadroning ulushlari, 0 dan {{max}} gacha (tugun yadrolari).",
+    "limitInvalid": "0 dan {{max}} gacha son kiriting, ko‘pi bilan ikki xonali kasr.",
+    "zeroHint": "0 dvigatelni o‘chiradi: u yangi ish qabul qilmaydi.",
+    "saveLimit": "Chegarani saqlash",
+    "limitSaved": "Chegara saqlandi",
+    "enabledSaved": "Saqlandi",
+    "confirmTitle": "{{engine}} o‘chirilsinmi?",
+    "confirmBody": "Dvigatel yangi ish qabul qilmaydi, shuning uchun unga muhtoj ilovalar uni yoqmaguncha yoki 0 dan katta chegara bermaguncha xato beradi.",
+    "confirmInflight_one": "Ishlayotgan {{count}} vazifa avval tugaydi.",
+    "confirmInflight_other": "Ishlayotgan {{count}} vazifa avval tugaydi.",
+    "confirmAction": "Dvigatelni o‘chirish"
   }
 }

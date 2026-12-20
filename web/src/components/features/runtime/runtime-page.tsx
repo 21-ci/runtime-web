@@ -17,6 +17,7 @@ import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/error-message";
 import { formatRelative } from "@/lib/format";
 
+import { EnginesPanel } from "./engines-panel";
 import { useConnectRuntime, useDisconnectRuntime, useRuntime, type RuntimeView } from "./hooks";
 
 const STATUS_VARIANT = { ok: "success", unreachable: "danger", unauthorized: "danger", unconfigured: "default" } as const;
@@ -54,6 +55,7 @@ export function RuntimePage() {
       ) : (
         <>
           <StatusCard view={runtime.data} />
+          {runtime.data.connected ? <EnginesPanel /> : null}
           {runtime.data.mode === "standalone" ? <ConnectCard view={runtime.data} /> : null}
         </>
       )}

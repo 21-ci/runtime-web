@@ -400,5 +400,38 @@
     "saved": "Telegram settings saved",
     "test": "Send test message",
     "testSent": "Test message sent"
+  },
+  "engines": {
+    "title": "Engines",
+    "description": "Cap the CPU each execution engine may use and switch an engine off. Limits apply to the whole node and never stop work already running.",
+    "retry": "Retry",
+    "names": {
+      "deno": "Deno",
+      "wasm": "WebAssembly"
+    },
+    "state": {
+      "active": "Active",
+      "draining": "Draining",
+      "disabled": "Disabled"
+    },
+    "unavailable": "Unavailable",
+    "unavailableHint": "Not built into this node",
+    "inflight_one": "{{count}} task in flight",
+    "inflight_other": "{{count}} tasks in flight",
+    "accept": "Accept new work for {{engine}}",
+    "acceptHint": "Off stops new requests; tasks already running finish.",
+    "limitLabel": "CPU core limit for {{engine}}",
+    "noLimit": "No limit",
+    "limitHint": "Fractions of a core, 0 to {{max}} (this node's cores).",
+    "limitInvalid": "Enter a number between 0 and {{max}}, two decimals at most.",
+    "zeroHint": "0 disables this engine: it takes no new work.",
+    "saveLimit": "Save limit",
+    "limitSaved": "Limit saved",
+    "enabledSaved": "Saved",
+    "confirmTitle": "Disable {{engine}}?",
+    "confirmBody": "The engine stops taking new work, so apps that need it fail until it is enabled or given a limit above 0 again.",
+    "confirmInflight_one": "{{count}} task in flight will finish first.",
+    "confirmInflight_other": "{{count}} tasks in flight will finish first.",
+    "confirmAction": "Disable engine"
   }
 }
