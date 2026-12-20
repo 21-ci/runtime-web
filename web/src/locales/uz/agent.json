@@ -21,6 +21,11 @@
       "user": "Siz",
       "assistant": "Agent",
       "tool": "Vosita"
+    },
+    "suggestions": {
+      "listApps": "Tashkilot ilovalarini va holatini ko‘rsat",
+      "listMembers": "Tashkilot a’zolari va rollarini ko‘rsat",
+      "askCapabilities": "Sening qanday imkoniyatlaring bor?"
     }
   },
   "action": {
@@ -52,5 +57,157 @@
     "save": "Sozlamalarni saqlash",
     "saving": "Saqlanmoqda…",
     "saved": "Agent sozlamalari saqlandi."
+  },
+  "runs": {
+    "title": "Agent faoliyati",
+    "description": "Agentga qilingan har bir so'rov nima qilgani va sizdan nami kutayotgani.",
+    "empty": {
+      "title": "Ishlar hali yo'q",
+      "description": "Agentdan biror narsa so'rang, ish shu yerda ko'rinadi."
+    },
+    "loadError": "Ishlarni yuklab bo'lmadi.",
+    "runError": "Bu ishni yuklab bo'lmadi.",
+    "pick": "Jarayonini ko'rish uchun ishni tanlang.",
+    "phasesLabel": "Bu ishning qadamlari",
+    "readOnly": "Faqat o'qish",
+    "decided": "Qaror allaqachon qabul qilingan. Natija tarixda ko'rinadi.",
+    "watchOnly": "Faqat so'rov yuborgan odam tasdiqlashi mumkin.",
+    "filter": {
+      "label": "Ishlar",
+      "all": "Barchasi",
+      "active": "Faol",
+      "finished": "Tugallangan"
+    },
+    "mode": {
+      "label": "Tarix tafsiloti",
+      "watch": "Qisqa",
+      "details": "Batafsil"
+    },
+    "next": {
+      "approve": "Tasdiqingiz kerak.",
+      "wait": "Sizdan hech narsa kerak emas. O'zi yangilanadi.",
+      "none": "Bu ish tugallandi."
+    },
+    "scope": "Sizning nomingizdan, sizning huquqlaringiz bilan bajariladi.",
+    "resource": {
+      "app": "ilova",
+      "project": "loyiha"
+    },
+    "change": {
+      "retry": "Qayta yuklash",
+      "title": "Nima o'zgaradi",
+      "path": "Maydon",
+      "before": "Hozir",
+      "after": "Bo'ladi",
+      "none": "Solishtirish uchun maydon yo'q.",
+      "loading": "O'zgarish yuklanmoqda.",
+      "error": "O'zgarishni yuklab bo'lmadi.",
+      "showValue": "Qiymatni ko'rsatish",
+      "hideValue": "Qiymatni yashirish",
+      "stale": "Taklifdan keyin {{type}} o'zgardi. Tasdiq hech narsani ishga tushirmaydi. Agentdan yana so'rang."
+    },
+    "links": {
+      "deployments": "Joylashuvlarni ochish",
+      "logs": "Jurnallarni ochish"
+    },
+    "rows": {
+      "tool": "Vosita",
+      "target": "Ob'ekt",
+      "version": "Versiya",
+      "error": "Xato",
+      "requests": "So'rovlar",
+      "errors": "Xatolar",
+      "window": "Davr",
+      "fiveMinutes": "So'nggi 5 daqiqa",
+      "reason": "Sabab"
+    },
+    "consequence": {
+      "default": "Darhol bajariladi.",
+      "create_app": "Ilovani yaratadi va birinchi versiyasini darhol ishga tushiradi.",
+      "update_app": "Ilova sozlamalarini darhol o'zgartiradi.",
+      "delete_app": "Ilova va uning barcha ma'lumotlarini o'chiradi. Buni qaytarib bo'lmaydi.",
+      "set_env_vars": "Ilova muhitini darhol o'zgartiradi. Keyingi so'rov yangi qiymatlarni ko'radi.",
+      "trigger_deploy": "Yig'mani boshlaydi. Yangi versiya faqat ilova uni avtomatik faollashtirsa ishga tushadi.",
+      "create_project": "Loyihani darhol yaratadi.",
+      "update_project": "Loyihani darhol o'zgartiradi.",
+      "delete_project": "Loyihani darhol o'chiradi. Buni qaytarib bo'lmaydi.",
+      "add_domain": "Domenni darhol qo'shadi.",
+      "remove_domain": "Domenni darhol o'chiradi.",
+      "link_git": "Omborni darhol bog'laydi. Push'lar endi joylanadi.",
+      "update_git_link": "Git bog'lanishini darhol o'zgartiradi.",
+      "unlink_git": "Git bog'lanishini darhol olib tashlaydi. Push'lar joylanmaydi."
+    },
+    "event": {
+      "intent": "So'rov",
+      "message": "Agent",
+      "tool": "Tekshirdi",
+      "proposed": "Taklif qildi",
+      "decision": "Qaror",
+      "execution": "Bajardi",
+      "build": "Yig'ma",
+      "activation": "Faollashtirish",
+      "health": "Ishlayotgan holati",
+      "error": "To'xtadi"
+    },
+    "eventStatus": {
+      "ok": "Tayyor",
+      "pending": "Kutilmoqda",
+      "failed": "Muvaffaqiyatsiz",
+      "rejected": "Rad etildi",
+      "denied": "Ruxsat yo'q",
+      "interrupted": "To'xtatildi",
+      "unknown": "Ma'lumot yo'q",
+      "errors": "Xatolar"
+    },
+    "phase": {
+      "intent": "So'rov",
+      "proposal": "Taklif",
+      "approval": "Tasdiq",
+      "execution": "Bajarish",
+      "build": "Yig'ma",
+      "activation": "Faollashtirish",
+      "health": "Holati"
+    },
+    "phaseState": {
+      "done": "Tayyor",
+      "active": "Davom etmoqda",
+      "failed": "Muvaffaqiyatsiz",
+      "skipped": "Kerak emas",
+      "absent": "Etarilmadi"
+    },
+    "phaseNote": {
+      "auto": "Avtomatik tasdiqlandi",
+      "readOnly": "Faqat o'qish",
+      "waiting": "Kutilmoqda",
+      "rejected": "Rad etildi",
+      "interrupted": "To'xtatildi",
+      "denied": "Ruxsat yo'q",
+      "someFailed": "Ba'zi amallar muvaffaqiyatsiz",
+      "notYet": "Boshlanmagan",
+      "notActivated": "Yig'ildi, ishga tushirilmadi",
+      "unknown": "So'rovlar hali yo'q",
+      "errors": "Xatolar bor"
+    },
+    "actor": {
+      "human": "Foydalanuvchi",
+      "agent": "Agent",
+      "system": "Konsol"
+    },
+    "status": {
+      "running": "Davom etmoqda",
+      "waiting": "Tasdiq kutilmoqda",
+      "applied": "Qo'llandi",
+      "partial": "Qisman qo'llandi",
+      "rejected": "Rad etildi",
+      "failed": "Muvaffaqiyatsiz",
+      "stopped": "To'xtadi",
+      "denied": "Ruxsat yo'q",
+      "interrupted": "To'xtatildi",
+      "answered": "Javob berildi"
+    }
+  },
+  "activity": {
+    "title": "Agent faoliyati",
+    "empty": "Agent ishlari hali yo'q."
   }
 }

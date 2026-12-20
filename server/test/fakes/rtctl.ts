@@ -521,6 +521,7 @@ export class FakeRtCtl implements RtCtl {
       if (e) return e;
       const now = this.now();
       const pr: T.Project = { id: this.id("prj_"), tenant_id: p.tenant, slug: b.slug, name: typeof b.name === "string" ? b.name : b.slug, environments: envs, created_at: now, updated_at: now };
+      if (b.egress !== undefined) pr.egress = b.egress as { tcp_ports: number[] } | null;
       this.projects.set(pr.id, pr);
       return ok(pr, 201);
     }
@@ -552,6 +553,7 @@ export class FakeRtCtl implements RtCtl {
         pr.environments = envs;
       }
       if (typeof b.name === "string") pr.name = b.name;
+      if (b.egress !== undefined) pr.egress = b.egress as { tcp_ports: number[] } | null;
       pr.updated_at = this.now();
       return ok(pr);
     }

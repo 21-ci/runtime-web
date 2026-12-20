@@ -50,8 +50,12 @@ export function registerApps(router: Router, deps: Deps): void {
     return json({ items: list.slice(Math.min(offset, list.length), end), next_cursor: end < list.length ? String(end) : null });
   }));
 
-  // What this console can do for the new-app page: JS → WASM builds exist only in the standalone console.
-  router.get("/api/orgs/:org/app-capabilities", route(async (c) => json({ wasm_build: !!c.deps.wasmBuild })));
+  // What this console can do for the new-app page: source → WASM builds exist only in the standalone console;
+  // wasm_languages lists the languages it can build (JS locally, all of them with a builder).
+  router.get("/api/orgs/:org/app-capabilities", route(async (c) => {
+    const wasm_languages = A.wasmLanguages(c.deps);
+    return json({ wasm_build: wasm_languages.length > 0, wasm_languages });
+  }));
 
   router.get("/api/orgs/:org/app-icons", route(async (c) => json({ items: await readIcons(c.deps, c.org.id) })));
 

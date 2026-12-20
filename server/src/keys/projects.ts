@@ -7,6 +7,7 @@ import { dbOf } from "../auth/types.ts";
 import { conflict, forbidden, invalid, notFound } from "../http/errors.ts";
 import { isNotFound, isRuntimeError, type Scoped } from "../runtime/client.ts";
 import type { Project as RtProject } from "../runtime/types.ts";
+import { parseProjectEgress } from "../runtime/tcp-ports.ts";
 import { can, type Subject } from "../authz/policy.ts";
 import type { Org as OrgRow } from "../orgs/orgs.ts";
 
@@ -20,6 +21,8 @@ const projectRoleOf = (s: Subject, slug: string): string =>
 import { defaultKeySecret, rtOf } from "./keys.ts";
 
 export interface ProjectJson {
+  egress: { tcp_ports: number[] } | null;
+  effective_tcp_ports: number[] | null;
   slug: string;
   name: string;
   environments: string[];
@@ -36,6 +39,8 @@ function projectFrom(sub: Subject, grants: Map<string, string>, p: RtProject): P
     slug: p.slug,
     name: p.name,
     environments: p.environments,
+    egress: p.egress ?? null,
+    effective_tcp_ports: p.effective_tcp_ports ?? null,
     created_at: p.created_at,
     updated_at: p.updated_at,
     role,
@@ -102,6 +107,7 @@ export async function environments(deps: Deps, org: OrgRow, sub: Subject, slug: 
 }
 
 export interface ProjectCreateReq {
+  egress?: { tcp_ports: number[] } | null;
   slug: string;
   name?: string;
   environments?: string[];
@@ -118,6 +124,7 @@ export function parseCreate(body: unknown): ProjectCreateReq {
   if (Object.keys(errs).length) throw invalid(errs);
   return {
     slug: b.slug as string,
+    ...(b.egress !== undefined ? { egress: parseProjectEgress(b.egress) } : {}),
     ...(b.name !== undefined ? { name: b.name as string } : {}),
     ...(b.environments !== undefined ? { environments: (b.environments as string[]).map((e) => e.trim()) } : {}),
   };
@@ -128,7 +135,7 @@ export async function createProject(deps: Deps, org: OrgRow, sub: Subject, req: 
   const cli = await scopedClient(deps, org);
   let p: RtProject;
   try {
-    p = await cli.createProject({ slug: req.slug, ...(req.name ? { name: req.name } : {}), ...(req.environments ? { environments: req.environments } : {}) });
+    p = await cli.createProject({ slug: req.slug, ...(req.name ? { name: req.name } : {}), ...(req.environments ? { environments: req.environments } : {}), ...(req.egress !== undefined ? { egress: req.egress } : {}) });
   } catch (e) {
     mapRuntime(e, slugTaken);
   }
@@ -139,6 +146,7 @@ export async function createProject(deps: Deps, org: OrgRow, sub: Subject, req: 
 }
 
 export interface ProjectPatchReq {
+  egress?: { tcp_ports: number[] } | null;
   name?: string;
   environments?: string[];
 }
@@ -152,6 +160,7 @@ export function parsePatch(body: unknown): ProjectPatchReq {
   }
   if (Object.keys(errs).length) throw invalid(errs);
   return {
+    ...(b.egress !== undefined ? { egress: parseProjectEgress(b.egress) } : {}),
     ...(b.name !== undefined ? { name: (b.name as string).trim() } : {}),
     ...(b.environments !== undefined ? { environments: (b.environments as string[]).map((e) => e.trim()) } : {}),
   };
@@ -161,6 +170,7 @@ export async function updateProject(deps: Deps, org: OrgRow, sub: Subject, slug:
   const role = projectRoleOf(sub, slug);
   if (!role) throw notFound();
   if (role !== "admin") throw forbidden("forbidden", "not allowed");
+  if (req.egress !== undefined && !isOrgAdmin(sub)) throw forbidden("forbidden", "only org admins can change project network policy");
   const cli = await scopedClient(deps, org);
   try {
     const p = await cli.updateProject(slug, req);

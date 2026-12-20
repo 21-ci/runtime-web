@@ -145,6 +145,26 @@
     "wasmRustHello": {
       "title": "Rust hello",
       "blurb": "A prebuilt Rust component (not editable here)"
+    },
+    "wasmPythonHello": {
+      "title": "Python hello",
+      "blurb": "Python compiled to a WASM component on save"
+    },
+    "wasmRustSrcHello": {
+      "title": "Rust hello (source)",
+      "blurb": "A Rust crate compiled to WASM on save"
+    },
+    "wasmCHello": {
+      "title": "C hello",
+      "blurb": "C compiled to a WASM component on save"
+    },
+    "wasmCppHello": {
+      "title": "C++ hello",
+      "blurb": "C++ compiled to a WASM component on save"
+    },
+    "wasmGoHello": {
+      "title": "Go hello",
+      "blurb": "Go (TinyGo) compiled to a WASM component on save"
     }
   }
 }

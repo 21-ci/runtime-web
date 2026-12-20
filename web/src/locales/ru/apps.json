@@ -147,6 +147,26 @@
     "wasmRustHello": {
       "title": "Rust hello",
       "blurb": "Готовый компонент на Rust (здесь не редактируется)"
+    },
+    "wasmPythonHello": {
+      "title": "Python hello",
+      "blurb": "Python, компилируемый в компонент WASM при сохранении"
+    },
+    "wasmRustSrcHello": {
+      "title": "Rust hello (исходники)",
+      "blurb": "Крейт Rust, компилируемый в WASM при сохранении"
+    },
+    "wasmCHello": {
+      "title": "C hello",
+      "blurb": "C, компилируемый в компонент WASM при сохранении"
+    },
+    "wasmCppHello": {
+      "title": "C++ hello",
+      "blurb": "C++, компилируемый в компонент WASM при сохранении"
+    },
+    "wasmGoHello": {
+      "title": "Go hello",
+      "blurb": "Go (TinyGo), компилируемый в компонент WASM при сохранении"
     }
   }
 }

@@ -62,6 +62,11 @@
 #   --tarball PATH         install from a local runtime-web-X.Y.Z.tar.gz (release layout) instead of downloading
 #                          one: for testing a local build or air-gapped hosts. The tarball is NOT signature-checked;
 #                          pass --insecure-skip-signature to confirm (with --sha256 HEX it is checked against HEX)
+#   --wasm-builder        also install the component builder (deploy/rtweb-builder.service): a hardened container on
+#                          127.0.0.1:8788 that compiles Python, Rust, C/C++, Go and JS into WebAssembly components, and
+#                          give the console its URL and token (RTWEB_WASM_BUILDER_URL/_TOKEN in the rt environment).
+#                          Needs Docker (see --install-docker).
+#   --builder-image REF    the builder image (default ghcr.io/21-ci/rtweb-builder:<version>; not signature-checked)
 # Docker mode only:
 #   --image REF            run this image instead of ghcr.io/21-ci/runtime-web:<version> (not signature-checked:
 #                          needs --insecure-skip-signature)
@@ -177,6 +182,8 @@ PURGE=0
 SKIP_SIG=0
 ASSUME_YES=0
 INSTALL_DOCKER=0
+WASM_BUILDER=0
+BUILDER_IMAGE=""
 SKIP_DNS=0
 SETUP_TOKEN=""
 WILDCARD=""
@@ -221,6 +228,8 @@ while [ "$#" -gt 0 ]; do
     --verify-signature) shift ;;
     --insecure-skip-signature) SKIP_SIG=1; shift ;;
     --install-docker) INSTALL_DOCKER=1; shift ;;
+    --wasm-builder) WASM_BUILDER=1; shift ;;
+    --builder-image) need_arg "$@"; BUILDER_IMAGE=$2; WASM_BUILDER=1; shift 2 ;;
     --skip-dns-check) SKIP_DNS=1; shift ;;
     --wildcard-cert) WILDCARD=1; shift ;;
     --dns-provider) need_arg "$@"; DNS_PROVIDER=$2; WILDCARD=1; shift 2 ;;
@@ -753,6 +762,7 @@ check_mode() {
     bare | docker) ;;
     *) die "bad --mode '$MODE' (bare or docker)" ;;
   esac
+  [ "$WASM_BUILDER" = 0 ] || [ "$MODE" = bare ] || die "--wasm-builder is for bare mode; in docker mode run deploy/builder/compose.yaml next to the console"
 }
 
 app_url_pattern() {
@@ -821,8 +831,10 @@ dependencies() {
   fi
   HAVE_COSIGN=0
   have cosign && HAVE_COSIGN=1
-  if [ "$MODE" = docker ]; then
+  if [ "$MODE" = docker ] || [ "$WASM_BUILDER" = 1 ]; then
     ensure_docker
+  fi
+  if [ "$MODE" = docker ]; then
     if [ "$HAVE_COSIGN" = 0 ] && [ "$SKIP_SIG" = 0 ]; then
       if [ "$DRY_RUN" = 1 ]; then
         warn "cosign not found (a real install refuses to run without it, unless --insecure-skip-signature)"
@@ -1131,6 +1143,7 @@ install_bare() {
     unset op
     chmod 0600 "$RT_ENV"
   fi
+  [ "$WASM_BUILDER" = 0 ] || install_builder
   if have systemctl; then
     run systemctl daemon-reload
     run systemctl enable --quiet rt
@@ -1217,6 +1230,38 @@ install_bare() {
   wait_for "the console" 60 curl -fsS -H "Host: $DOMAIN" http://127.0.0.1:8080/api/healthz || die "the console does not answer on the node (journalctl -u rt)"
   rm -f "$ETC/bootstrap/bootstrap.json"
   ok "console answers on the node"
+}
+
+# install_builder: the component builder as a systemd unit around a docker container bound to 127.0.0.1:8788, and the
+# console's URL and token for it in the rt environment. The token is 0600 in $ETC/builder.env and never printed.
+install_builder() {
+  section "Component builder"
+  image=${BUILDER_IMAGE:-ghcr.io/21-ci/rtweb-builder:$VERSION}
+  have systemctl || die "--wasm-builder needs systemd"
+  if [ "$DRY_RUN" = 1 ]; then
+    step "would pull $image, create $ETC/builder.env (0600, RTWEB_BUILDER_TOKEN), install deploy/rtweb-builder.service and start it"
+    step "would set RTWEB_WASM_BUILDER_URL=http://127.0.0.1:8788 and RTWEB_WASM_BUILDER_TOKEN in $RT_ENV"
+    return 0
+  fi
+  warn "the builder image is not signature-checked"
+  docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null || die "could not pull $image (use --builder-image with a local image)"
+  btoken=$(read_env RTWEB_BUILDER_TOKEN "$ETC/builder.env")
+  if [ "${#btoken}" -lt 32 ]; then
+    btoken=$(random_hex 32)
+    (umask 077 && printf 'RTWEB_BUILDER_TOKEN=%s\n' "$btoken" >"$ETC/builder.env")
+  fi
+  chmod 0600 "$ETC/builder.env"
+  printf 'RTWEB_BUILDER_IMAGE=%s\n' "$image" >"$ETC/builder-image.env"
+  run install -m 0644 "$APP/deploy/rtweb-builder.service" /etc/systemd/system/rtweb-builder.service
+  run systemctl daemon-reload
+  run systemctl enable --quiet rtweb-builder
+  run systemctl restart rtweb-builder
+  wait_for "the builder" 60 curl -fsS http://127.0.0.1:8788/healthz || die "the builder does not answer on 127.0.0.1:8788 (journalctl -u rtweb-builder)"
+  set_env_key "$RT_ENV" RTWEB_WASM_BUILDER_URL http://127.0.0.1:8788
+  set_env_key "$RT_ENV" RTWEB_WASM_BUILDER_TOKEN "$btoken"
+  chmod 0600 "$RT_ENV"
+  unset btoken
+  ok "builder running on 127.0.0.1:8788; the console has its URL and token"
 }
 
 # master_key_credential: a NEW node gets its master key as a systemd credential (LoadCredential), so the key is in
@@ -1448,13 +1493,18 @@ uninstall_bare() {
   RT_ENV=/etc/default/rt
   [ -d /etc/sysconfig ] && [ ! -d /etc/default ] && RT_ENV=/etc/sysconfig/rt
   step "removing $PREFIX, $ETC (secrets, caddy.env), $CADDY_SITE and $CADDY_DROPIN"
+  if [ -f /etc/systemd/system/rtweb-builder.service ]; then
+    step "removing the component builder (rtweb-builder.service; its image stays)"
+    run systemctl disable --now rtweb-builder || true
+    run rm -f /etc/systemd/system/rtweb-builder.service
+  fi
   run rm -rf "$PREFIX" "$ETC"
   run rm -f "$CADDY_SITE" "$CADDY_WILDCARD_SITE" "$CADDY_DROPIN" "$CADDY_DNS_BIN"
   [ "$DRY_RUN" = 1 ] || rmdir /etc/systemd/system/caddy.service.d 2>/dev/null || true
   if [ "$DRY_RUN" = 1 ]; then
     step "would remove RTWEB_OP_TOKEN / RTWEB_RELAY_SECRET from $RT_ENV, the runtime-web block from $RT_TOML and the import install.sh added to $CADDY_MAIN"
   else
-    [ -f "$RT_ENV" ] && drop_env_keys "$RT_ENV" RTWEB_OP_TOKEN RTWEB_RELAY_SECRET
+    [ -f "$RT_ENV" ] && drop_env_keys "$RT_ENV" RTWEB_OP_TOKEN RTWEB_RELAY_SECRET RTWEB_WASM_BUILDER_URL RTWEB_WASM_BUILDER_TOKEN
     [ -f "$RT_TOML" ] && strip_block "$RT_TOML" && set_base_domain "$RT_TOML" ""
     [ -f "$CADDY_MAIN" ] && drop_caddy_import "$CADDY_MAIN"
   fi

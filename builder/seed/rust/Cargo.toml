@@ -1,0 +1,19 @@
+# Seed project: `cargo vendor` of this manifest is the offline crate source for every Rust build in the image.
+[package]
+name = "seed"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wasip2 = "2"
+wit-bindgen = "0.64"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dlmalloc = "0.2"
+wstd = "0.6"
+
+[workspace]

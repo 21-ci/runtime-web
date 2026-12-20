@@ -145,6 +145,26 @@
     "wasmRustHello": {
       "title": "Rust hello",
       "blurb": "Tayyor Rust komponenti (bu yerda tahrirlanmaydi)"
+    },
+    "wasmPythonHello": {
+      "title": "Python hello",
+      "blurb": "Saqlanganda WASM komponentiga kompilyatsiya qilinadigan Python"
+    },
+    "wasmRustSrcHello": {
+      "title": "Rust hello (manba)",
+      "blurb": "Saqlanganda WASMga kompilyatsiya qilinadigan Rust krate"
+    },
+    "wasmCHello": {
+      "title": "C hello",
+      "blurb": "Saqlanganda WASM komponentiga kompilyatsiya qilinadigan C"
+    },
+    "wasmCppHello": {
+      "title": "C++ hello",
+      "blurb": "Saqlanganda WASM komponentiga kompilyatsiya qilinadigan C++"
+    },
+    "wasmGoHello": {
+      "title": "Go hello",
+      "blurb": "Saqlanganda WASM komponentiga kompilyatsiya qilinadigan Go (TinyGo)"
     }
   }
 }

@@ -75,5 +75,6 @@
     "files": "Resize the file list",
     "preview": "Resize the preview",
     "logs": "Resize the logs"
-  }
+  },
+  "wasmSrc": "This source is compiled to a WebAssembly component on every save, in the builder; the build log appears if it fails."
 }

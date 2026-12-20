@@ -9,7 +9,8 @@ import { AppError, conflict, invalid, notFound } from "../http/errors.ts";
 import { readCapped } from "../git/provider.ts";
 import { createAction, execute, finish, pendingOf, redacted, type PendingView } from "./actions.ts";
 import { assertEndpoint, openConfig } from "./config.ts";
-import { TOOLS, TOOL_BY_NAME } from "./tools.ts";
+import { TOOLS, TOOL_BY_NAME, resourceOf } from "./tools.ts";
+import { AGENT, CONSOLE, append, completeRun, failRun, startRun, type EventInput } from "./runs.ts";
 
 export interface ChatMessage {
   role: "user" | "assistant" | "tool";
@@ -19,6 +20,8 @@ export interface ChatMessage {
 
 export interface ChatResult {
   conversation_id: string;
+  /** The run this turn opened: the durable timeline of what the turn did. */
+  run_id: string;
   messages: ChatMessage[];
   pending: PendingView[];
 }
@@ -47,6 +50,12 @@ interface Ctx {
   c: A.OrgCtx;
   convId: string;
   auto: boolean;
+  runId: string;
+}
+
+/** Adds one event to the turn's run. Most are the agent's; a decision made by the org's approval mode is the console's. */
+async function event(x: Ctx, ev: Omit<EventInput, "actor">, actor: EventInput["actor"] = AGENT): Promise<void> {
+  await append(await dbOf(x.c.deps), x.c.org.id, x.runId, x.c.deps.now(), { actor, ...ev });
 }
 
 async function callModel(deps: Deps, cfg: { base_url: string; model: string; api_key: string | null }, messages: Wire[]): Promise<{ content: string | null; tool_calls: ToolCall[] }> {
@@ -106,34 +115,50 @@ const clip = (v: unknown) => {
   return text.length > MAX_TOOL_TEXT ? `${text.slice(0, MAX_TOOL_TEXT)}…(truncated)` : text;
 };
 
-/** Runs one tool call; returns the tool message text and what to show. A write tool is stored redacted in the history. */
+/**
+ * Runs one tool call; returns the tool message text and what to show. A write tool is stored redacted in the
+ * history. The run records each call, never its result: a read result may hold logs or data.
+ */
 async function runCall(x: Ctx, call: ToolCall): Promise<string> {
   const t = TOOL_BY_NAME.get(call.function.name);
-  if (!t) return JSON.stringify({ error: `unknown tool ${call.function.name}` });
+  // The name comes from the model, so it is kept short and plain when there is no such tool.
+  const plain = /^[a-z0-9_]{1,64}$/.test(call.function.name) ? call.function.name : "unknown";
+  if (!t) {
+    await event(x, { kind: "tool", status: "failed", summary: `Unknown tool ${plain}`, tool: plain, data: { error: "unknown_tool" } });
+    return JSON.stringify({ error: `unknown tool ${call.function.name}` });
+  }
   let args: Record<string, unknown>;
   try {
     const v: unknown = JSON.parse(call.function.arguments || "{}");
     if (v === null || typeof v !== "object" || Array.isArray(v)) throw new Error("not an object");
     args = v as Record<string, unknown>;
   } catch {
+    await event(x, { kind: "tool", status: "failed", summary: `${t.summary({})}: the arguments were not an object`, tool: t.name, data: { error: "invalid_arguments" } });
     return JSON.stringify({ error: "arguments must be a JSON object" });
   }
+  const about = { tool: t.name, resource: resourceOf(t, args) };
+  const summary = t.summary(args);
   if (!t.write) {
     try {
-      return clip(await t.run(x.c, args));
+      const out = await t.run(x.c, args);
+      await event(x, { ...about, kind: "tool", status: "ok", summary, data: { args: redacted(t, args) } });
+      return clip(out);
     } catch (e) {
       if (!(e instanceof AppError)) throw e;
+      await event(x, { ...about, kind: "tool", status: "failed", summary, data: { args: redacted(t, args), error: e.code } });
       return JSON.stringify({ error: `${e.code}: ${e.message}` });
     }
   }
   if (x.auto) {
-    const id = await createAction(x.c, x.convId, t, args, "done");
-    const out = await execute(x.c, t, args, { actionId: id, conversationId: x.convId, approval: "auto" });
+    const id = await createAction(x.c, x.convId, t, args, "done", x.runId);
+    await event(x, { ...about, kind: "decision", status: "ok", summary: "Approved by the org's approval mode", actionId: id }, CONSOLE);
+    const out = await execute(x.c, t, args, { actionId: id, conversationId: x.convId, approval: "auto", runId: x.runId });
     await finish(x.c, id, out);
     return clip(out.status === "done" ? { status: "done", result: out.result } : { status: "failed", error: out.error });
   }
-  const id = await createAction(x.c, x.convId, t, args, "pending");
-  return JSON.stringify({ status: "pending_approval", action_id: id, summary: t.summary(args) });
+  const id = await createAction(x.c, x.convId, t, args, "pending", x.runId);
+  await event(x, { ...about, kind: "proposed", status: "pending", summary, actionId: id, data: { args: redacted(t, args) } });
+  return JSON.stringify({ status: "pending_approval", action_id: id, summary });
 }
 
 /** The history keeps a write call's arguments without secret values. */
@@ -176,14 +201,18 @@ export async function chat(c: A.OrgCtx, body: Record<string, unknown>): Promise<
     await db.run("INSERT INTO agent_conversations (id, org_id, user_id, messages, created_at, updated_at) VALUES (?, ?, ?, '[]', ?, ?)", [convId, c.org.id, c.sub.userId, now, now]);
   }
 
-  const x: Ctx = { c, convId, auto: cfg.approval_mode === "auto" };
+  const runId = await startRun(c, convId, body.message, cfg.model);
+  const x: Ctx = { c, convId, auto: cfg.approval_mode === "auto", runId };
   const shown: ChatMessage[] = [{ role: "user", content: body.message }];
   history.push({ role: "user", content: body.message });
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
       const reply = await callModel(deps, cfg, history);
       history.push(storable({ role: "assistant", content: reply.content, ...(reply.tool_calls.length ? { tool_calls: reply.tool_calls } : {}) }));
-      if (reply.content) shown.push({ role: "assistant", content: reply.content });
+      if (reply.content) {
+        shown.push({ role: "assistant", content: reply.content });
+        await event(x, { kind: "message", status: "ok", summary: reply.content, data: { text: reply.content }, text: MAX_TOOL_TEXT });
+      }
       if (reply.tool_calls.length === 0) break;
       for (const call of reply.tool_calls) {
         const content = await runCall(x, call);
@@ -191,9 +220,13 @@ export async function chat(c: A.OrgCtx, body: Record<string, unknown>): Promise<
         shown.push({ role: "tool", content, tool: call.function.name });
       }
     }
+  } catch (e) {
+    await failRun(deps, c.org.id, runId, e instanceof AppError ? e.code : "turn_failed", deps.now());
+    throw e;
   } finally {
     // The turn is kept even when the model fails midway, so approvals made so far stay in context.
     await db.run("UPDATE agent_conversations SET messages = ?, updated_at = ? WHERE id = ?", [JSON.stringify(history), deps.now(), convId]);
+    await completeRun(deps, runId, deps.now());
   }
-  return { conversation_id: convId, messages: shown, pending: await pendingOf(c, convId) };
+  return { conversation_id: convId, run_id: runId, messages: shown, pending: await pendingOf(c, convId) };
 }

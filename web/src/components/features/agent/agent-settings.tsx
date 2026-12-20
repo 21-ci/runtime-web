@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -93,9 +94,8 @@ function SettingsForm({ org, config }: { org: string; config: AgentConfig }) {
 
       <div className="space-y-1.5">
         <Label htmlFor={keyId}>{t("settings.apiKey")}</Label>
-        <Input
+        <SecretInput
           id={keyId}
-          type="password"
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
           placeholder={config.has_key ? "••••••••••••" : ""}

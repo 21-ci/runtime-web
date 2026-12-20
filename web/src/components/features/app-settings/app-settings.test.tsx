@@ -189,6 +189,22 @@ describe("app settings", () => {
     expect(bodies[0]).toMatchObject({ egress: { allowed_hosts: ["api.example.com"], denied_hosts: [] } });
   });
 
+  it("service TCP ports are saved with the hosts and kept when empty", async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch("/api/orgs/acme/apps/hello", async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(appFixture());
+      }),
+    );
+    renderWithClient(<EgressSection org={org} app={appFixture({ egress: { allowed_hosts: ["a.test"], tcp_ports: [5432] } })} />);
+    await user.type(screen.getByLabelText("Allowed TCP ports"), "6379{Enter}");
+    await user.click(screen.getByRole("button", { name: "Save egress" }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ egress: { allowed_hosts: ["a.test"], tcp_ports: [5432, 6379] } });
+  });
+
   it("server 422 field paths land on their inputs", async () => {
     const user = userEvent.setup();
     server.use(

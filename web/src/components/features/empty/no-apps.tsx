@@ -18,13 +18,21 @@ export const TEMPLATES = [
   { id: "telegram-webhook", titleKey: "templates.telegramWebhook.title", blurbKey: "templates.telegramWebhook.blurb", Icon: Send },
   { id: "wasm-js-hello", titleKey: "templates.wasmJsHello.title", blurbKey: "templates.wasmJsHello.blurb", Icon: Cpu },
   { id: "wasm-js-json-api", titleKey: "templates.wasmJsJsonApi.title", blurbKey: "templates.wasmJsJsonApi.blurb", Icon: FileJson },
+  { id: "wasm-python-hello", titleKey: "templates.wasmPythonHello.title", blurbKey: "templates.wasmPythonHello.blurb", Icon: Cpu },
+  { id: "wasm-rust-src-hello", titleKey: "templates.wasmRustSrcHello.title", blurbKey: "templates.wasmRustSrcHello.blurb", Icon: Hammer },
+  { id: "wasm-c-hello", titleKey: "templates.wasmCHello.title", blurbKey: "templates.wasmCHello.blurb", Icon: Braces },
+  { id: "wasm-cpp-hello", titleKey: "templates.wasmCppHello.title", blurbKey: "templates.wasmCppHello.blurb", Icon: Braces },
+  { id: "wasm-go-hello", titleKey: "templates.wasmGoHello.title", blurbKey: "templates.wasmGoHello.blurb", Icon: Globe },
   { id: "wasm-rust-hello", titleKey: "templates.wasmRustHello.title", blurbKey: "templates.wasmRustHello.blurb", Icon: Hammer },
 ] as const;
 
 /** Deno templates run on the runtime's JS engine; WASM ones are WebAssembly components. */
 export const isWasmTemplate = (id: string) => id.startsWith("wasm-");
-/** The WASM templates that need the console's JS → WASM compiler (the Rust one ships prebuilt). */
-export const needsWasmBuild = (id: string) => id.startsWith("wasm-js-");
+/** The language a WASM template is compiled from; null for the prebuilt Rust component, which needs no compiler. */
+export function wasmBuildLanguage(id: string): string | null {
+  const m = /^wasm-(js|python|rust-src|c|cpp|go)-/.exec(id);
+  return m ? (m[1] === "rust-src" ? "rust" : m[1]!) : null;
+}
 
 // NoApps is the empty project state: a create-app CTA that preselects the project.
 export function NoApps({ org, project }: { org: string; project: string }) {

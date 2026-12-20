@@ -1,5 +1,5 @@
 import { Router } from "./http/router.ts";
-import type { WasmBuild } from "./apps/wasm-build.ts";
+import type { WasmBuild, WasmLanguage } from "./apps/wasm-build.ts";
 import type { Storage } from "./storage/types.ts";
 import type { RtCtl } from "./runtime/types.ts";
 import { registerHealth } from "./routes/health.ts";
@@ -64,8 +64,10 @@ export interface Deps {
   txt?: TxtLookup;
   /** Standalone mode: the stored runtime connection; absent when the console runs on its runtime (embedded). */
   runtimeConnector?: RuntimeConnector;
-  /** JS → WASM component compiler for the editor; only the standalone console has one. */
+  /** Source → WASM component compiler for the editor; only the standalone console has one. */
   wasmBuild?: WasmBuild;
+  /** Languages wasmBuild handles; JS only when absent. */
+  wasmLanguages?: readonly WasmLanguage[];
 }
 
 export interface App {

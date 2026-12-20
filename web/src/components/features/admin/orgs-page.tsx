@@ -1,6 +1,7 @@
 import { Building2, MoreHorizontal } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { OrgNetworkDialog } from "./org-network-dialog";
 import { toast } from "sonner";
 
 import { AuthForm, FormField } from "@/components/auth/auth-form";
@@ -43,7 +44,7 @@ import {
 import { ConfirmDialog } from "./confirm-dialog";
 import { NONE_VALUE, SelectField } from "./user-dialogs";
 
-type OrgAction = { kind: "rename" | "delete"; org: AdminOrg };
+type OrgAction = { kind: "rename" | "network" | "delete"; org: AdminOrg };
 
 // OrgsPage lists every organization with 30-day usage. Creating an org picks its owner from the
 // user list; deleting is refused by the API while the org still holds projects or apps.
@@ -105,6 +106,7 @@ export function OrgsPage() {
 
       <CreateOrgDialog open={createOpen} onOpenChange={setCreateOpen} />
       {action?.kind === "rename" ? <RenameOrgDialog org={action.org} onClose={() => setAction(null)} /> : null}
+      {action?.kind === "network" ? <OrgNetworkDialog org={action.org} onClose={() => setAction(null)} /> : null}
       {action?.kind === "delete" ? <DeleteOrgDialog org={action.org} onClose={() => setAction(null)} /> : null}
     </div>
   );
@@ -149,7 +151,7 @@ function UnassignedServices() {
 }
 
 function OrgRow({ org, onAction }: { org: AdminOrg; onAction: (action: OrgAction) => void }) {
-  const { t } = useTranslation("admin");
+  const { t } = useTranslation(["admin", "network"]);
   return (
     <TableRow>
       <TableCell className="whitespace-nowrap font-medium">{org.name}</TableCell>
@@ -166,6 +168,7 @@ function OrgRow({ org, onAction }: { org: AdminOrg; onAction: (action: OrgAction
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => onAction({ kind: "rename", org })}>{t("orgs.rename")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onAction({ kind: "network", org })}>{t("network:planAction")}</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-danger-text" onSelect={() => onAction({ kind: "delete", org })}>
               {t("orgs.delete")}

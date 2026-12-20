@@ -1,9 +1,11 @@
-// Org agent (org admins only): settings, chat turns, and approval of the actions it proposes.
+// Org agent (org admins only): settings, chat turns, the runs and events a turn leaves behind, the change an
+// action would make, and approval of the actions it proposes.
 
 import type { Deps } from "../app.ts";
-import { ctxFor, decide } from "../agent/actions.ts";
+import { diffOf, ctxFor, decide } from "../agent/actions.ts";
 import { chat } from "../agent/chat.ts";
 import { getConfig, putConfig } from "../agent/config.ts";
+import { eventsResponse, getRun, listRuns } from "../agent/runs.ts";
 import { audit } from "../audit/audit.ts";
 import { authOf, requireSession, withRetryAfter } from "../auth/middleware.ts";
 import { json, readJson } from "../http/json.ts";
@@ -30,6 +32,12 @@ export function registerAgent(router: Router, deps: Deps): void {
   })));
 
   router.post(`${base}/chat`, route(async (c, ctx) => json(await chat(c, await readJson(ctx.req)))));
+
+  // Runs, their events and an action's change are read under the same rule as the chat that made them.
+  router.get(`${base}/runs`, route(async (c, ctx) => json(await listRuns(c, ctx.url.searchParams))));
+  router.get(`${base}/runs/:id`, route(async (c, ctx) => json(await getRun(c, ctx.params.id ?? ""))));
+  router.get(`${base}/runs/:id/events`, route(async (c, ctx) => eventsResponse(c, ctx.params.id ?? "", ctx.url.searchParams)));
+  router.get(`${base}/actions/:id/diff`, route(async (c, ctx) => json(await diffOf(c, ctx.params.id ?? ""))));
 
   router.post(`${base}/actions/:id/approve`, route(async (c, ctx) => json(await decide(c, ctx.params.id ?? "", true))));
   router.post(`${base}/actions/:id/reject`, route(async (c, ctx) => json(await decide(c, ctx.params.id ?? "", false))));

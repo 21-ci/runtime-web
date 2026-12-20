@@ -170,6 +170,8 @@ export interface VersionInfo {
 }
 
 export interface Project {
+  egress?: { tcp_ports: number[] } | null;
+  effective_tcp_ports?: number[];
   id: string;
   tenant_id: string;
   slug: string;
@@ -179,11 +181,13 @@ export interface Project {
   updated_at: number;
 }
 export interface ProjectCreate {
+  egress?: { tcp_ports: number[] } | null;
   slug: string;
   name?: string;
   environments?: string[];
 }
 export interface ProjectPatch {
+  egress?: { tcp_ports: number[] } | null;
   name?: string;
   /** Complete new list. */
   environments?: string[];

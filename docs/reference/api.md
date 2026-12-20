@@ -444,6 +444,8 @@ All routes require `instance.admin`. Every mutation is audited.
 | PATCH | `/api/admin/orgs/{org}` | `{name}` | `200 Org` | `404` |
 | DELETE | `/api/admin/orgs/{org}` | | `204` | `404`, `409 org_not_empty` |
 | GET | `/api/admin/orgs/{org}/usage` | `?from&to` (YYYY-MM-DD) | `200 {items: Usage[]}` | `404` |
+| GET | `/api/admin/orgs/{org}/plan` | | `200 {egress_tcp_ports: number[]\|null}` (`null` = inherit) | `404` |
+| PATCH | `/api/admin/orgs/{org}/plan` | `{egress_tcp_ports: number[]\|null}`; merged into the tenant overrides, `null` removes the key; audited as `org.plan.update` | `200` same as GET | `404`, `422 invalid` |
 | GET | `/api/admin/node/status` | | `200 NodeStatus` (runtime passthrough) | |
 | GET | `/api/admin/node/config` | | `200 object` (runtime passthrough) | |
 | PUT | `/api/admin/node/config` | `NodeConfigPatch` | `200 {applied: string[]; pending_restart: string[]}` | `422 invalid` (any other field) |
@@ -654,13 +656,79 @@ curl -X POST "$CONSOLE/api/orgs/acme/notify/telegram" -H "Authorization: Bearer 
 
 Org admins (`org.update`) configure an OpenAI-compatible endpoint and chat with an agent that acts as the caller. Reads run at once; each write is held as a pending action in `manual` mode (the default) and runs only after approval, or runs at once in `auto` mode. Every executed write is audited as `agent.action.execute`.
 
+Every chat turn opens a **run** and appends **events** to it in server order. The run is the durable record of the turn: the intent, each tool call, each proposal with its decision and outcome, and what the console then observed of a version an action created (its build, its activation, the App's health). A run ends with one outcome.
+
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
 | GET | `/api/orgs/{org}/agent/config` | | `200 {base_url, model, has_key, approval_mode: "manual"\|"auto"}` | `403`, `404` |
 | PUT | `/api/orgs/{org}/agent/config` | `{base_url, model, api_key?, approval_mode?}`; the key is sealed and never returned | `200` same shape | `403`, `404`, `422 invalid` |
-| POST | `/api/orgs/{org}/agent/chat` | `{conversation_id?, message}` | `200 {conversation_id, messages: {role: "user"\|"assistant"\|"tool", content, tool?}[], pending: {id, tool, args, summary}[]}` | `403`, `404`, `409`, `422 invalid` |
-| POST | `/api/orgs/{org}/agent/actions/{id}/approve` | | `200 {status: "done"\|"failed", result?, error?}` | `403`, `404`, `409` |
+| POST | `/api/orgs/{org}/agent/chat` | `{conversation_id?, message}` | `200 {conversation_id, run_id, messages: {role: "user"\|"assistant"\|"tool", content, tool?}[], pending: {id, tool, args, summary}[]}` | `403`, `404`, `409`, `422 invalid` |
+| GET | `/api/orgs/{org}/agent/runs` | query: `cursor?`, `limit?` (1–100, default 20), `status?` (`active`, `running`, `waiting`, `finished`) | `200 {items: Run[], next_cursor: string\|null}` | `403`, `404`, `422 invalid` |
+| GET | `/api/orgs/{org}/agent/runs/{id}` | | `200 Run` | `403`, `404` |
+| GET | `/api/orgs/{org}/agent/runs/{id}/events` | query: `after?` (the last `seq` the caller has), `limit?`; or `format=csv\|ndjson` for the whole run as a file | `200 {items: Event[], next_after: number\|null}`, or the file | `403`, `404`, `422 invalid` |
+| GET | `/api/orgs/{org}/agent/actions/{id}/diff` | | `200 Diff` | `403`, `404` |
+| POST | `/api/orgs/{org}/agent/actions/{id}/approve` | | `200 {status: "done"\|"failed", result?, error?}` | `403`, `404`, `409 action_decided`, `409 stale_base` |
 | POST | `/api/orgs/{org}/agent/actions/{id}/reject` | | `200 {status: "rejected"}` | `403`, `404`, `409` |
+
+```ts
+type Run = {
+  id: string;
+  conversation_id: string;
+  user: { id: string; name: string };
+  message: string;          // the intent; empty on another admin's run
+  subject: string;          // the first tool call or proposal, safe for every admin
+  model: string;
+  status: "running" | "waiting" | "finished";   // waiting: an action awaits a decision
+  outcome: null | "answered" | "applied" | "partial" | "rejected" | "failed" | "denied" | "interrupted";
+  error: string | null;     // a stable code when the turn stopped early
+  counts: { pending: number; applied: number; failed: number; rejected: number };
+  deploy: null | {
+    app: string;
+    version: number | null;
+    build: "building" | "ready" | "failed" | null;
+    live: boolean;
+    health: { requests: number; errors: number } | null;
+    done: boolean;
+  };
+  last_event_seq: number;
+  created_at: number;
+  updated_at: number;
+  finished_at: number | null;
+};
+type Event = {
+  id: string;               // "<run id>:<seq>", stable
+  run_id: string;
+  seq: number;              // orders the events of one run
+  ts: number;
+  actor: { type: "human" | "agent" | "system"; id: string; name?: string };
+  kind: "intent" | "message" | "tool" | "proposed" | "decision" | "execution" | "build" | "activation" | "health" | "error";
+  status: "ok" | "pending" | "failed" | "rejected" | "denied" | "interrupted" | "unknown" | "errors";
+  tool: string | null;
+  action_id: string | null;
+  resource: { type: "app" | "project"; id: string } | null;   // the slug
+  version: number | null;   // the version an execution created, or the one the console follows
+  summary: string;
+  data: unknown;            // bounded and redacted
+};
+type Diff = {
+  action_id: string;
+  tool: string;
+  status: string;
+  summary: string;
+  changes: { path: string; before: unknown; after: unknown; secret?: boolean }[];
+  base: { key: string; digest: string } | null;      // the state at proposal, and the same state now
+  current: { key: string; digest: string } | null;
+  stale: boolean;
+};
+```
+
+- Runs and events are org-scoped: a run of another org is `404`. Every admin of the org reads them; the intent and the agent's prose go only to the run's own user (for others `summary` is empty and `data` is `{}`).
+- An event never holds an env value, a sealed argument, a tool result, the system prompt or upstream text.
+- **Approval is once.** The decision is one conditional claim, so a second approve or reject is `409 action_decided`. Execution re-resolves the caller's access (a `403` leaves the action pending) and runs the tool under it.
+- **Stale base.** A pending `update_app`, `delete_app`, `set_env_vars`, `update_project` or `trigger_deploy` records the state it was proposed against: the App revision, the env key set, the Project revision, or the live and newest version. Approval reads it again. When it moved, nothing runs: the action ends `failed` with error `stale_base` and the response is `409 stale_base`.
+- `diff` lists the change field by field. The proposed value of a secret (a `set_env_vars` value) is returned only to the action's own user; anyone else reads `"***"`. `before` never holds an existing secret.
+- Build, activation and health are observations: the console records each one when a read finds it. Health is the node's request and error count for the last 5 minutes, read at least 60 seconds after activation; `unknown` means no requests yet.
+- A turn or an action still marked running ten minutes after it began was left open by a crash. The next read closes it as `interrupted`.
 
 The `trigger_deploy` tool deploys the head of the linked branch when the App has a Git link, and otherwise needs a public https archive `url`.
 
@@ -738,7 +806,7 @@ on the app's project.
 
 ```ts
 type AppCreate = { project: string; environment: string; slug: string;
-                   template: "http" | "cron" | "queue" | "sqlite-crud"; name?: string };
+                   template: "http" | "cron" | "queue" | "sqlite-crud" | "website" | "shortener" | "rest-api"; name?: string };
 
 type AppSummary = {
   slug: string; name: string | null; project: string; environment: string;

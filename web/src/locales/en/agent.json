@@ -21,6 +21,11 @@
       "user": "You",
       "assistant": "Agent",
       "tool": "Tool"
+    },
+    "suggestions": {
+      "listApps": "List the apps in this org and how they are running",
+      "listMembers": "List the members of this org and their roles",
+      "askCapabilities": "What can you do for me?"
     }
   },
   "action": {
@@ -52,5 +57,157 @@
     "save": "Save settings",
     "saving": "Saving…",
     "saved": "Agent settings saved."
+  },
+  "runs": {
+    "title": "Agent activity",
+    "description": "What each request to the agent did, and what still needs you.",
+    "empty": {
+      "title": "No runs yet",
+      "description": "Ask the agent something and it shows up here."
+    },
+    "loadError": "Could not load the runs.",
+    "runError": "Could not load this run.",
+    "pick": "Pick a run to see its timeline.",
+    "phasesLabel": "Steps of this run",
+    "readOnly": "Read-only request",
+    "decided": "Already decided. The timeline shows the result.",
+    "watchOnly": "Only the person who asked can approve this.",
+    "filter": {
+      "label": "Show runs",
+      "all": "All",
+      "active": "Active",
+      "finished": "Finished"
+    },
+    "mode": {
+      "label": "Timeline detail",
+      "watch": "Watch",
+      "details": "Details"
+    },
+    "next": {
+      "approve": "Your approval is needed.",
+      "wait": "Nothing to do. This updates on its own.",
+      "none": "This run is finished."
+    },
+    "scope": "Runs as you, with your access.",
+    "resource": {
+      "app": "app",
+      "project": "project"
+    },
+    "change": {
+      "retry": "Retry preview",
+      "title": "What changes",
+      "path": "Field",
+      "before": "Before",
+      "after": "After",
+      "none": "No fields to compare.",
+      "loading": "Loading the change.",
+      "error": "Could not load the change.",
+      "showValue": "Show value",
+      "hideValue": "Hide value",
+      "stale": "The {{type}} changed since this was proposed. Approving will not run it. Ask the agent again."
+    },
+    "links": {
+      "deployments": "Open deployments",
+      "logs": "Open logs"
+    },
+    "rows": {
+      "tool": "Tool",
+      "target": "Target",
+      "version": "Version",
+      "error": "Error",
+      "requests": "Requests",
+      "errors": "Errors",
+      "window": "Window",
+      "fiveMinutes": "Last 5 minutes",
+      "reason": "Reason"
+    },
+    "consequence": {
+      "default": "Runs at once.",
+      "create_app": "Creates the app and makes its first version live.",
+      "update_app": "Changes the app's settings at once.",
+      "delete_app": "Deletes the app and everything the runtime holds for it. This cannot be undone.",
+      "set_env_vars": "Changes the app's environment at once. The next request reads the new values.",
+      "trigger_deploy": "Starts a build. The new version goes live only if the app activates it automatically.",
+      "create_project": "Creates the project at once.",
+      "update_project": "Changes the project at once.",
+      "delete_project": "Deletes the project at once. This cannot be undone.",
+      "add_domain": "Adds the domain at once.",
+      "remove_domain": "Removes the domain at once.",
+      "link_git": "Links the repository at once. Pushes then deploy.",
+      "update_git_link": "Changes the Git link at once.",
+      "unlink_git": "Removes the Git link at once. Pushes stop deploying."
+    },
+    "event": {
+      "intent": "Request",
+      "message": "Agent",
+      "tool": "Looked up",
+      "proposed": "Proposed",
+      "decision": "Decision",
+      "execution": "Ran",
+      "build": "Build",
+      "activation": "Activation",
+      "health": "Health",
+      "error": "Stopped"
+    },
+    "eventStatus": {
+      "ok": "Done",
+      "pending": "Pending",
+      "failed": "Failed",
+      "rejected": "Rejected",
+      "denied": "Not allowed",
+      "interrupted": "Interrupted",
+      "unknown": "No data",
+      "errors": "Errors"
+    },
+    "phase": {
+      "intent": "Intent",
+      "proposal": "Proposed",
+      "approval": "Approval",
+      "execution": "Execution",
+      "build": "Build",
+      "activation": "Activation",
+      "health": "Health"
+    },
+    "phaseState": {
+      "done": "Done",
+      "active": "In progress",
+      "failed": "Failed",
+      "skipped": "Not needed",
+      "absent": "Not reached"
+    },
+    "phaseNote": {
+      "auto": "Approved automatically",
+      "readOnly": "Read-only request",
+      "waiting": "Waiting",
+      "rejected": "Rejected",
+      "interrupted": "Interrupted",
+      "denied": "Not allowed",
+      "someFailed": "Some actions failed",
+      "notYet": "Not started",
+      "notActivated": "Built, not made live",
+      "unknown": "No requests yet",
+      "errors": "Errors seen"
+    },
+    "actor": {
+      "human": "User",
+      "agent": "Agent",
+      "system": "Console"
+    },
+    "status": {
+      "running": "Running",
+      "waiting": "Waiting for approval",
+      "applied": "Applied",
+      "partial": "Partly applied",
+      "rejected": "Rejected",
+      "failed": "Failed",
+      "stopped": "Stopped",
+      "denied": "Not allowed",
+      "interrupted": "Interrupted",
+      "answered": "Answered"
+    }
+  },
+  "activity": {
+    "title": "Agent activity",
+    "empty": "No agent runs yet."
   }
 }

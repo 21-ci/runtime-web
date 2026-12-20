@@ -75,5 +75,6 @@
     "files": "Fayllar ro'yxati kengligini o'zgartirish",
     "preview": "Ko'rinish kengligini o'zgartirish",
     "logs": "Jurnal balandligini o'zgartirish"
-  }
+  },
+  "wasmSrc": "Bu manba har safar saqlanganda quruvchida WebAssembly komponentiga kompilyatsiya qilinadi; xatolikda quruvchi logi koʻrsatiladi."
 }

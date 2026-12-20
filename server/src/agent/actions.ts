@@ -1,5 +1,6 @@
 // Agent actions: write-tool calls that wait for approval (or run at once in auto mode). Every
-// execution re-resolves the caller's access and is audited.
+// execution re-resolves the caller's access and is audited. Each action belongs to a run, whose events
+// are the durable record of the proposal, the decision and the outcome (runs.ts).
 
 import type { Deps } from "../app.ts";
 import { audit } from "../audit/audit.ts";
@@ -9,8 +10,9 @@ import type { SessionUser } from "../auth/types.ts";
 import { newId } from "../crypto/random.ts";
 import { AppError, conflict, notFound } from "../http/errors.ts";
 import { orgAccess } from "../orgs/members.ts";
-import type { Tool } from "./tools.ts";
-import { TOOL_BY_NAME } from "./tools.ts";
+import { CONSOLE, append, brief, human, latestVersion, newWatch, safe, settle, startWatch, type Base, type EventInput } from "./runs.ts";
+import type { Change, Tool } from "./tools.ts";
+import { TOOL_BY_NAME, VERSIONED_TOOLS, plainDiff, resourceOf } from "./tools.ts";
 
 export type ActionStatus = "done" | "rejected" | "failed";
 
@@ -21,7 +23,35 @@ export interface PendingView {
   summary: string;
 }
 
-interface ActionRow {
+/** What one execution returned. `denied` marks a refusal at execution time. */
+export interface ActionOut {
+  status: "done" | "failed";
+  result?: unknown;
+  error?: string;
+  denied?: true;
+}
+
+export interface ActionMeta {
+  actionId: string;
+  conversationId: string;
+  approval: "manual" | "auto";
+  runId?: string | undefined;
+}
+
+export interface DiffView {
+  action_id: string;
+  tool: string;
+  status: string;
+  summary: string;
+  /** Field by field. A secret's proposed value goes only to the user who decides. */
+  changes: { path: string; before: unknown; after: unknown; secret?: boolean }[];
+  /** The state at proposal and the same state now. Null when the tool has none. */
+  base: Base | null;
+  current: Base | null;
+  stale: boolean;
+}
+
+type ActionRow = {
   id: string;
   org_id: string;
   conversation_id: string;
@@ -30,8 +60,10 @@ interface ActionRow {
   args: string;
   summary: string;
   status: string;
+  run_id: string | null;
+  base: string | null;
   [k: string]: unknown;
-}
+};
 
 const MAX_RESULT = 64 * 1024;
 const enc = new TextEncoder();
@@ -52,18 +84,31 @@ function capped(v: unknown): unknown {
 
 export const redacted = (t: Tool, args: Record<string, unknown>) => (t.redact ? t.redact(args) : args);
 
+/**
+ * The state a change is proposed against. One that cannot be read is not stored: execution still
+ * re-checks permission, it just can no longer tell that the target changed.
+ */
+async function baseOf(c: A.OrgCtx, t: Tool, args: Record<string, unknown>): Promise<Base | null> {
+  if (!t.base) return null;
+  try {
+    return await t.base(c, args);
+  } catch {
+    return null;
+  }
+}
+
 /** Runs a write tool as c's user and audits it. Never throws: the outcome is data. */
-export async function execute(
-  c: A.OrgCtx,
-  t: Tool,
-  args: Record<string, unknown>,
-  meta: { actionId: string; conversationId: string; approval: "manual" | "auto" },
-): Promise<{ status: "done" | "failed"; result?: unknown; error?: string }> {
-  let out: { status: "done" | "failed"; result?: unknown; error?: string };
+export async function execute(c: A.OrgCtx, t: Tool, args: Record<string, unknown>, meta: ActionMeta): Promise<ActionOut> {
+  // Read first: a version above this floor is the one the action creates.
+  const versioned = VERSIONED_TOOLS.has(t.name);
+  const target = resourceOf(t, args);
+  const floor = versioned ? await latestVersion(c, target.id) : 0;
+  let out: ActionOut;
   try {
     out = { status: "done", result: capped(await t.run(c, args)) };
   } catch (e) {
-    out = { status: "failed", error: e instanceof AppError ? `${e.code}: ${e.message}` : "action failed" };
+    const denied = e instanceof AppError && e.status === 403;
+    out = { status: "failed", error: e instanceof AppError ? `${e.code}: ${e.message}` : "action failed", ...(denied ? { denied: true as const } : {}) };
     if (!(e instanceof AppError)) console.error("agent action failed:", e instanceof Error ? e.message : e);
   }
   await audit(c.deps, {
@@ -71,9 +116,34 @@ export async function execute(
     orgId: c.org.id,
     action: "agent.action.execute",
     target: String(args.app ?? args.project ?? args.slug ?? ""),
-    detail: { via: "agent", tool: t.name, action_id: meta.actionId, conversation_id: meta.conversationId, approval: meta.approval, status: out.status, args: redacted(t, args), ...(out.error ? { error: out.error } : {}) },
+    detail: { via: "agent", tool: t.name, action_id: meta.actionId, conversation_id: meta.conversationId, approval: meta.approval, status: out.status, args: redacted(t, args), ...(out.error ? { error: out.error } : {}), ...(out.denied ? { denied: true } : {}) },
   });
+  if (meta.runId) await record(c, meta.runId, t, args, meta.actionId, out, floor, versioned);
   return out;
+}
+
+/** Writes the execution event and, for an action that made a version, starts following that version. */
+async function record(c: A.OrgCtx, runId: string, t: Tool, args: Record<string, unknown>, actionId: string, out: ActionOut, floor: number, versioned: boolean): Promise<void> {
+  const resource = resourceOf(t, args);
+  let version: number | null = null;
+  if (versioned && out.status === "done") {
+    const latest = await latestVersion(c, resource.id);
+    if (latest > floor) version = latest;
+  }
+  const what = t.summary(args);
+  await append(await dbOf(c.deps), c.org.id, runId, c.deps.now(), {
+    actor: CONSOLE,
+    kind: "execution",
+    status: out.status === "done" ? "ok" : out.denied ? "denied" : "failed",
+    summary: out.status === "done" ? `${what}: done` : out.denied ? `${what}: not allowed` : `${what}: failed`,
+    tool: t.name,
+    actionId,
+    resource,
+    version: version ?? undefined,
+    data: { error: out.error ?? null, result: out.status === "done" ? brief(out.result) : null },
+  });
+  // A linked deploy is queued and its version appears later, so the follow starts even without one.
+  if (versioned && out.status === "done") await startWatch(c, runId, newWatch(resource.id, floor, c.deps.now()));
 }
 
 export async function createAction(
@@ -82,13 +152,16 @@ export async function createAction(
   t: Tool,
   args: Record<string, unknown>,
   status: "pending" | ActionStatus,
+  runId: string,
 ): Promise<string> {
   const id = newId("agt_", c.deps.now());
   // A pending action keeps its full arguments sealed (env values are secrets); the shown copy is redacted.
   const sealed = status === "pending" ? await (await sealerOf(c.deps)).seal(enc.encode(JSON.stringify(args)), argsContext(id)) : null;
+  // Read before the row exists, so a pending action always carries the state it was proposed against.
+  const base = status === "pending" ? await baseOf(c, t, args) : null;
   await (await dbOf(c.deps)).run(
-    `INSERT INTO agent_actions (id, org_id, conversation_id, user_id, tool, args, args_sealed, summary, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [id, c.org.id, conversationId, c.sub.userId, t.name, JSON.stringify(redacted(t, args)), sealed, t.summary(args), status, c.deps.now()],
+    `INSERT INTO agent_actions (id, org_id, conversation_id, user_id, tool, args, args_sealed, summary, status, created_at, run_id, base) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, c.org.id, conversationId, c.sub.userId, t.name, JSON.stringify(redacted(t, args)), sealed, t.summary(args), status, c.deps.now(), runId, base ? JSON.stringify(base) : null],
   );
   return id;
 }
@@ -125,7 +198,11 @@ export async function pendingOf(c: A.OrgCtx, conversationId: string): Promise<Pe
   );
 }
 
-/** Approves or rejects a pending action. The claim is one conditional UPDATE, so two clicks run it once. */
+/**
+ * Approves or rejects a pending action. The claim is one conditional UPDATE, so two clicks run it once.
+ * An approval runs only against the state it was proposed on: when that changed, the action fails as
+ * `stale_base` and nothing runs.
+ */
 export async function decide(c: A.OrgCtx, id: string, approve: boolean): Promise<{ status: ActionStatus; result?: unknown; error?: string }> {
   const db = await dbOf(c.deps);
   const row = await db.first<ActionRow>("SELECT * FROM agent_actions WHERE id = ? AND org_id = ?", [id, c.org.id]);
@@ -133,20 +210,99 @@ export async function decide(c: A.OrgCtx, id: string, approve: boolean): Promise
   const claim = await db.run("UPDATE agent_actions SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending'", [approve ? "running" : "rejected", c.deps.now(), id]);
   if (claim.changes === 0) throw conflict("action_decided", "this action was already decided");
   const t = TOOL_BY_NAME.get(row.tool);
+  const runId = row.run_id;
+  const emit = (ev: Omit<EventInput, "actor">): Promise<void> => (runId ? append(db, c.org.id, runId, c.deps.now(), { actor: human(c.sub.userId), ...ev }) : Promise.resolve());
+  const close = async (): Promise<void> => {
+    if (runId) await settle(db, runId, c.deps.now());
+  };
   if (!approve || !t) {
     if (approve) {
       await finish(c, id, { status: "failed", error: "unknown tool" });
+      await emit({ kind: "execution", status: "failed", summary: "This tool no longer exists.", tool: row.tool, actionId: id, data: { error: "unknown tool" } });
+      await close();
       return { status: "failed", error: "unknown tool" };
     }
     await audit(c.deps, { actor: c.actor, orgId: c.org.id, action: "agent.action.reject", target: row.summary, detail: { via: "agent", tool: row.tool, action_id: id, conversation_id: row.conversation_id, status: "rejected" } });
     await note(c, row, "rejected by the user");
+    await emit({ kind: "decision", status: "rejected", summary: "Rejected by the user", tool: row.tool, actionId: id });
+    await close();
     return { status: "rejected" };
   }
   const args = await storedArgs(c, id);
-  const out = await execute(c, t, args, { actionId: id, conversationId: row.conversation_id, approval: "manual" });
+  const resource = resourceOf(t, args);
+  // The user approved what was proposed. If the target changed since, what would run now is not what they saw.
+  const base = row.base ? (JSON.parse(row.base) as Base) : null;
+  if (base) {
+    let current: Base | null = null;
+    try {
+      current = t.base ? await t.base(c, args) : null;
+    } catch {
+      // A base that cannot be read counts as changed: the approval cannot be shown to match.
+    }
+    if (!current || current.digest !== base.digest) {
+      await finish(c, id, { status: "failed", error: "stale_base" });
+      await emit({
+        kind: "execution",
+        status: "failed",
+        summary: `Not run: ${t.summary(args)}. The ${resource.type} changed since this was proposed.`,
+        tool: t.name,
+        actionId: id,
+        resource,
+        data: { error: "stale_base", base, current },
+      });
+      await note(c, row, "not run: the target changed since it was proposed. Ask again.");
+      await close();
+      throw conflict("stale_base", "this changed since the action was proposed; ask the agent again");
+    }
+  }
+  await emit({ kind: "decision", status: "ok", summary: "Approved by the user", tool: t.name, actionId: id, resource });
+  const out = await execute(c, t, args, { actionId: id, conversationId: row.conversation_id, approval: "manual", runId: row.run_id ?? undefined });
   await finish(c, id, out);
   await note(c, row, out.status === "done" ? `done: ${JSON.stringify(out.result ?? null).slice(0, 2000)}` : `failed: ${out.error}`);
+  await close();
   return out;
+}
+
+/** A tool's own field view; for one without it, the fact that it creates or removes its target. */
+async function changesOf(c: A.OrgCtx, t: Tool | undefined, tool: string, args: Record<string, unknown>): Promise<Change[]> {
+  if (!t?.diff) return plainDiff(tool) ?? [];
+  try {
+    return await t.diff(c, args);
+  } catch {
+    return plainDiff(tool) ?? [];
+  }
+}
+
+/** What an action changes, field by field, and whether its target moved since it was proposed. */
+export async function diffOf(c: A.OrgCtx, id: string): Promise<DiffView> {
+  const db = await dbOf(c.deps);
+  const row = await db.first<ActionRow>("SELECT * FROM agent_actions WHERE id = ? AND org_id = ?", [id, c.org.id]);
+  if (!row) throw notFound();
+  const t = TOOL_BY_NAME.get(row.tool);
+  const pending = row.status === "pending";
+  // A decided action keeps only its redacted arguments.
+  const args = pending ? await storedArgs(c, id) : (JSON.parse(row.args) as Record<string, unknown>);
+  const base = row.base ? (JSON.parse(row.base) as Base) : null;
+  let current: Base | null = null;
+  if (pending && base && t?.base) {
+    try {
+      current = await t.base(c, args);
+    } catch {
+      // Left null: the change reads as stale, which is the safe answer.
+    }
+  }
+  const changes = pending ? await changesOf(c, t, row.tool, args) : [];
+  const own = row.user_id === c.sub.userId;
+  return {
+    action_id: id,
+    tool: row.tool,
+    status: row.status,
+    summary: row.summary,
+    changes: changes.map((ch) => ({ path: ch.path, before: safe(ch.before), after: ch.secret && !own ? "***" : safe(ch.after), ...(ch.secret ? { secret: true } : {}) })),
+    base,
+    current,
+    stale: base !== null && (current === null || current.digest !== base.digest),
+  };
 }
 
 async function storedArgs(c: A.OrgCtx, id: string): Promise<Record<string, unknown>> {

@@ -211,6 +211,24 @@ export function useRenameAdminOrg() {
   });
 }
 
+export type OrgNetworkPlan = { egress_tcp_ports: number[] | null };
+
+export function useOrgNetworkPlan(org: string) {
+  return useQuery({
+    queryKey: ["admin-org-network", org],
+    queryFn: () => api.get<OrgNetworkPlan>(`/admin/orgs/${encodeURIComponent(org)}/plan`),
+  });
+}
+
+export function useUpdateOrgNetworkPlan(org: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: inline,
+    mutationFn: (egress_tcp_ports: number[] | null) =>
+      api.patch<OrgNetworkPlan>(`/admin/orgs/${encodeURIComponent(org)}/plan`, { egress_tcp_ports }),
+    onSuccess: (value) => qc.setQueryData(["admin-org-network", org], value),
+  });
+}
 export function useDeleteAdminOrg() {
   const invalidate = useInvalidateAdmin();
   return useMutation({

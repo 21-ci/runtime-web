@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { AuthForm, FormField } from "@/components/auth/auth-form";
 import { WasmDropzone } from "@/components/features/app-create/wasm-dropzone";
-import { isWasmTemplate, needsWasmBuild, TEMPLATES } from "@/components/features/empty/no-apps";
+import { isWasmTemplate, TEMPLATES, wasmBuildLanguage } from "@/components/features/empty/no-apps";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Combobox } from "@/components/ui/combobox";
@@ -21,7 +21,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Cpu, GitBranch, LayoutTemplate, Plus, type LucideIcon } from "lucide-react";
 
 // The colour of each template's tile, shared with the empty project state.
-const TEMPLATE_HUE: Record<Template, Hue> = { http: "blue", cron: "pink", queue: "orange", "sqlite-crud": "teal", website: "green", shortener: "yellow", "rest-api": "purple", "kv-counter": "orange", "telegram-webhook": "blue", "wasm-js-hello": "purple", "wasm-js-json-api": "pink", "wasm-rust-hello": "red" };
+const TEMPLATE_HUE: Record<Template, Hue> = { http: "blue", cron: "pink", queue: "orange", "sqlite-crud": "teal", website: "green", shortener: "yellow", "rest-api": "purple", "kv-counter": "orange", "telegram-webhook": "blue", "wasm-js-hello": "purple", "wasm-js-json-api": "pink", "wasm-rust-hello": "red", "wasm-python-hello": "blue", "wasm-rust-src-hello": "orange", "wasm-c-hello": "teal", "wasm-cpp-hello": "green", "wasm-go-hello": "teal" };
 type Source = "template" | "git" | "upload";
 // Where the app's first version comes from. Each source shows only its own fields below.
 const SOURCES: readonly { id: Source; icon: LucideIcon; hue: Hue }[] = [
@@ -67,7 +67,8 @@ function NewAppPage() {
   const createProject = useCreateProject(org);
   const addEnvironment = useAddEnvironment(org);
   const caps = useAppCapabilities(org);
-  const canBuildWasm = caps.data?.wasm_build === true;
+  const buildLanguages = caps.data?.wasm_languages ?? (caps.data?.wasm_build ? ["js"] : []);
+  const canBuild = (id: string) => { const l = wasmBuildLanguage(id); return l === null || buildLanguages.includes(l); };
 
   const [projectChoice, setProjectChoice] = useState(initialProject ?? "");
   const project = projectChoice || projects.data?.[0]?.slug || "";
@@ -104,7 +105,7 @@ function NewAppPage() {
           ? t("new.noEnvironments")
           : source === "git" && !canGit
             ? t("new.gitNeedsRole")
-            : source === "template" && needsWasmBuild(template) && !canBuildWasm
+            : source === "template" && !canBuild(template)
             ? t("new.wasm.buildUnavailable")
             : source === "upload" && wasm && (wasm.size > MAX_WASM_UPLOAD || !wasmReport || !canUpload(wasmReport))
               ? wasmReport || wasm.size > MAX_WASM_UPLOAD ? t("new.wasm.blocked") : t("new.wasm.checking")

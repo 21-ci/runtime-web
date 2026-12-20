@@ -36,3 +36,6 @@ coverage/
 .demo/
 .codegraph/
 e2e/test-results/
+
+# raw materials, never pushed
+temp-*

@@ -1,0 +1,7 @@
+package rtweb:build;
+
+// The world every non-JS component is bound to: an HTTP handler, nothing else. Rust (wasip2) and Go (wasi-http-go)
+// carry their own equivalent world; Python and C are generated from this one.
+world handler {
+  export wasi:http/incoming-handler@0.2.10;
+}

@@ -12,7 +12,7 @@ export type Files = {
   entry: string;
   files: Record<string, string>;
   read_only: boolean;
-  kind: "ts" | "js" | "bundle" | "wasm" | "wasm-js";
+  kind: "ts" | "js" | "bundle" | "wasm" | "wasm-js" | "wasm-src";
 };
 export type Version = {
   version: number;

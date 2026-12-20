@@ -263,9 +263,9 @@ export function CodePage({ org, app }: { org: string; app: string }) {
         </div>
       </header>
 
-      {data.kind === "wasm-js" ? (
+      {data.kind === "wasm-js" || data.kind === "wasm-src" ? (
         <p role="note" className="border-b border-line bg-panel px-4 py-1.5 text-[13px] text-muted">
-          {t("wasmJs")}
+          {t(data.kind === "wasm-js" ? "wasmJs" : "wasmSrc")}
         </p>
       ) : wasm ? (
         <p role="note" className="border-b border-line bg-panel px-4 py-2 text-sm">

@@ -1,0 +1,30 @@
+# The component builder: compiles Python, Rust, C/C++, Go and JS into WebAssembly components for the console.
+# Installed by install.sh --wasm-builder; reads /etc/rtweb/builder.env (RTWEB_BUILDER_TOKEN, 0600).
+#
+# The container publishes 127.0.0.1:8788 only. It compiles untrusted source with no network: every toolchain
+# dependency is baked into the image, and the ExecStartPre rule below drops anything the container's subnet
+# opens itself (replies to the published port are not new connections, so they still flow).
+[Unit]
+Description=Runtime Web component builder
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Restart=always
+RestartSec=5
+EnvironmentFile=/etc/rtweb/builder.env
+EnvironmentFile=-/etc/rtweb/builder-image.env
+ExecStartPre=-/usr/bin/docker network create --subnet 172.30.88.0/24 rtweb-builder
+ExecStartPre=/bin/sh -c 'iptables -C DOCKER-USER -s 172.30.88.0/24 -m conntrack --ctstate NEW -j DROP 2>/dev/null || iptables -I DOCKER-USER -s 172.30.88.0/24 -m conntrack --ctstate NEW -j DROP'
+ExecStartPre=-/usr/bin/docker rm -f rtweb-builder
+ExecStart=/usr/bin/docker run --rm --name rtweb-builder --init --network rtweb-builder \
+  -p 127.0.0.1:8788:8788 \
+  -e RTWEB_BUILDER_TOKEN -e RTWEB_BUILDER_PORT=8788 \
+  --read-only --tmpfs /work:size=3g,mode=0755,nosuid,nodev --tmpfs /tmp:size=64m,mode=1777,noexec,nosuid,nodev \
+  --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges:true \
+  --pids-limit 1024 --memory 4g --cpus 2 --ulimit nofile=8192:8192 \
+  ${RTWEB_BUILDER_IMAGE}
+ExecStop=/usr/bin/docker stop -t 20 rtweb-builder
+
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,8 @@ export type Project = {
   created_at: number;
   updated_at: number;
   role: "admin" | "developer" | "viewer";
+  egress?: { tcp_ports: number[] } | null;
+  effective_tcp_ports?: number[] | null;
 };
 export type AppSummary = {
   slug: string;
@@ -45,13 +47,13 @@ export type Usage = {
 };
 export type Template =
   | "http" | "cron" | "queue" | "sqlite-crud" | "website" | "shortener" | "rest-api" | "kv-counter" | "telegram-webhook"
-  | "wasm-js-hello" | "wasm-js-json-api" | "wasm-rust-hello";
+  | "wasm-js-hello" | "wasm-js-json-api" | "wasm-rust-hello" | "wasm-python-hello" | "wasm-rust-src-hello" | "wasm-c-hello" | "wasm-cpp-hello" | "wasm-go-hello";
 
-/** What the console can do for new apps; `wasm_build` is false when it runs on its runtime (no JS → WASM compiler). */
+/** What the console can do for new apps; `wasm_languages` lists what it can compile to WASM (empty on its runtime: no compiler). */
 export function useAppCapabilities(org: string) {
   return useQuery({
     queryKey: ["app-capabilities", org],
-    queryFn: () => api.get<{ wasm_build: boolean }>(`/orgs/${enc(org)}/app-capabilities`),
+    queryFn: () => api.get<{ wasm_build: boolean; wasm_languages: string[] }>(`/orgs/${enc(org)}/app-capabilities`),
     staleTime: 5 * 60_000,
   });
 }
@@ -139,6 +141,15 @@ export function useCreateProject(org: string) {
   });
 }
 
+export function useUpdateProjectNetwork(org: string, project: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { skipGlobalError: true },
+    mutationFn: (egress: { tcp_ports: number[] } | null) =>
+      api.patch<Project>(`/orgs/${enc(org)}/projects/${enc(project)}`, { egress }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["projects", org] }),
+  });
+}
 // useAddEnvironment adds one environment to a project (idempotent).
 export function useAddEnvironment(org: string) {
   const qc = useQueryClient();

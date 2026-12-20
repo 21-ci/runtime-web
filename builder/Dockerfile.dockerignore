@@ -1,0 +1,11 @@
+*
+!builder/seed/
+!builder/wit-http/
+!server/package.json
+!server/package-lock.json
+!server/src/apps/wasm-build.ts
+!server/src/standalone/wasm-build.ts
+!server/src/standalone/wasm-builder.ts
+!server/src/standalone/builder/
+!server/wit/
+**/node_modules

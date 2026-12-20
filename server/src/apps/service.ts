@@ -9,6 +9,7 @@ import type { Deps } from "../app.ts";
 import { AppError, conflict, invalid, notFound } from "../http/errors.ts";
 import { Runtime, RuntimeError, type Scoped } from "../runtime/client.ts";
 import type * as T from "../runtime/types.ts";
+import { parseTcpPorts } from "../runtime/tcp-ports.ts";
 import { can, type Action, type Subject } from "../authz/policy.ts";
 import { authorize } from "../orgs/members.ts";
 import { defaultKey, getOrg, type Org } from "../orgs/orgs.ts";
@@ -23,7 +24,8 @@ import { checkBundle, MAX_FILE_BYTES, unpack } from "./source.ts";
 import { appIndexDelete, appIndexPut } from "./index-table.ts";
 import { renderTemplate, renderWasmJsTemplate, WASM_RUST_TEMPLATE } from "./templates.ts";
 import { RUST_HELLO_WASM_B64 } from "./wasm-rust-hello.ts";
-import { WasmBuildError } from "./wasm-build.ts";
+import { renderWasmProject } from "./wasm-templates.ts";
+import { WasmBuildError, type WasmBuildRequest, type WasmLanguage } from "./wasm-build.ts";
 import { writeIcon } from "./icons.ts";
 
 const RATE_RULES_MAX = 32;
@@ -184,9 +186,10 @@ export async function createApp(c: OrgCtx, b: { project: string; environment: st
   authorize(c.sub, "app.create", b.project);
   if (b.template === WASM_RUST_TEMPLATE) return createWith(c, b, "wasm", RUST_HELLO_WASM_B64, "application/wasm;base64");
   const js = renderWasmJsTemplate(b.template, b.slug);
-  if (js !== undefined) {
-    const bytes = await buildWasm(c, js);
-    return createWith(c, b, "wasm", toBase64(bytes), "application/wasm;base64", js);
+  const project: WasmProject | undefined = js !== undefined ? { language: "js", entry: WASM_ENTRY, files: { [WASM_ENTRY]: js } } : renderWasmProject(b.template, b.slug);
+  if (project !== undefined) {
+    const { component } = await buildWasm(c, project);
+    return createWith(c, b, "wasm", toBase64(component), "application/wasm;base64", project);
   }
   const src = renderTemplate(b.template, b.slug);
   if (src === undefined) throw invalid({ template: "not_one_of" });
@@ -199,18 +202,38 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-/** The editor's JS source of a wasm app, keyed by service id: the runtime keeps only the compiled component. */
+/** The editor's source project of a wasm app, keyed by service id: the runtime keeps only the compiled component. */
 const wasmSrcKey = (id: string) => `wasm-src:${id}`;
 const WASM_ENTRY = "app.js";
 
-/** Compiles JS to a component. 501 when this console cannot (embedded mode); 422 when the source does not build. */
-async function buildWasm(c: OrgCtx, source: string): Promise<Uint8Array> {
+/** A saved project; records written before multi-language builds hold one JS `source`. */
+interface WasmSrcRecord { version: number; language?: WasmLanguage; entry?: string; files?: Record<string, string>; source?: string }
+type WasmProject = Pick<WasmBuildRequest, "language" | "files"> & { entry: string };
+
+function wasmRecord(r: WasmSrcRecord | null | undefined): (WasmProject & { version: number }) | null {
+  if (!r) return null;
+  if (r.files) return { version: r.version, language: r.language ?? "js", entry: r.entry ?? WASM_ENTRY, files: r.files };
+  return r.source === undefined ? null : { version: r.version, language: "js", entry: WASM_ENTRY, files: { [WASM_ENTRY]: r.source } };
+}
+
+function wasmStored(version: number, p: WasmProject): WasmSrcRecord {
+  return { version, language: p.language, entry: p.entry, files: p.files };
+}
+
+/** Languages this console can build; a console with only a JS build says so. */
+export function wasmLanguages(deps: Deps): readonly WasmLanguage[] {
+  return deps.wasmBuild ? (deps.wasmLanguages ?? ["js"]) : [];
+}
+
+/** Compiles a project to a component. 501 when this console cannot (embedded mode, or not that language); 422 when the source does not build. */
+async function buildWasm(c: OrgCtx, p: WasmProject): Promise<{ component: Uint8Array; logs: string }> {
   const build = c.deps.wasmBuild;
   if (!build) throw new AppError(501, "wasm_build_unavailable", "this console cannot build WebAssembly; run the standalone console or upload a built component");
+  if (!wasmLanguages(c.deps).includes(p.language)) throw new AppError(501, "wasm_build_unavailable", `this console cannot build ${p.language} components`);
   try {
-    return await build(source);
+    return await build({ language: p.language, entry: p.entry, files: p.files });
   } catch (e) {
-    if (e instanceof WasmBuildError) throw new AppError(422, "build_failed", e.message, { reason: "build_failed", message: e.message });
+    if (e instanceof WasmBuildError) throw new AppError(422, "build_failed", e.message, { reason: "build_failed", message: e.message, logs: e.logs });
     throw e;
   }
 }
@@ -223,7 +246,7 @@ export async function createWasmApp(c: OrgCtx, b: { project: string; environment
   return createWith(c, b, "wasm", toBase64(bytes), "application/wasm;base64");
 }
 
-async function createWith(c: OrgCtx, b: { project: string; environment: string; slug: string; name?: string }, runtime: "deno" | "wasm", src: string, contentType: string, wasmSource?: string) {
+async function createWith(c: OrgCtx, b: { project: string; environment: string; slug: string; name?: string }, runtime: "deno" | "wasm", src: string, contentType: string, wasmSource?: WasmProject) {
   const envs = await rt(() => c.cli.getProjectEnvironments(b.project));
   // Items are `{name, services}` objects (runtime v0.1.1); accept bare strings too.
   const names = (envs.environments as unknown[]).map((e) => (typeof e === "string" ? e : String((e as { name?: unknown })?.name ?? "")));
@@ -238,7 +261,7 @@ async function createWith(c: OrgCtx, b: { project: string; environment: string; 
   try {
     const v = await rt(() => c.cli.uploadVersion(svc.id, src, contentType, { activate: true, compile: "eager" }));
     await recordAuthor(c, svc.id, v.version);
-    if (wasmSource !== undefined) await c.deps.storage.kv.set(wasmSrcKey(svc.id), { version: v.version, source: wasmSource });
+    if (wasmSource !== undefined) await c.deps.storage.kv.set(wasmSrcKey(svc.id), wasmStored(v.version, wasmSource));
   } catch (e) {
     // Do not leave an empty app holding the slug: delete it now, or queue the delete for scheduled().
     await c.cli.deleteService(svc.id).catch(async (d: unknown) => {
@@ -267,6 +290,10 @@ export function toServicePatch(b: Record<string, unknown>): T.ServicePatch {
     out.access = b.access;
   }
   for (const k of ["egress", "limits"] as const) if (b[k] !== undefined) out[k] = b[k];
+  if (b.egress && typeof b.egress === "object" && !Array.isArray(b.egress)) {
+    const egress = b.egress as Record<string, unknown>;
+    if (egress.tcp_ports !== undefined) parseTcpPorts(egress.tcp_ports, "egress.tcp_ports");
+  }
   if (b.scaling !== undefined) {
     const sc = b.scaling as { min_instances?: unknown; max_instances?: unknown };
     if (!sc || typeof sc !== "object" || Array.isArray(sc)) fields.scaling = "invalid_format";
@@ -406,7 +433,7 @@ export async function getFiles(c: OrgCtx, slug: string, version: number | "lates
       // Nothing pushed yet (a new branch): version 0 is a starter for the editor, stored only on save.
       const { value } = await rt(() => c.cli.getService(app.id));
       if (value.runtime === "wasm") {
-        return c.deps.wasmBuild
+        return wasmLanguages(c.deps).includes("js")
           ? { version: 0, entry: WASM_ENTRY, files: { [WASM_ENTRY]: renderWasmJsTemplate("wasm-js-hello", slug) ?? "" }, read_only: false, kind: "wasm-js" as const }
           : { version: 0, entry: "", files: {}, read_only: true, kind: "wasm" as const };
       }
@@ -420,8 +447,8 @@ export async function getFiles(c: OrgCtx, slug: string, version: number | "lates
   }
   const n = version;
   // A version saved from the editor has its JS source on record; one uploaded as a built component does not.
-  const own = await c.deps.storage.kv.get<{ version: number; source: string }>(wasmSrcKey(app.id));
-  if (own && own.version === n) return { version: n, entry: WASM_ENTRY, files: { [WASM_ENTRY]: own.source }, read_only: false, kind: "wasm-js" as const };
+  const own = wasmRecord(await c.deps.storage.kv.get<WasmSrcRecord>(wasmSrcKey(app.id)));
+  if (own && own.version === n) return { version: n, entry: own.entry, files: own.files, read_only: false, kind: (own.language === "js" ? "wasm-js" : "wasm-src") as "wasm-js" | "wasm-src", language: own.language };
   const src = await rt(() => c.cli.versionSource(app.id, n));
   const body = typeof src.body === "string" ? src.body : JSON.stringify(src.body ?? "");
   return { version: n, ...unpack(body, src.contentType, src.encoding === "base64") };
@@ -464,13 +491,14 @@ export async function saveFiles(c: OrgCtx, slug: string, entry: unknown, files: 
   const { value: svc, etag: cur } = await rt(() => c.cli.getService(app.id));
   if (quoteEtag(cur || svc.etag) !== etag) throw conflict("stale", "changed elsewhere, reload");
   let up: T.Version;
-  let wasmSource: string | undefined;
+  let wasmSource: WasmProject | undefined;
   if (svc.runtime === "wasm") {
-    // The editor holds one JS file; it is compiled here and the component becomes the new version.
-    const names = Object.keys(f.files);
-    wasmSource = f.files[WASM_ENTRY];
-    if (names.length !== 1 || wasmSource === undefined) throw invalid({ files: "wasm_single_file" });
-    const b64 = toBase64(await buildWasm(c, wasmSource));
+    // The editor holds the project's source; it is compiled here and the component becomes the new version. An app
+    // uploaded as a built component has no source on record and is edited as JS.
+    const language = wasmRecord(await c.deps.storage.kv.get<WasmSrcRecord>(wasmSrcKey(app.id)))?.language ?? "js";
+    if (language === "js" && (Object.keys(f.files).length !== 1 || f.files[WASM_ENTRY] === undefined)) throw invalid({ files: "wasm_single_file" });
+    wasmSource = { language, entry: f.entry, files: f.files };
+    const b64 = toBase64((await buildWasm(c, wasmSource)).component);
     up = await rt(() => c.cli.uploadVersion(app.id, b64, "application/wasm;base64", { compile: "eager" }));
   } else {
     const body = JSON.stringify({ entry: f.entry, files: f.files });
@@ -479,7 +507,7 @@ export async function saveFiles(c: OrgCtx, slug: string, entry: unknown, files: 
   up = await awaitBuild(c, app.id, up);
   if (up.build_state === "failed") throw buildFailed(up);
   await recordAuthor(c, app.id, up.version);
-  if (wasmSource !== undefined) await c.deps.storage.kv.set(wasmSrcKey(app.id), { version: up.version, source: wasmSource });
+  if (wasmSource !== undefined) await c.deps.storage.kv.set(wasmSrcKey(app.id), wasmStored(up.version, wasmSource));
   const name = await userName(c, c.sub.userId);
   return { version: versionView(up, svc.live_version, { user_id: c.sub.userId, name }), etag: cur || svc.etag };
 }
