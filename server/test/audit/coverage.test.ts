@@ -32,6 +32,7 @@ const AUDITED: Record<string, string[]> = {
   "PATCH /api/orgs/:org/projects/:p": ["project.update"],
   "DELETE /api/orgs/:org/projects/:p": ["project.delete"],
   "PUT /api/admin/node/config": ["node.config.update"],
+  "PUT /api/admin/node/engines/:engine": ["node.engine.update"],
   "POST /api/admin/node/drain": ["node.drain"],
   "POST /api/admin/backups": ["node.backup.create"],
   "POST /api/admin/cluster": ["cluster.create"],

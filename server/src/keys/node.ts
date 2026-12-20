@@ -6,7 +6,7 @@ import type { Deps } from "../app.ts";
 import { dbOf } from "../auth/types.ts";
 import { invalid } from "../http/errors.ts";
 import { isRuntimeError } from "../runtime/client.ts";
-import type { NodeConfigApplied, NodeConfigUpdate } from "../runtime/types.ts";
+import type { EngineName, EngineUpdate, EngineView, NodeConfigApplied, NodeConfigUpdate } from "../runtime/types.ts";
 import { auditIn } from "../audit/audit.ts";
 import { NODE_SCOPE } from "../metrics/collect.ts";
 import { HOUR_STEP_S, readRollups } from "../metrics/rollups.ts";
@@ -33,6 +33,30 @@ export function parseNodeConfig(body: unknown): NodeConfigUpdate {
   if (b.degradation_mode !== undefined) out.degradation_mode = b.degradation_mode as string;
   if (b.default_profile !== undefined) out.default_profile = b.default_profile as string;
   if (b.rate_limit !== undefined) out.rate_limit = b.rate_limit;
+  if (Object.keys(out).length === 0) throw invalid({ body: "no fields" });
+  return out;
+}
+
+const ENGINES: readonly string[] = ["deno", "wasm"];
+
+export function parseEngine(v: string): EngineName {
+  if (!ENGINES.includes(v)) throw invalid({ engine: "must be deno or wasm" });
+  return v as EngineName;
+}
+
+/** Parses an engine policy patch: `enabled` (boolean) and/or `cpu_cores` (number >= 0, or null = unlimited). The host-core bound is the runtime's. */
+export function parseEngineUpdate(body: unknown): EngineUpdate {
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw invalid({ body: "expected an object" });
+  const b = body as Record<string, unknown>;
+  const errs: Record<string, string> = {};
+  for (const k of Object.keys(b)) if (k !== "enabled" && k !== "cpu_cores") errs[k] = "unknown field";
+  if (b.enabled !== undefined && typeof b.enabled !== "boolean") errs.enabled = "must be a boolean";
+  const c = b.cpu_cores;
+  if (c !== undefined && c !== null && (typeof c !== "number" || !Number.isFinite(c) || c < 0)) errs.cpu_cores = "must be a number >= 0 or null";
+  if (Object.keys(errs).length) throw invalid(errs);
+  const out: EngineUpdate = {};
+  if (b.enabled !== undefined) out.enabled = b.enabled as boolean;
+  if (c !== undefined) out.cpu_cores = c as number | null;
   if (Object.keys(out).length === 0) throw invalid({ body: "no fields" });
   return out;
 }
@@ -161,6 +185,11 @@ export const createBackup = (deps: Deps, actor: Actor) => audited(deps, actor, "
 
 export const nodeStatus = (deps: Deps) => rtOf(deps).op().nodeStatus();
 export const nodeConfig = (deps: Deps) => rtOf(deps).op().nodeConfig();
+export const nodeEngines = (deps: Deps) => rtOf(deps).op().nodeEngines();
+
+export const setNodeEngine = (deps: Deps, actor: Actor, engine: EngineName, patch: EngineUpdate): Promise<EngineView> =>
+  audited(deps, actor, "node.engine.update", { engine, ...patch }, () => rtOf(deps).op().putNodeEngine(engine, patch));
+
 export const nodeScheduler = (deps: Deps) => rtOf(deps).op().nodeScheduler();
 
 export async function runtimeVersion(deps: Deps): Promise<{ version: string; web_version: string }> {

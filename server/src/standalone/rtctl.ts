@@ -10,7 +10,7 @@ import type { CtlReq, CtlRes, RtCtl, WireRes } from "../runtime/types.ts";
 // Keep in sync with sdk/rtctl/mod.ts (OP_PATHS / TENANT_PATHS); test/standalone/rtctl.test.ts compares them.
 export const OP_PATHS = [
   "/v1/tenants", "/v1/tenants/*", "/v1/plans", "/v1/plans/*", "/v1/node/status", "/v1/node/config", "/v1/node/cache",
-  "/v1/node/scheduler", "/v1/node/drain", "/v1/node/series", "/v1/node/stats", "/v1/node/events", "/v1/node/backups",
+  "/v1/node/scheduler", "/v1/node/drain", "/v1/node/engines", "/v1/node/engines/deno", "/v1/node/engines/wasm", "/v1/node/series", "/v1/node/stats", "/v1/node/events", "/v1/node/backups",
   "/v1/node/backups/status", "/v1/version", "/v1/hosts", "/v1/hosts/*", "/v1/services/*/hosts/*", "/v1/telemetry/console",
   "/v1/telemetry/preview", "/v1/cluster", "/v1/cluster/*",
   "/v1/services/*/cluster/migrations", "/v1/services/*/cluster/migrations/*", "/v1/services/*/placement",

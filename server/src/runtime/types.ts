@@ -578,6 +578,26 @@ export interface NodeConfigUpdate {
   degradation_mode?: string;
   rate_limit?: unknown;
 }
+export type EngineName = "deno" | "wasm";
+export interface EngineView {
+  engine: EngineName;
+  available: boolean;
+  enabled: boolean;
+  /** null = unlimited, 0 = fully disabled. */
+  cpu_cores: number | null;
+  state: "active" | "draining" | "disabled";
+  inflight: number;
+  updated_at: number | null;
+}
+export interface EnginesView {
+  host_cores: number;
+  engines: EngineView[];
+}
+/** `cpu_cores: null` clears the limit; an omitted key stays as it is. */
+export interface EngineUpdate {
+  enabled?: boolean;
+  cpu_cores?: number | null;
+}
 export interface NodeConfigApplied {
   applied: string[];
   pending_restart: string[];

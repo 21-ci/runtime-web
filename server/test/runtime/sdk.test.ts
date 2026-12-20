@@ -54,9 +54,9 @@ describe("rtctl SDK", () => {
   });
 
   it("node paths are listed one by one: no archive, no single backup", () => {
-    const node = ["status", "config", "cache", "scheduler", "drain", "series", "stats", "events", "backups", "backups/status"];
+    const node = ["status", "config", "cache", "scheduler", "drain", "engines", "engines/deno", "engines/wasm", "series", "stats", "events", "backups", "backups/status"];
     for (const n of node) expect(mod.pathAllowed("op", `/v1/node/${n}`), n).toBe(true);
-    for (const n of ["backups/bkp_1/archive", "backups/bkp_1", "backups/x/y", "other"]) expect(mod.pathAllowed("op", `/v1/node/${n}`), n).toBe(false);
+    for (const n of ["backups/bkp_1/archive", "backups/bkp_1", "backups/x/y", "engines/other", "engines/deno/x", "other"]) expect(mod.pathAllowed("op", `/v1/node/${n}`), n).toBe(false);
     expect(mod.OP_PATHS.filter((p) => p.startsWith("/v1/node/")).sort()).toEqual(node.map((n) => `/v1/node/${n}`).sort());
   });
 

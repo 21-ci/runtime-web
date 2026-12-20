@@ -7,7 +7,7 @@ import type { Router } from "../http/router.ts";
 import { withRuntimeErrors } from "../runtime/errors.ts";
 import { json, readJson } from "../http/json.ts";
 import {
-  backupStatus, createBackup, drainNode, listBackups, nodeCache, nodeConfig, nodeEvents, nodeScheduler, nodeSeries, nodeStats, nodeStatus, parseNodeConfig, runtimeVersion, setNodeConfig,
+  backupStatus, createBackup, drainNode, listBackups, nodeCache, nodeConfig, nodeEngines, nodeEvents, nodeScheduler, nodeSeries, nodeStats, nodeStatus, parseEngine, parseEngineUpdate, parseNodeConfig, runtimeVersion, setNodeConfig, setNodeEngine,
 } from "../keys/node.ts";
 
 export function registerAdminNode(r: Router, deps: Deps): void {
@@ -29,6 +29,21 @@ export function registerAdminNode(r: Router, deps: Deps): void {
       const { user } = authOf(ctx);
       const patch = parseNodeConfig(await readJson<unknown>(ctx.req));
       return json(await setNodeConfig(deps, { id: user.id, name: user.name }, patch));
+    }),
+  );
+
+  r.get(
+    "/api/admin/node/engines",
+    s(async () => json(await nodeEngines(deps))),
+  );
+
+  r.put(
+    "/api/admin/node/engines/:engine",
+    s(async (ctx) => {
+      const { user } = authOf(ctx);
+      const engine = parseEngine(ctx.params.engine as string);
+      const patch = parseEngineUpdate(await readJson<unknown>(ctx.req));
+      return json(await setNodeEngine(deps, { id: user.id, name: user.name }, engine, patch));
     }),
   );
 

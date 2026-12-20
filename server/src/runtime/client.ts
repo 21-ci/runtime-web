@@ -375,6 +375,9 @@ export class Scoped {
   nodeConfig = () => this.call<unknown>({ method: "GET", path: "/v1/node/config" });
   putNodeConfig = (b: T.NodeConfigUpdate) =>
     this.call<T.NodeConfigApplied>({ method: "PUT", path: "/v1/node/config", body: b });
+  nodeEngines = () => this.call<T.EnginesView>({ method: "GET", path: "/v1/node/engines" });
+  putNodeEngine = (e: T.EngineName, b: T.EngineUpdate) =>
+    this.call<T.EngineView>({ method: "PUT", path: `/v1/node/engines/${e}`, body: b });
   nodeCache = () => this.call<unknown>({ method: "GET", path: "/v1/node/cache" });
   nodeScheduler = () => this.call<unknown>({ method: "GET", path: "/v1/node/scheduler" });
   drainNode = () => this.call<null>({ method: "POST", path: "/v1/node/drain" });

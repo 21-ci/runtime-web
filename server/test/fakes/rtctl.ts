@@ -9,7 +9,7 @@ import type * as T from "../../src/runtime/types.ts";
 import type { CtlReq, CtlRes, RtCtl } from "../../src/runtime/types.ts";
 
 // Keep in sync with sdk/rtctl/mod.ts (OP_PATHS / TENANT_PATHS).
-const OP_PATHS = ["/v1/tenants", "/v1/tenants/*", "/v1/plans", "/v1/plans/*", "/v1/node/status", "/v1/node/config", "/v1/node/cache", "/v1/node/scheduler", "/v1/node/drain", "/v1/node/series", "/v1/node/stats", "/v1/node/events", "/v1/node/backups", "/v1/node/backups/status", "/v1/version", "/v1/hosts", "/v1/hosts/*", "/v1/services/*/hosts/*", "/v1/telemetry/console", "/v1/telemetry/preview"];
+const OP_PATHS = ["/v1/tenants", "/v1/tenants/*", "/v1/plans", "/v1/plans/*", "/v1/node/status", "/v1/node/config", "/v1/node/cache", "/v1/node/scheduler", "/v1/node/drain", "/v1/node/engines", "/v1/node/engines/deno", "/v1/node/engines/wasm", "/v1/node/series", "/v1/node/stats", "/v1/node/events", "/v1/node/backups", "/v1/node/backups/status", "/v1/version", "/v1/hosts", "/v1/hosts/*", "/v1/services/*/hosts/*", "/v1/telemetry/console", "/v1/telemetry/preview"];
 const TENANT_PATHS = ["/v1/scratch", "/v1/services", "/v1/services/*", "/v1/projects", "/v1/projects/*", "/v1/keys", "/v1/keys/*", "/v1/tenants/*/usage", "/v1/me", "/v1/limits", "/v1/usage"];
 const glob = (p: string) => new RegExp("^" + p.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
 const OP_RE = OP_PATHS.map(glob);
@@ -135,6 +135,16 @@ export class FakeRtCtl implements RtCtl {
   readonly hosts = new Map<string, T.Host & { service: string }>();
   nodeConfig: Record<string, unknown> = { default_profile: "standard", degradation_mode: "normal" };
   drained = false;
+  hostCores = 4;
+  engines: Record<string, { available: boolean; enabled: boolean; cpu_cores: number | null; inflight: number; updated_at: number | null }> = {
+    deno: { available: true, enabled: true, cpu_cores: null, inflight: 0, updated_at: null },
+    wasm: { available: true, enabled: true, cpu_cores: null, inflight: 0, updated_at: null },
+  };
+  private engineView(name: string) {
+    const e = this.engines[name]!;
+    const off = !e.enabled || e.cpu_cores === 0;
+    return { engine: name, ...e, state: !off ? "active" : e.inflight > 0 ? "draining" : "disabled", inflight: e.available ? e.inflight : 0 };
+  }
   /** Switch rows per service id. */
   readonly switches = new Map<string, FSwitch[]>();
   inflightOld = 0;
@@ -403,6 +413,20 @@ export class FakeRtCtl implements RtCtl {
           }
         }
         return ok({ applied, pending_restart: [] });
+      }
+      if (is("GET", "node", "engines")) return ok({ host_cores: this.hostCores, engines: ["deno", "wasm"].map((n) => this.engineView(n)) });
+      if (is("PUT", "node", "engines", "*")) {
+        const e = this.engines[r[2] ?? ""];
+        if (!e) return invalid("unknown engine");
+        const b = obj(body);
+        if (b.enabled === undefined && b.cpu_cores === undefined) return invalid("give `cpu_cores` and/or `enabled`");
+        if (!e.available) return conflict("engine_unavailable", "engine is not available on this node");
+        const c = b.cpu_cores;
+        if (typeof c === "number" && (c < 0 || c > this.hostCores)) return invalid("`cpu_cores` out of range");
+        if (c !== undefined) e.cpu_cores = c as number | null;
+        if (typeof b.enabled === "boolean") e.enabled = b.enabled;
+        e.updated_at = Date.now();
+        return ok(this.engineView(r[2]!));
       }
       if (is("GET", "node", "cache")) return ok(this.nodeCacheBody);
       if (is("GET", "node", "scheduler")) return ok({ kinds: {} });

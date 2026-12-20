@@ -447,6 +447,8 @@ All routes require `instance.admin`. Every mutation is audited.
 | GET | `/api/admin/node/status` | | `200 NodeStatus` (runtime passthrough) | |
 | GET | `/api/admin/node/config` | | `200 object` (runtime passthrough) | |
 | PUT | `/api/admin/node/config` | `NodeConfigPatch` | `200 {applied: string[]; pending_restart: string[]}` | `422 invalid` (any other field) |
+| GET | `/api/admin/node/engines` | | `200 {host_cores, engines: EngineView[]}` (runtime passthrough) | |
+| PUT | `/api/admin/node/engines/:engine` | `{enabled?: boolean, cpu_cores?: number \| null}` | `200 EngineView` | `422 invalid` (engine not `deno`/`wasm`, bad or empty body, cores above host), `409 engine_unavailable`; audited as `node.engine.update` |
 | GET | `/api/admin/node/scheduler` | | `200 object` (runtime passthrough) | |
 | GET | `/api/admin/node/cache` | | `200 object` (runtime passthrough) plus `owners: {[digest]: {org; app; version}}` naming the top digests it could match | |
 | GET | `/api/admin/node/version` | | `200 {version: string; web_version: string}` | |
