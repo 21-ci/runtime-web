@@ -1,10 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Check, Languages, LifeBuoy, LogOut, Mail, Server, ShieldCheck } from "lucide-react";
+import { Check, ChevronsUpDown, Languages, LifeBuoy, LogOut, Mail, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useBranding } from "@/components/features/branding/hooks";
 import { useMe } from "@/components/features/security/hooks";
-import { useIsInstanceAdmin } from "@/components/features/admin/gate";
 
 import {
   DropdownMenu,
@@ -17,7 +16,8 @@ import {
 import { useLogout } from "@/hooks/auth";
 import { LANGUAGES, currentLanguage, setLanguage } from "@/lib/i18n";
 import type { Theme } from "@/lib/theme";
-import { PersonAvatar } from "./org-switcher";
+import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/features/profile/user-avatar";
 import { useShell } from "./shell-context";
 
 const THEMES = [
@@ -26,17 +26,17 @@ const THEMES = [
   { value: "dark", labelKey: "account.themeDark" },
 ] as const satisfies readonly { value: Theme; labelKey: string }[];
 
-// AccountMenu holds account security, the theme choice (the header toggle is hidden on phones)
-// and sign-out. Logout clears the in-memory CSRF token and the query cache (useLogout) even when
-// the request fails, then sends the user to the login page.
-export function AccountMenu() {
+// AccountMenu is the user row at the foot of the sidebar (their tile alone in the rail) and the
+// menu behind it: account security, theme, language, help and sign-out. Logout clears the
+// in-memory CSRF token and the query cache (useLogout) even when the request fails, then sends
+// the user to the login page.
+export function AccountMenu({ rail = false }: { rail?: boolean }) {
   const logout = useLogout();
   const navigate = useNavigate();
   const { theme, setTheme } = useShell();
   const me = useMe();
   const { data: brand } = useBranding();
   const { t } = useTranslation("shell");
-  const isAdmin = useIsInstanceAdmin();
   const language = currentLanguage();
   const name = me.data?.user.name ?? me.data?.user.email ?? "?";
   const email = me.data?.user.email;
@@ -53,9 +53,21 @@ export function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("account.menu")}
-        className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-shadow duration-[120ms] hover:ring-2 hover:ring-line-strong focus-visible:ring-2 focus-visible:ring-focus data-[state=open]:ring-2 data-[state=open]:ring-line-strong max-md:size-11"
+        className={cn(
+          "shrink-0 cursor-pointer rounded-md text-text outline-none transition-colors duration-[120ms] hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus data-[state=open]:bg-hover",
+          rail ? "mx-auto grid size-9 place-items-center" : "flex h-12 w-full min-w-0 items-center gap-2 px-2",
+        )}
       >
-        <PersonAvatar name={name} className="size-8 rounded-full [&_svg]:size-4" />
+        <UserAvatar name={name} avatar={me.data?.avatar} size="md" />
+        {rail ? null : (
+          <>
+            <span className="grid min-w-0 flex-1 text-start leading-tight">
+              <span className="truncate text-[13px] font-medium">{name}</span>
+              {email ? <span className="truncate text-[12px] text-muted">{email}</span> : null}
+            </span>
+            <ChevronsUpDown className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+          </>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[220px]">
         <div className="px-2 py-1.5">
@@ -67,12 +79,6 @@ export function AccountMenu() {
           <ShieldCheck aria-hidden="true" />
           {t("nav.accountSecurity")}
         </DropdownMenuItem>
-        {isAdmin ? (
-          <DropdownMenuItem onSelect={() => void navigate({ to: "/admin/runtime" })}>
-            <Server aria-hidden="true" />
-            {t("account.instance")}
-          </DropdownMenuItem>
-        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>{t("account.theme")}</DropdownMenuLabel>
         {THEMES.map((o) => (

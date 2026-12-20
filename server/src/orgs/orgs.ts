@@ -207,6 +207,7 @@ export async function deleteOrg(deps: OrgDeps, actor: Actor, org: Org): Promise<
     { sql: "DELETE FROM alert_outbox WHERE org_id = ?", args: [org.id] },
     { sql: "DELETE FROM alert_rules WHERE org_id = ?", args: [org.id] },
     { sql: "DELETE FROM alert_channels WHERE org_id = ?", args: [org.id] },
+    { sql: "DELETE FROM mcp_connections WHERE org_id = ?", args: [org.id] },
     { sql: "DELETE FROM orgs WHERE id = ?", args: [org.id] },
     auditStmt(now, { actor, orgId: null, action: "org.delete", target: org.id, detail: { slug: org.slug } }),
   ]);

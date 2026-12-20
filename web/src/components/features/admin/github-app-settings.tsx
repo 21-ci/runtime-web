@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { QueryError } from "@/components/features/empty/query-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { SectionCard } from "@/components/ui/section-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,7 +78,7 @@ function Form({ cfg, pending, onSave }: { cfg: GithubAppConfig; pending: boolean
             <Label htmlFor="gha-key">{t("githubApp.privateKey")}</Label>
             {cfg.has_private_key && <Badge variant="success">{t("githubApp.set")}</Badge>}
           </div>
-          <textarea
+          <Textarea className="font-mono text-[12px]"
             id="gha-key"
             value={key}
             onChange={(e) => setKey(e.target.value)}
@@ -85,7 +86,6 @@ function Form({ cfg, pending, onSave }: { cfg: GithubAppConfig; pending: boolean
             autoComplete="off"
             spellCheck={false}
             placeholder={cfg.has_private_key ? t("githubApp.keepHint") : "-----BEGIN PRIVATE KEY-----"}
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 font-mono text-xs"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -93,7 +93,7 @@ function Form({ cfg, pending, onSave }: { cfg: GithubAppConfig; pending: boolean
             <Label htmlFor="gha-secret">{t("githubApp.webhookSecret")}</Label>
             {cfg.has_webhook_secret && <Badge variant="success">{t("githubApp.set")}</Badge>}
           </div>
-          <Input id="gha-secret" type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={cfg.has_webhook_secret ? t("githubApp.keepHint") : ""} />
+          <SecretInput id="gha-secret" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={cfg.has_webhook_secret ? t("githubApp.keepHint") : ""} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
@@ -105,7 +105,7 @@ function Form({ cfg, pending, onSave }: { cfg: GithubAppConfig; pending: boolean
               <Label htmlFor="gha-client-secret">{t("githubApp.clientSecret")}</Label>
               {cfg.has_client_secret && <Badge variant="success">{t("githubApp.set")}</Badge>}
             </div>
-            <Input id="gha-client-secret" type="password" autoComplete="off" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} placeholder={cfg.has_client_secret ? t("githubApp.keepHint") : ""} />
+            <SecretInput id="gha-client-secret" autoComplete="off" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} placeholder={cfg.has_client_secret ? t("githubApp.keepHint") : ""} />
           </div>
         </div>
         <div>

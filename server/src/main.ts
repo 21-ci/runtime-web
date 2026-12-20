@@ -9,6 +9,8 @@ import { scheduled } from "./jobs.ts";
 import { argon2Hasher } from "./auth/password.ts";
 import { sdkRtCtl } from "./runtime/client.ts";
 import { appLookup } from "./apps/service.ts";
+import { remoteWasmBuild } from "./apps/wasm-build-remote.ts";
+import { WASM_LANGUAGES } from "./apps/wasm-build.ts";
 import { applyBootstrap } from "./setup/bootstrap.ts";
 
 // Runtime entry (rt.json "entry"). Form B handler: `fetch` for HTTP, `scheduled`
@@ -26,6 +28,13 @@ const deps: Deps = {
 };
 setGitTestOrigin(deps.config.gitTestOrigin ?? null);
 deps.apps = appLookup(deps);
+// RTWEB_WASM_BUILDER_URL/_TOKEN: the builder image (builder/Dockerfile) that compiles the WebAssembly templates.
+const builderUrl = Deno.env.get("RTWEB_WASM_BUILDER_URL");
+const builderToken = Deno.env.get("RTWEB_WASM_BUILDER_TOKEN");
+if (builderUrl && builderToken) {
+  deps.wasmBuild = remoteWasmBuild(builderUrl, builderToken);
+  deps.wasmLanguages = WASM_LANGUAGES;
+}
 const app = createApp(deps);
 
 // RTWEB_BOOTSTRAP_FILE: applied once on the first request, before it is served (a failed file is logged, not retried).

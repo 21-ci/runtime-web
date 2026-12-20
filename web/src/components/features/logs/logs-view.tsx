@@ -19,6 +19,8 @@ import { exportQuery, matchesLine, parseFilterText, rangeBounds, type LogKind, t
 import { useLogRange } from "./use-log-range";
 import { type ConnState, type LogLevel, type LogLine, useLogStream } from "./use-log-stream";
 
+const LEVEL_RANK: Record<string, number> = { "": 0, debug: 1, info: 2, warn: 3, error: 4 };
+
 // ALL stands in for "no filter"; Radix Select items cannot have an empty value.
 const ALL = "all";
 
@@ -53,12 +55,15 @@ export function LogsView({
   org,
   app,
   compact = false,
+  glance,
   search,
   onSearchChange,
 }: {
   org: string;
   app: string;
   compact?: boolean;
+  /** With `compact`: a glance at the latest lines, no export or clear, at most this many lines tall. */
+  glance?: number;
   search?: LogSearch;
   onSearchChange?: (next: LogSearch) => void;
 }) {
@@ -82,7 +87,11 @@ export function LogsView({
   const filter = { ...parsed, ...(parsed.kind || !s.kind ? {} : { kind: s.kind }) };
   const serverFilter = { ...(filter.level ?? s.level ? { level: (filter.level ?? s.level) as NonNullable<LogSearch["level"]> } : {}), ...(filter.kind ? { kind: filter.kind } : {}) };
 
-  const stream = useLogStream(org, app, level, mode === "live");
+  // A level:/kind: token in the search wins over the selects for what is shown; the note says so.
+  const overridden = (parsed.level !== undefined && parsed.level !== level) || (parsed.kind !== undefined && parsed.kind !== s.kind);
+  // A token asking for a lower level than the select reconnects at that level; showing is filtered client-side.
+  const streamLevel = (filter.level && LEVEL_RANK[filter.level] < (LEVEL_RANK[level] ?? 0) ? filter.level : level) as LogLevel;
+  const stream = useLogStream(org, app, streamLevel, mode === "live");
   const range = useLogRange(org, app, serverFilter, bounds);
 
   const rangeLines = useMemo(() => {
@@ -93,7 +102,7 @@ export function LogsView({
   const visible = useMemo(() => lines.filter((l) => matchesLine(l, filter)), [lines, filter.level, filter.kind, filter.text]); // eslint-disable-line react-hooks/exhaustive-deps -- the fields are the identity
 
   const size = compact ? "sm" : "default";
-  const control = cn("w-auto shadow-none", compact ? "h-7 text-[13px]" : "h-11 sm:h-8");
+  const control = cn("w-auto shadow-none", compact ? "h-7 text-[13px]" : "h-9");
   const exportBase = `/api/orgs/${encodeURIComponent(org)}/apps/${encodeURIComponent(app)}/logs`;
   const rangeKey: RangeKey = s.range ?? "1h";
 
@@ -124,7 +133,7 @@ export function LogsView({
           placeholder={t("filterPlaceholder")}
           value={s.q ?? ""}
           onChange={(e) => patch({ q: e.target.value })}
-          className={cn("w-56 shadow-none", compact ? "h-7 text-[13px]" : "h-11 sm:h-8")}
+          className={cn("w-72 max-w-full shadow-none", compact ? "h-7 text-[13px]" : "h-9")}
         />
         <Select value={level || ALL} onValueChange={(v) => patch({ level: v === ALL ? undefined : v } as LogSearch)}>
           <SelectTrigger aria-label={t("levelLabel")} className={cn(control, "min-w-36")}>
@@ -153,6 +162,11 @@ export function LogsView({
             </SelectContent>
           </Select>
         ) : null}
+        {overridden ? (
+          <p className="basis-full text-[12px] text-muted" role="status">
+            {t("filterOverride", { level: filter.level ?? t("levels.all"), kind: filter.kind ?? t("kinds.all") })}
+          </p>
+        ) : null}
         <span className={cn("flex flex-wrap items-center gap-2", compact ? "ms-auto" : "")}>
           {mode === "live" ? (
             <>
@@ -172,8 +186,8 @@ export function LogsView({
               </Button>
             </>
           ) : null}
-          <ExportMenu formats={["ndjson", "txt"] as const} size={size} disabled={mode === "range" && bounds === null} href={(f) => `${exportBase}?${exportQuery(f, serverFilter, bounds)}`} />
-          {mode === "live" ? (
+          {glance ? null : <ExportMenu formats={["ndjson", "txt"] as const} size={size} disabled={mode === "range" && bounds === null} href={(f) => `${exportBase}?${exportQuery(f, serverFilter, bounds)}`} />}
+          {mode === "live" && !glance ? (
             <Button variant="ghost" size={size} onClick={stream.clear}>
               <Trash2 aria-hidden="true" />
               {t("clear")}
@@ -212,7 +226,8 @@ export function LogsView({
         </div>
       ) : null}
 
-      {!compact ? <p className="text-[13px] text-muted">{t("scope")}</p> : null}
+      {!compact ? <p className="text-[12px] text-muted">{t("scope")}</p> : null}
+      {!compact && !glance && filter.text ? <p className="text-[12px] text-muted">{t("exportScope")}</p> : null}
 
       {mode === "live" && stream.gap ? (
         <p role="status" className="px-2 text-[12px] text-muted">
@@ -240,6 +255,14 @@ export function LogsView({
           <p className="px-3 py-4 text-[13px] text-muted">{lines.length === 0 ? t("empty.compact") : t("empty.compactNoMatch")}</p>
         ) : mode === "range" && bounds && lines.length === 0 ? (
           <EmptyState variant="no-range" title={t("noRange", { since: formatDateTime(bounds.since), until: formatDateTime(bounds.until) })} />
+        ) : mode === "range" && lines.length > 0 && range.hasNextPage ? (
+          <div role="status" className="flex flex-col items-center gap-2 rounded-lg border border-line px-3 py-6 text-center">
+            <p className="text-sm font-medium text-text">{t("noMatchLoaded")}</p>
+            <p className="text-[13px] text-muted">{t("noMatchLoadedHint")}</p>
+            <Button variant="secondary" size="sm" disabled={range.isFetchingNextPage} onClick={() => void range.fetchNextPage()}>
+              {t("loadNewer")}
+            </Button>
+          </div>
         ) : (
           <EmptyState
             entity="logs"
@@ -250,6 +273,7 @@ export function LogsView({
       ) : (
         <ol
           aria-label={t("linesLabel")}
+          style={glance ? { maxHeight: `${glance * 20.4 + 8}px` } : undefined}
           className={cn(
             "min-h-0 flex-1 overflow-auto bg-canvas-inset font-mono text-[12px] leading-[1.7]",
             compact ? "px-2 py-1" : "max-h-[calc(100dvh-260px)] rounded-lg border border-line p-2",
@@ -284,7 +308,7 @@ function DateTime({ label, value, onChange }: { label: string; value: string | u
           const ms = Date.parse(e.target.value);
           onChange(Number.isNaN(ms) ? undefined : new Date(ms).toISOString());
         }}
-        className="h-11 w-auto shadow-none sm:h-8"
+        className="h-9 w-auto shadow-none"
       />
     </label>
   );

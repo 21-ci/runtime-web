@@ -8,7 +8,7 @@ import { useAppView } from "@/components/features/app-header/hooks";
 import { setPageTitle } from "@/lib/document-title";
 import { cn } from "@/lib/utils";
 import { INSTANCE_SECTIONS } from "./nav-config";
-import { OrgAvatar, OrgSwitcher } from "./org-switcher";
+import { OrgAvatar } from "./org-switcher";
 
 const CRUMB =
   "flex min-w-0 items-center gap-1.5 truncate rounded-md px-1.5 py-1 text-text outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus";
@@ -29,9 +29,10 @@ const SECTION_TITLE: Record<string, string> = {
   members: "nav.members",
   tokens: "nav.tokens",
   usage: "orgNav.usage",
-  general: "nav.settings",
+  general: "nav.general",
   alerts: "nav.alerts",
-  audit: "nav.auditLog",
+  audit: "nav.activity",
+  cluster: "instance.cluster",
   new: "palette.newApp",
   apps: "nav.apps",
 };
@@ -139,7 +140,6 @@ function OrgCrumbs({ org }: { org: string }) {
             <span className="sr-only">{t("nav.organization")}: </span>
             <span className="truncate">{orgName}</span>
           </Link>
-          <OrgSwitcher org={org} />
         </li>
         {projectSlug ? (
           <li className="hidden min-w-0 items-center md:flex">
@@ -161,7 +161,7 @@ function OrgCrumbs({ org }: { org: string }) {
         ) : null}
         {appLabel && appSlug ? (
           <li className="flex min-w-0 items-center">
-            <Slash />
+            <span className="hidden sm:contents"><Slash /></span>
             {last === "app" ? (
               <span className={cn(CRUMB, "font-medium hover:bg-transparent")} aria-current="page">
                 <Boxes aria-hidden="true" className="size-4 shrink-0 text-muted" />

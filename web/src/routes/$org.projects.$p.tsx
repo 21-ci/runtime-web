@@ -2,6 +2,7 @@ import { FolderOpen, Plus } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import { ProjectNetwork } from "@/components/features/network/project-network";
 import { NoApps } from "@/components/features/empty/no-apps";
 import { QueryError } from "@/components/features/empty/query-error";
 import { parseAppFilters } from "@/components/features/overview/apps-filter";
@@ -79,6 +80,8 @@ function ProjectPage() {
           ) : null
         }
       />
+
+      <ProjectNetwork org={org} project={project} />
 
       {!apps.isPending && list.length === 0 ? (
         <NoApps org={org} project={p} />

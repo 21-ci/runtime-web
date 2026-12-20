@@ -24,13 +24,19 @@
   },
   "new": {
     "title": "New app",
-    "description": "Pick a template, then name the app and choose where it runs.",
+    "description": "Choose a source, name the app and choose where it runs.",
+    "createProject": "Create project “{{name}}”",
+    "searchProject": "Search projects…",
+    "createEnvironment": "Create environment “{{name}}”",
+    "searchEnvironment": "Search environments…",
+    "noMatch": "No match.",
     "project": "Project",
     "environment": "Environment",
     "appName": "App name",
     "appNameHint": "Lowercase letters, digits and dashes.",
     "displayName": "Display name (optional)",
     "template": "Template",
+    "createConnect": "Create app & connect Git",
     "create": "Create app",
     "chooseProject": "Choose a project.",
     "chooseEnvironment": "Choose an environment.",
@@ -44,15 +50,41 @@
     "slugTaken": "This app name is taken on this runtime.",
     "failed": "Could not create the app. Try again.",
     "slugPattern": "Use lowercase letters, digits and single hyphens (up to 63), starting and ending with a letter or digit.",
+    "projectsFailed": "Could not load projects.",
+    "environmentsFailed": "Could not load this project's environments.",
+    "gitNeedsRole": "Connecting Git to an app needs the admin role in this project. Pick another source or ask an admin.",
     "loadingProjects": "Loading projects…",
     "noProjects": "You have no project to create an app in. Ask an org admin for access to one.",
     "loadingEnvironments": "Loading environments…",
     "noEnvironments": "This project has no environments yet.",
+    "group": {
+      "deno": "Deno (TypeScript)",
+      "wasm": "WebAssembly"
+    },
     "wasm": {
-      "title": "WebAssembly component",
-      "blurb": "Upload a .wasm file",
-      "file": "Component file (.wasm)",
-      "required": "Choose a .wasm file."
+      "readFailed": "This file could not be read. Choose it again.",
+      "dropNow": "Drop to use this file",
+      "browse": "Choose file",
+      "checking": "Checking the file…",
+      "buildUnavailable": "This console runs on its runtime and cannot compile JavaScript to WebAssembly. Pick the Rust template, or upload a built component.",
+      "required": "Choose a .wasm file.",
+      "drop": "Drop a .wasm component here, or click to choose",
+      "dropHint": "A WebAssembly component exporting wasi:http/incoming-handler, up to {{max}}",
+      "blocked": "This file will be refused. Choose a WebAssembly component.",
+      "replace": "Choose another file",
+      "remove": "Remove file",
+      "tooLarge": "The file is larger than {{max}}.",
+      "check": {
+        "component": "WebAssembly component",
+        "module": "A core module: build a component instead",
+        "notWasm": "Not a WebAssembly file",
+        "handler": "Exports {{name}}",
+        "noHandler": "No wasi:http/incoming-handler export",
+        "imports": "{{n}} imports, all linked by the runtime",
+        "badImports": "Not linked by the runtime: {{names}}",
+        "unreadable": "Its sections could not be read here; the runtime checks it on upload",
+        "size": "{{size}} of {{max}}"
+      }
     },
     "source": {
       "label": "Source",
@@ -62,7 +94,7 @@
       "templateHint": "Start from a starter",
       "gitHint": "Deploy from a repository",
       "uploadHint": "Upload a .wasm component",
-      "gitNext": "After creating, you will connect the repository in Git settings."
+      "gitNext": "After creating, you will connect the repository in Git settings. The app starts from the HTTP starter; nothing from the repository is deployed until you connect it."
     }
   },
   "templates": {
@@ -81,6 +113,58 @@
     "sqliteCrud": {
       "title": "SQLite CRUD",
       "blurb": "JSON API over a table"
+    },
+    "website": {
+      "title": "Website",
+      "blurb": "A page with a health check"
+    },
+    "shortener": {
+      "title": "Link shortener",
+      "blurb": "Short links stored in KV"
+    },
+    "restApi": {
+      "title": "REST API",
+      "blurb": "Notes resource with JSON errors"
+    },
+    "kvCounter": {
+      "title": "KV counter",
+      "blurb": "A count that survives restarts"
+    },
+    "telegramWebhook": {
+      "title": "Telegram webhook",
+      "blurb": "A bot that replies to messages"
+    },
+    "wasmJsHello": {
+      "title": "JS hello",
+      "blurb": "JavaScript compiled to WASM when you save"
+    },
+    "wasmJsJsonApi": {
+      "title": "JS JSON API",
+      "blurb": "Routes and JSON echo, compiled to WASM"
+    },
+    "wasmRustHello": {
+      "title": "Rust hello",
+      "blurb": "A prebuilt Rust component (not editable here)"
+    },
+    "wasmPythonHello": {
+      "title": "Python hello",
+      "blurb": "Python compiled to a WASM component on save"
+    },
+    "wasmRustSrcHello": {
+      "title": "Rust hello (source)",
+      "blurb": "A Rust crate compiled to WASM on save"
+    },
+    "wasmCHello": {
+      "title": "C hello",
+      "blurb": "C compiled to a WASM component on save"
+    },
+    "wasmCppHello": {
+      "title": "C++ hello",
+      "blurb": "C++ compiled to a WASM component on save"
+    },
+    "wasmGoHello": {
+      "title": "Go hello",
+      "blurb": "Go (TinyGo) compiled to a WASM component on save"
     }
   }
 }

@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ExternalLink, Rocket } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,12 +11,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { EntityTile } from "@/components/ui/icon-tile";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UrlBar } from "@/components/ui/url-bar";
 import type { AppSummary } from "@/hooks/orgs";
 import { cn } from "@/lib/utils";
 
+import { useCanDeploy } from "@/components/features/editor/hooks";
+import { AppIconPicker } from "./app-icon-picker";
 import type { AppView } from "./hooks";
 
 const STATE_VARIANT = { ready: "success", failed: "danger", building: "warning", pending: "warning" } as const;
@@ -28,10 +30,11 @@ const isKnownState = (s: string): s is KnownState => s in STATE_VARIANT;
 export function AppHeader({ org, slug, app, view }: { org: string; slug: string; app?: AppSummary | undefined; view?: AppView | undefined }) {
   const { t } = useTranslation("app-header");
   const state = app?.status.build_state;
+  const canEdit = useCanDeploy(org, app?.project) === true;
   return (
     <div data-testid="app-header" className="mx-auto flex w-full max-w-[1200px] flex-col gap-3 border-b border-line px-4 pt-6 pb-4 md:flex-row md:items-start md:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <EntityTile kind="app" name={slug} size="md" />
+        <AppIconPicker org={org} slug={slug} canEdit={canEdit} />
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="truncate text-2xl font-semibold leading-8 tracking-[-0.4px]">{app?.name ?? slug}</h1>
           <div className="flex min-h-5 flex-wrap items-center gap-1.5">
@@ -60,7 +63,22 @@ export function AppHeader({ org, slug, app, view }: { org: string; slug: string;
           </div>
         </div>
       </div>
-      {view ? <UrlBar url={view.url} className="w-full md:w-[380px] md:shrink-0" /> : <Skeleton className="h-10 w-full md:w-[380px] md:shrink-0" />}
+      {view ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0 md:justify-end">
+          <UrlBar url={view.url} hideOpen className="w-full md:w-[280px]" />
+          <a href={view.url} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "secondary" })}>
+            <ExternalLink aria-hidden="true" />
+            {t("open")}
+          </a>
+          <Link to="/$org/apps/$app/code" params={{ org, app: slug }} className={buttonVariants({ variant: "secondary" })}>{t("edit")}</Link>
+          <Link to="/$org/apps/$app/deployments" params={{ org, app: slug }} className={buttonVariants({ variant: "default" })}>
+            <Rocket aria-hidden="true" />
+            {t("deploy")}
+          </Link>
+        </div>
+      ) : (
+        <Skeleton className="h-10 w-full md:w-[380px] md:shrink-0" />
+      )}
     </div>
   );
 }
@@ -122,19 +140,22 @@ export function AppTabs({ org, slug }: { org: string; slug: string }) {
 
   // Keep the active tab visible when the strip scrolls (phones).
   useEffect(() => {
-    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ inline: "center", block: "nearest" });
+    const nav = navRef.current;
+    const el = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !el) return;
+    nav.scrollTo({ left: Math.max(0, el.offsetLeft - 16 - nav.offsetLeft), behavior: "auto" });
   }, [location.pathname]);
 
   const fade = edges.start || edges.end ? fadeMask(edges) : undefined;
 
   return (
-    <div className="sticky top-0 z-10 border-b border-line bg-surface">
+    <div className="sticky top-14 z-10 border-b border-line bg-surface md:hidden">
       <nav
         ref={navRef}
         aria-label={t("nav.appSections")}
         onScroll={measure}
         style={fade}
-        className="mx-auto flex max-w-[1200px] snap-x gap-0.5 overflow-x-auto px-2 [scrollbar-width:none] md:px-6"
+        className="mx-auto flex max-w-[1200px] snap-x scroll-px-4 gap-0.5 overflow-x-auto px-4 pr-10 [scrollbar-width:none] md:px-6"
       >
         {APP_SECTIONS.map((s) => {
           const current = s.also?.some((p) => rest === p || rest.startsWith(`${p}/`)) ?? false;

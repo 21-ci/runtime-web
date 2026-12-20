@@ -1,4 +1,7 @@
 {
+  "leave": {"title": "Saqlanmagan oʻzgarishlar bekor qilinsinmi?", "description": "Bu boʻlimdagi oʻzgarishlar saqlanmagan. Hozir chiqsangiz, ular yoʻqoladi.", "confirm": "Bekor qilib chiqish"},
+  "dangerRestricted": "Ilovani oʻchirish uchun oʻchirish huquqiga ega rol kerak.",
+  "backToGeneral": "Umumiyga qaytish",
   "page": {
     "title": "Sozlamalar",
     "description": "{{name}} · {{environment}}",
@@ -30,8 +33,8 @@
       "building": "yigʻilmoqda",
       "pending": "navbatda"
     },
-    "tier": "daraja {{tier}}",
-    "inflight": "{{count}} ta bajarilmoqda"
+    "tier": "Daraja: {{tier}}",
+    "inflight": "Bajarilmoqda: {{count}}"
   },
   "access": {
     "title": "Kirish",
@@ -64,18 +67,6 @@
     "formLabel": "Chaqiruvchilar sozlamalari",
     "save": "Roʻyxatni saqlash",
     "saved": "Chaqiruvchilar roʻyxati saqlandi"
-  },
-  "scaling": {
-    "title": "Masshtablash",
-    "description": "Nechta instans ishlashi: boʻsh turgandan eng yuqori yuklanishgacha.",
-    "min": "Minimal instanslar",
-    "max": "Maksimal instanslar",
-    "formLabel": "Masshtablash sozlamalari",
-    "minInvalid": "Butun son kiriting, 0 yoki undan katta.",
-    "maxInvalid": "Butun son kiriting, 1 yoki undan katta.",
-    "maxBelowMin": "Maksimal qiymat minimaldan kam boʻlmasligi kerak.",
-    "save": "Masshtablashni saqlash",
-    "saved": "Masshtablash saqlandi"
   },
   "limits": {
     "title": "Cheklovlar",
@@ -166,5 +157,10 @@
   "integrations": {
     "domains": "Shaxsiy domenlar",
     "domainsHint": "Ilovani o'z host nomlaringizda oching."
+  },
+  "instances": {
+    "title": "Nusxalar",
+    "description": "Nechta nusxa ishlashini instans administratori klaster sozlamalari bilan birga belgilaydi.",
+    "open": "Instans administratoriga oʻtish"
   }
 }

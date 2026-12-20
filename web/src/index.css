@@ -46,7 +46,7 @@
   --danger-text: #b91c1c;
   --danger-soft: #fee2e2;
   --on-danger: #ffffff;
-  --focus: color-mix(in srgb, #0070f3 55%, transparent);
+  --focus: #0068d6;
   --menu-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.1);
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 
@@ -91,20 +91,26 @@
   color: var(--text);
   background: var(--bg);
   font-size: 14px;
+  /* Density: row heights for tables and lists; html[data-density] overrides below. */
+  --row-h: 40px;
+  --row-h-head: 36px;
   font-synthesis: none;
   line-height: 1.5;
 }
 
-/* Dark: three neutral grey steps (canvas, chrome, raised) with white washes on top. */
+/* Dark: three neutral grey steps (canvas, chrome, raised) with white washes on top.
+   html[data-theme="dark"] is the explicit preference; System sets the .dark class from the OS colour scheme
+   preference (theme-init.js / lib/theme.ts). */
+html[data-theme="dark"],
 .dark {
   --bg: #111111;
-  --panel: #141414;
-  --panel-2: #1f1f1f;
+  --panel: #181818;
+  --panel-2: #202020;
   --surface: #141414;
   --surface-2: #181818;
-  --field: #141416;
-  --secondary: #1f1f23;
-  --secondary-hover: #27272a;
+  --field: #141414;
+  --secondary: #202020;
+  --secondary-hover: #272727;
   --line: #27272a;
   --line-strong: #3f3f46;
   --hover: rgba(255, 255, 255, 0.06);
@@ -124,7 +130,7 @@
   --danger-text: #ffa3a6;
   --danger-soft: #7f1d1d;
   --on-danger: #1a0506;
-  --focus: color-mix(in srgb, #52a8ff 60%, transparent);
+  --focus: #52a8ff;
   --menu-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.5);
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 
@@ -160,6 +166,19 @@
   --tag-teal-solid: #2aad98;
 
   color-scheme: dark;
+}
+
+/* Density. Compact shortens table rows only; text size and control hit areas are unchanged
+   (see the coarse-pointer rule below). Comfortable adds air and a larger base size. */
+html[data-density="compact"] {
+  --row-h: 32px;
+  --row-h-head: 30px;
+}
+
+html[data-density="comfortable"] {
+  --row-h: 48px;
+  --row-h-head: 40px;
+  font-size: 15px;
 }
 
 /* Names the component library (web/src/components/dashboardblocks, app-interface) expects. */
@@ -285,6 +304,23 @@ body {
   textarea,
   select {
     font: inherit;
+  }
+}
+
+/* Visible keyboard focus everywhere; components with their own ring keep it. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Touch targets: at least 40px for buttons and fields on touch devices, any density. */
+@media (pointer: coarse) {
+  button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]),
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: 40px;
   }
 }
 

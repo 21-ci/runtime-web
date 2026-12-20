@@ -28,7 +28,6 @@ export interface ConfirmDialogProps {
   confirmDisabled?: boolean;
   /** A string is rendered as an alert. A node is rendered as given. */
   error?: ReactNode;
-  onRetry?: () => void;
   /** When set, the user must type this exact value before confirming. Internal state, reset on close. */
   typedValue?: string;
   children?: ReactNode;
@@ -48,7 +47,6 @@ export function ConfirmDialog({
   pending = false,
   confirmDisabled = false,
   error,
-  onRetry,
   typedValue,
   children,
 }: ConfirmDialogProps) {
@@ -119,11 +117,6 @@ export function ConfirmDialog({
           <Button ref={cancelRef} variant="secondary" onClick={() => onOpenChange(false)} disabled={pending}>
             {t("cancel")}
           </Button>
-          {onRetry && error ? (
-            <Button variant="secondary" onClick={onRetry} disabled={pending}>
-              {t("retry")}
-            </Button>
-          ) : null}
           <Button
             variant={destructive ? "danger-solid" : "default"}
             onClick={onConfirm}

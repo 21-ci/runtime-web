@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UrlBar } from "@/components/ui/url-bar";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/input";
 
 type PreviewResponse = { status: number; needs_key?: boolean; content_type: string | null; body: string | null; truncated: boolean };
 
@@ -61,7 +62,7 @@ function ResponseBody({ response, className }: { response: PreviewResponse & { b
         {response.truncated ? <span className="text-[12px] text-muted">{t("preview.truncated")}</span> : null}
         {isJson ? (
           <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-[12px] text-muted">
-            <input type="checkbox" role="switch" checked={pretty} onChange={(e) => setPretty(e.target.checked)} className="size-3.5 accent-[var(--accent)]" />
+            <Switch checked={pretty} onChange={(e) => setPretty(e.target.checked)} />
             {t("preview.pretty")}
           </label>
         ) : null}
@@ -84,6 +85,7 @@ export function AppPreview({
   refreshKey = 0,
   className,
   barClassName,
+  hideUrlBar = false,
 }: {
   org: string;
   app: string;
@@ -92,6 +94,7 @@ export function AppPreview({
   refreshKey?: number;
   className?: string;
   barClassName?: string;
+  hideUrlBar?: boolean;
 }) {
   const { t } = useTranslation("editor");
   const [frameKey, setFrameKey] = useState(0);
@@ -140,7 +143,7 @@ export function AppPreview({
 
   return (
     <>
-      <UrlBar url={url} badge={<Badge variant="success">HTTP</Badge>} onReload={load} className={barClassName} />
+      {hideUrlBar ? null : <UrlBar url={url} badge={<Badge variant="success">HTTP</Badge>} onReload={load} className={barClassName} />}
       {body}
     </>
   );

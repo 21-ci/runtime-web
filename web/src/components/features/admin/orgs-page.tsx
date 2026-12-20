@@ -1,6 +1,7 @@
 import { Building2, MoreHorizontal } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { OrgNetworkDialog } from "./org-network-dialog";
 import { toast } from "sonner";
 
 import { AuthForm, FormField } from "@/components/auth/auth-form";
@@ -36,13 +37,14 @@ import {
   useDeleteAdminOrg,
   useOrgUsage,
   useRenameAdminOrg,
+  useUnassignedServices,
   useUserOptions,
   type AdminOrg,
 } from "./admin-api";
 import { ConfirmDialog } from "./confirm-dialog";
 import { NONE_VALUE, SelectField } from "./user-dialogs";
 
-type OrgAction = { kind: "rename" | "delete"; org: AdminOrg };
+type OrgAction = { kind: "rename" | "network" | "delete"; org: AdminOrg };
 
 // OrgsPage lists every organization with 30-day usage. Creating an org picks its owner from the
 // user list; deleting is refused by the API while the org still holds projects or apps.
@@ -100,15 +102,56 @@ export function OrgsPage() {
         </Table>
       )}
 
+      <UnassignedServices />
+
       <CreateOrgDialog open={createOpen} onOpenChange={setCreateOpen} />
       {action?.kind === "rename" ? <RenameOrgDialog org={action.org} onClose={() => setAction(null)} /> : null}
+      {action?.kind === "network" ? <OrgNetworkDialog org={action.org} onClose={() => setAction(null)} /> : null}
       {action?.kind === "delete" ? <DeleteOrgDialog org={action.org} onClose={() => setAction(null)} /> : null}
     </div>
   );
 }
 
-function OrgRow({ org, onAction }: { org: AdminOrg; onAction: (action: OrgAction) => void }) {
+// UnassignedServices lists, per owner, the services that live in the owner's default project:
+// services created outside the console (for example by the Telegram bot).
+function UnassignedServices() {
   const { t } = useTranslation("admin");
+  const groups = useUnassignedServices();
+  if (groups.isPending || groups.isError || (groups.data ?? []).length === 0) return null;
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="unassigned-services-title">
+      <div>
+        <h2 id="unassigned-services-title" className="text-lg font-semibold">
+          {t("orgs.unassigned.title")}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t("orgs.unassigned.description")}</p>
+      </div>
+      {(groups.data ?? []).map((g) => (
+        <div key={g.tenant_id} className="flex flex-col gap-1">
+          <div className="text-sm font-medium">
+            {g.tenant_name}{" "}
+            <span className="font-mono text-xs text-muted-foreground">
+              {g.org_slug ? t("orgs.unassigned.org", { slug: g.org_slug }) : t("orgs.unassigned.noOrg")}
+            </span>
+          </div>
+          <ul className="flex flex-col gap-1">
+            {g.services.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-mono">{s.slug}</span>
+                <span className="text-muted-foreground">
+                  {s.runtime} · {s.environment}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function OrgRow({ org, onAction }: { org: AdminOrg; onAction: (action: OrgAction) => void }) {
+  const { t } = useTranslation(["admin", "network"]);
   return (
     <TableRow>
       <TableCell className="whitespace-nowrap font-medium">{org.name}</TableCell>
@@ -125,6 +168,7 @@ function OrgRow({ org, onAction }: { org: AdminOrg; onAction: (action: OrgAction
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => onAction({ kind: "rename", org })}>{t("orgs.rename")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onAction({ kind: "network", org })}>{t("network:planAction")}</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-danger-text" onSelect={() => onAction({ kind: "delete", org })}>
               {t("orgs.delete")}

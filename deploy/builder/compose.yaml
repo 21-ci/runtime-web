@@ -1,0 +1,40 @@
+# The WebAssembly component builder (builder/Dockerfile) next to a console that runs on a host or in docker.
+#
+#   RTWEB_BUILDER_TOKEN=$(openssl rand -hex 32) docker compose -f deploy/builder/compose.yaml up -d
+#
+# Point the console at it: RTWEB_WASM_BUILDER_URL=http://127.0.0.1:8788 and RTWEB_WASM_BUILDER_TOKEN=<the same token>.
+# The builder compiles untrusted source: it has no capability but the three it needs to drop to an unprivileged build
+# user, a read-only root, bounded memory/pids, and its network may not open connections to anything (see
+# deploy/rtweb-builder.service for the host firewall rule that enforces this; compose alone only binds loopback).
+name: rtweb-builder
+
+services:
+  builder:
+    image: ${RTWEB_BUILDER_IMAGE:-ghcr.io/21-ci/rtweb-builder:edge}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    ports:
+      - "127.0.0.1:${RTWEB_BUILDER_PORT:-8788}:8788"
+    environment:
+      RTWEB_BUILDER_TOKEN: ${RTWEB_BUILDER_TOKEN:?set RTWEB_BUILDER_TOKEN (at least 16 characters)}
+      RTWEB_BUILDER_PORT: "8788"
+    tmpfs:
+      # Build directories (target/, caches): executable, because build scripts run from there.
+      - /work:size=3g,mode=0755,nosuid,nodev
+      - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 1024
+    mem_limit: 4g
+    cpus: 2
+    ulimits:
+      nofile:
+        soft: 8192
+        hard: 8192

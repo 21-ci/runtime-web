@@ -9,6 +9,7 @@ import { json, noContent, readJson } from "../http/json.ts";
 import type { Actor } from "../orgs/common.ts";
 import { createOrg, deleteOrg, getOrgBySlug, listOrgs, orgJson, renameOrg } from "../orgs/orgs.ts";
 import { createUser, deleteUser, listUsers, resetUserPassword, resetUserTotp, updateUser } from "../users/users.ts";
+import { orgNetworkPlan, updateOrgNetworkPlan } from "../orgs/network.ts";
 
 const actorOf = (ctx: RequestContext): Actor => ({ userId: authOf(ctx).user.id });
 
@@ -75,6 +76,14 @@ export function registerAdminUsers(r: Router, deps: Deps): void {
       const o = await createOrg(deps, actorOf(ctx), { slug: body.slug, name: body.name, ownerUserId: body.owner_user_id });
       return json(orgJson(o, await roleIn(ctx, o.id)), 201);
     }),
+  );
+  r.get(
+    "/api/admin/orgs/:org/plan",
+    a(async (ctx) => json(await orgNetworkPlan(deps, await org(ctx)))),
+  );
+  r.patch(
+    "/api/admin/orgs/:org/plan",
+    a(async (ctx) => json(await updateOrgNetworkPlan(deps, actorOf(ctx), await org(ctx), await readJson(ctx.req)))),
   );
   r.patch(
     "/api/admin/orgs/:org",

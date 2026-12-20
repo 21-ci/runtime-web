@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { LockLevel, VulnPolicy } from "@/lib/vulns-api";
+import { NativeSelect, Switch } from "@/components/ui/input";
 
 const LEVELS: LockLevel[] = ["low", "medium", "high"];
 
@@ -12,9 +13,7 @@ export function LockPolicy({ policy, busy, onChange }: { policy: VulnPolicy; bus
       <p className="text-sm text-muted-foreground">{t("policy.hint")}</p>
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             checked={policy.lock_enabled}
             disabled={busy}
             onChange={(e) => onChange({ ...policy, lock_enabled: e.target.checked })}
@@ -23,8 +22,9 @@ export function LockPolicy({ policy, busy, onChange }: { policy: VulnPolicy; bus
         </label>
         <label className="flex items-center gap-2 text-sm">
           {t("policy.level")}
-          <select
-            className="h-8 rounded-md border bg-background px-2"
+          <NativeSelect
+            size="sm"
+            className="w-auto"
             value={policy.level}
             disabled={busy}
             onChange={(e) => onChange({ ...policy, level: e.target.value as LockLevel })}
@@ -32,7 +32,7 @@ export function LockPolicy({ policy, busy, onChange }: { policy: VulnPolicy; bus
             {LEVELS.map((l) => (
               <option key={l} value={l}>{t(`severity.${l}`)}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
     </section>

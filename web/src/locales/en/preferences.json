@@ -1,0 +1,40 @@
+{
+  "title": "Preferences",
+  "description": "Display choices for this browser and account. They apply immediately and you can change them at any time.",
+  "reset": "Restore defaults",
+  "density": {
+    "label": "Density",
+    "hint": "Compact fits more on screen; touch targets keep their size.",
+    "comfortable": "Comfortable",
+    "compact": "Compact"
+  },
+  "theme": {
+    "label": "Theme",
+    "hint": "System follows your device setting.",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "mode": {
+    "label": "Experience",
+    "guided": "Guided",
+    "advanced": "Advanced",
+    "hint_guided": "Adds explanations and checklists. Every control and approval stays available.",
+    "hint_advanced": "Fewer explanations. Permissions and approvals work exactly the same."
+  },
+  "language": {
+    "label": "Language",
+    "hint": "Changes menus and forms; anything you are typing is kept."
+  },
+  "preview": {
+    "label": "Preview",
+    "title": "my-app is running",
+    "body": "Last deployed 5 minutes ago"
+  },
+  "welcome": {
+    "title": "Welcome to the console",
+    "description": "Pick how it should look and feel. You can skip this and change it later in Preferences.",
+    "skip": "Skip for now",
+    "done": "Continue"
+  }
+}

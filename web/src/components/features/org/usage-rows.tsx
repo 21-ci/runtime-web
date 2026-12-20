@@ -50,7 +50,7 @@ export function UsageRows({ rows, ariaLabel }: { rows: readonly UsageRow[]; aria
             </div>
             {row.note ? <p className="text-[12px] text-muted">{row.note}</p> : null}
             {metered ? (
-              <div role="progressbar" aria-label={ariaLabel(row.label)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(((row.used as number) / (row.limit as number)) * 100))}>
+              <div className="[&>div>div]:bg-line" role="progressbar" aria-label={ariaLabel(row.label)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(((row.used as number) / (row.limit as number)) * 100))}>
                 <UsageBar limit={row.limit as number} size="sm" used={row.used as number} warning={NEAR_PCT} critical={FULL_PCT} />
               </div>
             ) : null}

@@ -11,5 +11,12 @@
   "kind": {
     "update": "Yangilanish",
     "advisory": "Xavfsizlik ogohlantirishi"
-  }
+  },
+  "title": "Bildirishnomalar",
+  "description": "Bu konsol uchun relizlar va xavfsizlik ogohlantirishlari.",
+  "empty": "Hammasi o‘qilgan",
+  "emptyHint": "Yangi relizlar va xavfsizlik ogohlantirishlari shu yerda ko‘rinadi.",
+  "clearAll": "Hammasini tozalash",
+  "show": "Bildirishnomalarni ko‘rsatish",
+  "loadError": "Bildirishnomalarni yuklab bo‘lmadi. Keyinroq urinib ko‘ring."
 }

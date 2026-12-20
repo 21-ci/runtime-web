@@ -1,4 +1,5 @@
-import { configure, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import { markOnboarded } from "@/test/onboarded";
 import { toNodeConfig } from "./use-admin";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -57,8 +58,6 @@ function useAdminFixtures() {
   server.use(...adminHandlers());
 }
 
-// The first route render transforms the page modules, which can take over the default 1s wait.
-configure({ asyncUtilTimeout: 4000 });
 vi.setConfig({ testTimeout: 15_000 });
 
 beforeEach(() => {
@@ -257,6 +256,7 @@ function useAdminStubs() {
 describe("admin pages in the console shell", () => {
   beforeEach(() => {
     localStorage.clear();
+    markOnboarded();
   });
 
   it("render inside the main shell with the Instance group", async () => {
@@ -297,12 +297,13 @@ describe("admin pages in the console shell", () => {
   it("org pages show the Instance group to instance admins", async () => {
     useAdminFixtures();
     const router = renderAt("/acme");
-    await userEvent.click(await screen.findByRole("button", { name: "Account menu" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Instance" }));
+    // The instance pages are a group in the same sidebar, under the org's own pages.
+    const group = await screen.findByRole("navigation", { name: "Instance" });
+    expect(within(group).getByRole("link", { name: "Organizations" })).toHaveAttribute("href", "/admin/orgs");
+    await userEvent.click(within(group).getByRole("link", { name: "Runtime" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/admin/runtime"));
     await screen.findByRole("heading", { level: 1 });
-    const tabs = await screen.findByRole("navigation", { name: "Instance" });
-    expect(within(tabs).getByRole("link", { name: "Organizations" })).toHaveAttribute("href", "/admin/orgs");
+    expect(within(screen.getByRole("navigation", { name: "Organization" })).getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/acme");
   });
 
   it("org pages hide the Instance group from other users", async () => {

@@ -14,6 +14,9 @@ optional custom domains.
     | `cron` | A scheduled job |
     | `queue` | A consumer for the app's queue |
     | `sqlite-crud` | A small HTTP app backed by an SQLite database |
+    | `website` | An HTML page with a health check |
+    | `shortener` | A link shortener backed by the key-value store |
+    | `rest-api` | A notes API with create, read, update and delete |
 
 3. Create the app. The console opens its code page.
 

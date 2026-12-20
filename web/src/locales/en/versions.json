@@ -1,4 +1,5 @@
 {
+  "liveNow": "Serving v{{version}}",
   "title": "Deployments",
   "description": "Every build of this app and every switch between them, newest first. Promote a ready version or roll back to an earlier one.",
   "versionLabel": "v{{version}}",
@@ -37,10 +38,14 @@
   "notFoundDescription": "It may have been deleted or you lack access.",
   "buildLogTitle": "Build log, version {{version}}",
   "buildLogError": "The build log could not be loaded.",
+  "migrationsUnavailable": "Could not check this deployment's migrations, so it can't be promoted yet.",
+  "buildLogWaiting": "Waiting for build output…",
   "buildLogEmpty": "No build output.",
   "buildLogLines": "Build log lines",
   "diffTitle": "Version {{version}} compared with live",
   "diffEmpty": "No differences from live.",
+  "diffFailed": "Could not load the files to compare version {{version}} with live.",
+  "diffNoSource": "This app is a compiled WebAssembly component, so there is no source to compare.",
   "diffStatus": {
     "added": "added",
     "removed": "removed",

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Checkbox, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { type AppDetail, type Ingress, type RateRule, usePatchApp } from "./api";
 import { isCidr } from "./cidr";
@@ -64,9 +64,7 @@ function RateRules({ rules, onChange, fields }: { rules: RuleDraft[]; onChange: 
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 {METHODS.map((m) => (
                   <label key={m} className="flex items-center gap-1.5 font-mono text-[13px]">
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-accent"
+                    <Checkbox
                       checked={r.methods.includes(m)}
                       onChange={(e) =>
                         set(i, { methods: e.target.checked ? [...r.methods, m] : r.methods.filter((x) => x !== m) })
@@ -90,7 +88,7 @@ function RateRules({ rules, onChange, fields }: { rules: RuleDraft[]; onChange: 
               <FieldError id={`rule-burst-${i}-error`} message={err("burst")} />
             </div>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={r.by === "ip"} onChange={(e) => set(i, { by: e.target.checked ? "ip" : "service" })} />
+              <Checkbox checked={r.by === "ip"} onChange={(e) => set(i, { by: e.target.checked ? "ip" : "service" })} />
               {t("platform:rateRules.perClient", { n })}
             </label>
             <div className="flex justify-end gap-1">
@@ -191,7 +189,7 @@ export function IngressSection({ org, app }: { org: string; app: AppDetail }) {
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-[13px] font-medium text-text">{t("ingress.methods")}</legend>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={allMethods} onChange={(e) => setAllMethods(e.target.checked)} />
+            <Checkbox checked={allMethods} onChange={(e) => setAllMethods(e.target.checked)} />
             {t("operator:ingress.allMethods")}
           </label>
           {allMethods ? (
@@ -200,8 +198,7 @@ export function IngressSection({ org, app }: { org: string; app: AppDetail }) {
             <div className="flex flex-wrap gap-3">
               {METHODS.map((m) => (
                 <label key={m} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={methods.includes(m)}
                     onChange={(e) =>
                       setMethods(e.target.checked ? [...methods, m] : methods.filter((x) => x !== m))

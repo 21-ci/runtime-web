@@ -7,7 +7,7 @@ import { BoundedList } from "@/components/ui/bounded";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
+import { Checkbox, CodeArea, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -90,8 +90,7 @@ export function SchedulesCard({ org, app, cronAllowed = true }: { org: string; a
                 </div>
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={s.enabled}
                       disabled={update.isPending}
                       onChange={(e) => update.mutate({ id: s.id, body: { enabled: e.target.checked } })}
@@ -268,14 +267,13 @@ function ScheduleDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="schedule-payload">{t("schedules.dialog.payload")}</Label>
-            <textarea
+            <CodeArea
               id="schedule-payload"
               rows={3}
               value={payloadText}
               onChange={(e) => setPayloadText(e.target.value)}
               spellCheck={false}
               autoComplete="off"
-              className="rounded-sm border border-line-strong bg-surface p-2 font-mono text-sm text-text focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
             />
           </div>
 

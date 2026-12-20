@@ -1,12 +1,17 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 
 import { resetApiForTests } from "@/lib/api";
 // English resources are bundled, so i18n is ready synchronously and tests match English text.
+import { DEFAULT_PREFERENCES, PREFERENCES_KEY_PREFIX, PREFERENCES_VERSION } from "@/lib/preferences";
 import { i18n, LANGUAGE_STORAGE_KEY } from "@/lib/i18n";
 
 import { server } from "./msw";
+import { FakeEventSource } from "@/components/features/logs/fake-event-source";
+
+// Route integration tests mount the overview's live logs as well as its header.
+globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
 
 // Safety net only: tests await the specific state they need, and this bounds the wait when the
 // machine is loaded (lazy route chunks, parallel workers, coverage instrumentation).
@@ -37,6 +42,10 @@ if (!window.matchMedia) {
     }) as MediaQueryList;
 }
 window.scrollTo = () => {};
+// Tab strips scroll their active tab into view with Element.scrollTo, which jsdom does not implement.
+if (!Element.prototype.scrollTo) {
+  Element.prototype.scrollTo = () => {};
+}
 // cmdk scrolls the active item into view, which jsdom does not implement.
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {};
@@ -55,6 +64,17 @@ if (!Element.prototype.hasPointerCapture) {
   Element.prototype.hasPointerCapture = () => false;
   Element.prototype.releasePointerCapture = () => {};
 }
+
+// The welcome dialog is modal: a fixture user starts with it done so route tests see the page.
+// Tests of the welcome itself clear storage first.
+beforeEach(() => {
+  for (const id of ["usr_1", "usr_2", "usr_3"]) {
+    localStorage.setItem(
+      PREFERENCES_KEY_PREFIX + id,
+      JSON.stringify({ ...DEFAULT_PREFERENCES, v: PREFERENCES_VERSION, onboarded: true }),
+    );
+  }
+});
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });

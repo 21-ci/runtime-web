@@ -2,6 +2,7 @@
 // service's permission checks apply at execution time, not when the model proposed the call.
 
 import * as A from "../apps/service.ts";
+import { sha256Hex } from "../crypto/hash.ts";
 import { deploy } from "../git/deploy.ts";
 import { deployLinkedHead } from "../git/deliveries.ts";
 import { createLink, deleteLink, getLink, updateLink } from "../git/links.ts";
@@ -10,6 +11,7 @@ import { createProject, deleteProject, getProject, listProjects, parseCreate, pa
 import { addDomain, listDomains, removeDomain, viewOf } from "../domains/domains.ts";
 import { authorize } from "../orgs/members.ts";
 import { rt } from "../runtime/errors.ts";
+import type { Base, Resource } from "./runs.ts";
 import { SLUG_RE } from "../apps/slug.ts";
 
 type Args = Record<string, unknown>;
@@ -18,6 +20,32 @@ function omit(a: Args, key: string): Args {
   const copy = { ...a };
   Reflect.deleteProperty(copy, key);
   return copy;
+}
+
+/** One field an action would change. `secret` marks a proposed value that is about to be stored as one. */
+export interface Change {
+  path: string;
+  before: unknown;
+  after: unknown;
+  secret?: boolean;
+}
+
+/** Tools whose success creates a version: the console then follows that version's build and activation. */
+export const VERSIONED_TOOLS = new Set(["create_app", "trigger_deploy"]);
+
+const PROJECT_TOOLS = new Set(["get_project", "create_project", "update_project", "delete_project"]);
+
+/** What a tool call is about: the Project or the App it names. */
+export function resourceOf(t: Tool, a: Args): Resource {
+  if (PROJECT_TOOLS.has(t.name)) return { type: "project", id: String(a.project ?? a.slug ?? "") };
+  return { type: "app", id: String(a.app ?? a.slug ?? "") };
+}
+
+/** For a tool with no field view: the one fact that it creates or removes its target. */
+export function plainDiff(tool: string): Change[] | null {
+  if (tool.startsWith("create_") || tool === "link_git" || tool === "add_domain") return [{ path: "*", before: "absent", after: "created" }];
+  if (tool.startsWith("delete_") || tool === "unlink_git" || tool === "remove_domain") return [{ path: "*", before: "present", after: "removed" }];
+  return null;
 }
 
 export interface Tool {
@@ -33,6 +61,10 @@ export interface Tool {
   redact?(a: Args): Args;
   /** What the approver sees of a pending call, built from the sealed arguments; may show the proposed values. */
   pendingView?(c: A.OrgCtx, a: Args): Promise<Args>;
+  /** The state a change is proposed against. Execution is refused when it no longer matches. */
+  base?(c: A.OrgCtx, a: Args): Promise<Base>;
+  /** The change field by field. `before` never holds an existing secret. */
+  diff?(c: A.OrgCtx, a: Args): Promise<Change[]>;
 }
 
 const str = (d: string) => ({ type: "string", description: d });
@@ -59,6 +91,32 @@ async function domainScope(c: A.OrgCtx, slug: string) {
   authorize(c.sub, "domains.manage", app.projectSlug);
   return app;
 }
+
+/** The App's revision: what an edit to it, or its removal, is proposed against. */
+const appBase = async (c: A.OrgCtx, slug: string): Promise<Base> => {
+  const cur = await A.getApp(c, slug);
+  return { key: `app:${slug}:revision`, digest: await sha256Hex(`${cur.etag}|${cur.value.etag}`) };
+};
+
+const envBase = async (c: A.OrgCtx, slug: string): Promise<Base> => {
+  const app = await A.appFor(c, slug, "app.env.read");
+  const env = (await rt(() => c.cli.getEnv(app.id))) ?? {};
+  // Names only: which keys exist is what an overwrite or a removal depends on, and names are not secret.
+  return { key: `app:${slug}:env-keys`, digest: await sha256Hex(JSON.stringify(Object.keys(env).sort())) };
+};
+
+const projectBase = async (c: A.OrgCtx, slug: string): Promise<Base> => {
+  const p = await getProject(c.deps, c.org, c.sub, slug);
+  return { key: `project:${slug}:revision`, digest: await sha256Hex(String(p.updated_at)) };
+};
+
+const deployBase = async (c: A.OrgCtx, slug: string): Promise<Base> => {
+  const versions = await A.listVersions(c, slug);
+  const latest = versions[0];
+  // The live version and the newest build: a push or a deploy since the proposal changes one of them.
+  const state = [versions.find((v) => v.live)?.version ?? null, latest?.version ?? 0, latest?.source_digest ?? null];
+  return { key: `app:${slug}:deploys`, digest: await sha256Hex(JSON.stringify(state)) };
+};
 
 const APP = { app: str("App slug") };
 
@@ -97,6 +155,7 @@ export const TOOLS: Tool[] = [
       return updateProject(c.deps, c.org, c.sub, s({ project }, "project"), parsePatch(patch));
     },
     summary: (a) => `Update project ${String(a.project)}`,
+    base: (c, a) => projectBase(c, s(a, "project")),
   },
   {
     name: "delete_project",
@@ -157,6 +216,13 @@ export const TOOLS: Tool[] = [
       return A.appView(svc, svc.etag, c.deps.config.runtimePublicUrl);
     },
     summary: (a) => `Update app ${String(a.app)}: ${Object.keys(record(a.patch)).join(", ")}`,
+    base: (c, a) => appBase(c, appSlug(a)),
+    diff: async (c, a) => {
+      const { value } = await A.getApp(c, appSlug(a));
+      const patch = A.toServicePatch(record(a.patch)) as unknown as Record<string, unknown>;
+      const cur = value as unknown as Record<string, unknown>;
+      return Object.keys(patch).map((k) => ({ path: k, before: cur[k] ?? null, after: patch[k] ?? null }));
+    },
   },
   {
     name: "delete_app",
@@ -168,6 +234,7 @@ export const TOOLS: Tool[] = [
       return { deleted: true };
     },
     summary: (a) => `Delete app ${String(a.app)}`,
+    base: (c, a) => appBase(c, appSlug(a)),
   },
   {
     name: "list_env_vars",
@@ -204,6 +271,17 @@ export const TOOLS: Tool[] = [
       const cur = (await rt(() => c.cli.getEnv(app.id))) ?? {};
       const set = record(a.set);
       return { ...a, set, overwrites: Object.keys(set).filter((k) => Object.hasOwn(cur, k)).sort() };
+    },
+    base: (c, a) => envBase(c, appSlug(a)),
+    // Names and the proposed values only: which keys exist now, never what they hold.
+    diff: async (c, a) => {
+      const app = await A.appFor(c, appSlug(a), "app.env.read");
+      const cur = (await rt(() => c.cli.getEnv(app.id))) ?? {};
+      const unset = (Array.isArray(a.unset) ? a.unset : []).map(String);
+      return [
+        ...Object.entries(record(a.set)).map(([k, v]) => ({ path: k, before: Object.hasOwn(cur, k) ? "set" : "not set", after: v, secret: true })),
+        ...unset.map((k) => ({ path: k, before: Object.hasOwn(cur, k) ? "set" : "not set", after: "not set" })),
+      ];
     },
   },
   {
@@ -301,6 +379,11 @@ export const TOOLS: Tool[] = [
       return { ...out, host, target };
     },
     summary: (a) => (typeof a.url === "string" ? `Deploy ${String(a.app)} from ${String(a.url)}` : `Deploy ${String(a.app)} (linked branch head, or archive URL)`),
+    base: (c, a) => deployBase(c, appSlug(a)),
+    diff: async (c, a) => {
+      const live = (await A.listVersions(c, appSlug(a))).find((v) => v.live)?.version ?? null;
+      return [{ path: "live_version", before: live, after: typeof a.url === "string" ? "a new version built from the archive" : "a new version built from the linked branch head" }];
+    },
     // The query of a signed URL is a credential.
     redact: (a) => {
       try {

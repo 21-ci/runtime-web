@@ -1,3 +1,4 @@
+import { AvatarSection } from "@/components/features/profile/avatar-section";
 import { ShieldCheck as ShieldCheckTile } from "lucide-react";
 import { BoundedItems } from "@/components/ui/bounded";
 import { PageHeader } from "@/components/ui/page-header";
@@ -65,6 +66,7 @@ export function SecurityPage() {
         </p>
       ) : null}
 
+      <AvatarSection />
       <TwoFactorSection enabled={me.data.user.totp_enabled} />
       <LinkedSignInSection />
       <SessionsSection />

@@ -444,6 +444,8 @@ All routes require `instance.admin`. Every mutation is audited.
 | PATCH | `/api/admin/orgs/{org}` | `{name}` | `200 Org` | `404` |
 | DELETE | `/api/admin/orgs/{org}` | | `204` | `404`, `409 org_not_empty` |
 | GET | `/api/admin/orgs/{org}/usage` | `?from&to` (YYYY-MM-DD) | `200 {items: Usage[]}` | `404` |
+| GET | `/api/admin/orgs/{org}/plan` | | `200 {egress_tcp_ports: number[]\|null}` (`null` = inherit) | `404` |
+| PATCH | `/api/admin/orgs/{org}/plan` | `{egress_tcp_ports: number[]\|null}`; merged into the tenant overrides, `null` removes the key; audited as `org.plan.update` | `200` same as GET | `404`, `422 invalid` |
 | GET | `/api/admin/node/status` | | `200 NodeStatus` (runtime passthrough) | |
 | GET | `/api/admin/node/config` | | `200 object` (runtime passthrough) | |
 | PUT | `/api/admin/node/config` | `NodeConfigPatch` | `200 {applied: string[]; pending_restart: string[]}` | `422 invalid` (any other field) |
@@ -457,6 +459,18 @@ All routes require `instance.admin`. Every mutation is audited.
 | GET | `/api/admin/backups` | `?cursor` | `200 {items: Backup[]; next_cursor}` | |
 | POST | `/api/admin/backups` | | `202 {id; state}`, audited. There is no route to download or delete a backup: the console's binding cannot reach them | `409 backup_running`, `503 backup_disabled`, `507 insufficient_storage` |
 | POST | `/api/admin/node/drain` | `{confirm: "drain"}` | `202 object` (runtime passthrough) | `422 invalid` (bad confirm) |
+| GET | `/api/admin/cluster` | | `200` runtime cluster view (`mode`, `leader_id`, `term`, `epoch`, `has_quorum`, `warning`, `settings`) | `409 cluster_not_enabled` |
+| POST | `/api/admin/cluster` | `{name, advertise_addr, region?, zone?, priority?: 0..100}` | `201` view, audited as `cluster.create` | `409 cluster_already_member`, `422 invalid` |
+| POST | `/api/admin/cluster/join` | `{token (≤4096 chars), address?, advertise_addr, region?, zone?, priority?}`; addresses are `host[:port]` (IP, `[v6]`, DNS), no scheme, path or userinfo | `202`, audited as `cluster.join` (the token is never recorded) | `400 join_token_*\|cluster_ca_mismatch`, `409 cluster_protocol_mismatch`, `502 cluster_unreachable`, `422 invalid` |
+| POST | `/api/admin/cluster/leave` | | `202`, audited as `cluster.leave` | `409 cluster_not_enabled` |
+| GET | `/api/admin/cluster/nodes` | | `200` node views | |
+| PUT | `/api/admin/cluster/nodes/:id` | `{priority?: 0..100, weight?, role?: "voter"\|"replica"\|"witness", region?, zone?, drain?}` | `200` node, audited as `cluster.node.update` | `404 node_not_found`, `307 not_leader` (`Location`), `422 invalid` |
+| DELETE | `/api/admin/cluster/nodes/:id` | | `204`, audited as `cluster.node.remove` | `404 node_not_found`, `503 no_quorum` |
+| POST | `/api/admin/cluster/join-tokens` | `{role: "voter"\|"replica"\|"witness", ttl_secs?: 1..86400}` | `200 {token; expires_at}` with `Cache-Control: no-store`, audited as `cluster.token.issue` (role and ttl only) | `422 invalid` |
+| PUT | `/api/admin/cluster/settings` | `{expose_heartbeat?, heartbeat_ms?, election_timeout_ms?, auto_failover?, auto_failback?}` (timings positive integers) | `200` settings, audited as `cluster.settings.update` | `422 invalid` |
+| POST | `/api/admin/cluster/leader/transfer` | `{node_id}` | `200`, audited as `cluster.leader.transfer` | `404 node_not_found` |
+| POST | `/api/admin/cluster/promote` | `{node_id, confirm: "PROMOTE <node_id>"}` (passed through unchanged) | `200`, audited as `cluster.promote` | `422 confirmation_mismatch` |
+| GET | `/api/admin/cluster/events` | `?limit` (1..500) | `200` events | `422 invalid` |
 | GET | `/api/admin/domains` | | `200 {items: (Domain & {org: {slug; name}})[]}` | |
 | GET | `/api/admin/audit` | `?org&actor&action&exclude_action&since&until&cursor&limit` (`since`, `until`: RFC 3339, inclusive) | `200 Page<AuditEntry>` (instance-wide) | |
 | GET | `/api/admin/updates` | | `200 {enabled; checked_at: number\|null; items: [{component: "runtime"\|"runtime_web"; repo; current: string\|null; latest: string\|null; outdated; check_failed; check_error: "http_<status>"\|"network"\|"bad_response"\|"unknown"\|null; notes_url: string\|null; commands: {bare; docker: string\|null}\|null}]}` | |
@@ -474,6 +488,9 @@ All routes require `instance.admin`. Every mutation is audited.
 | GET | `/api/admin/telemetry` | | `200 {sending: boolean\|null}`: whether the node sends its daily report; `null` when the node or its binding does not answer | |
 | GET | `/api/admin/settings` | | `200 InstanceSettings` | |
 | PUT | `/api/admin/settings` | `Partial<InstanceSettingsWrite>` | `200 InstanceSettings` | `422 invalid` (`details.fields.password_login_disabled` when SSO-only is enabled with no OAuth/OIDC provider configured; `auth.SetPolicy` returns `Conflict{sso_not_configured}`, and the handler maps it to this 422) |
+
+**Cluster** (the `/api/admin/cluster*` rows above; instance admin only): they proxy the runtime control API. Runtime errors keep their status and `code` (`not_leader` stays `307` with `Location`), and a mutation is audited only after the runtime accepts it.
+
 
 ```ts
 type Usage = { app: string | null /* slug, null if deleted */; day: string; invocations: number;
@@ -639,13 +656,79 @@ curl -X POST "$CONSOLE/api/orgs/acme/notify/telegram" -H "Authorization: Bearer 
 
 Org admins (`org.update`) configure an OpenAI-compatible endpoint and chat with an agent that acts as the caller. Reads run at once; each write is held as a pending action in `manual` mode (the default) and runs only after approval, or runs at once in `auto` mode. Every executed write is audited as `agent.action.execute`.
 
+Every chat turn opens a **run** and appends **events** to it in server order. The run is the durable record of the turn: the intent, each tool call, each proposal with its decision and outcome, and what the console then observed of a version an action created (its build, its activation, the App's health). A run ends with one outcome.
+
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
 | GET | `/api/orgs/{org}/agent/config` | | `200 {base_url, model, has_key, approval_mode: "manual"\|"auto"}` | `403`, `404` |
 | PUT | `/api/orgs/{org}/agent/config` | `{base_url, model, api_key?, approval_mode?}`; the key is sealed and never returned | `200` same shape | `403`, `404`, `422 invalid` |
-| POST | `/api/orgs/{org}/agent/chat` | `{conversation_id?, message}` | `200 {conversation_id, messages: {role: "user"\|"assistant"\|"tool", content, tool?}[], pending: {id, tool, args, summary}[]}` | `403`, `404`, `409`, `422 invalid` |
-| POST | `/api/orgs/{org}/agent/actions/{id}/approve` | | `200 {status: "done"\|"failed", result?, error?}` | `403`, `404`, `409` |
+| POST | `/api/orgs/{org}/agent/chat` | `{conversation_id?, message}` | `200 {conversation_id, run_id, messages: {role: "user"\|"assistant"\|"tool", content, tool?}[], pending: {id, tool, args, summary}[]}` | `403`, `404`, `409`, `422 invalid` |
+| GET | `/api/orgs/{org}/agent/runs` | query: `cursor?`, `limit?` (1–100, default 20), `status?` (`active`, `running`, `waiting`, `finished`) | `200 {items: Run[], next_cursor: string\|null}` | `403`, `404`, `422 invalid` |
+| GET | `/api/orgs/{org}/agent/runs/{id}` | | `200 Run` | `403`, `404` |
+| GET | `/api/orgs/{org}/agent/runs/{id}/events` | query: `after?` (the last `seq` the caller has), `limit?`; or `format=csv\|ndjson` for the whole run as a file | `200 {items: Event[], next_after: number\|null}`, or the file | `403`, `404`, `422 invalid` |
+| GET | `/api/orgs/{org}/agent/actions/{id}/diff` | | `200 Diff` | `403`, `404` |
+| POST | `/api/orgs/{org}/agent/actions/{id}/approve` | | `200 {status: "done"\|"failed", result?, error?}` | `403`, `404`, `409 action_decided`, `409 stale_base` |
 | POST | `/api/orgs/{org}/agent/actions/{id}/reject` | | `200 {status: "rejected"}` | `403`, `404`, `409` |
+
+```ts
+type Run = {
+  id: string;
+  conversation_id: string;
+  user: { id: string; name: string };
+  message: string;          // the intent; empty on another admin's run
+  subject: string;          // the first tool call or proposal, safe for every admin
+  model: string;
+  status: "running" | "waiting" | "finished";   // waiting: an action awaits a decision
+  outcome: null | "answered" | "applied" | "partial" | "rejected" | "failed" | "denied" | "interrupted";
+  error: string | null;     // a stable code when the turn stopped early
+  counts: { pending: number; applied: number; failed: number; rejected: number };
+  deploy: null | {
+    app: string;
+    version: number | null;
+    build: "building" | "ready" | "failed" | null;
+    live: boolean;
+    health: { requests: number; errors: number } | null;
+    done: boolean;
+  };
+  last_event_seq: number;
+  created_at: number;
+  updated_at: number;
+  finished_at: number | null;
+};
+type Event = {
+  id: string;               // "<run id>:<seq>", stable
+  run_id: string;
+  seq: number;              // orders the events of one run
+  ts: number;
+  actor: { type: "human" | "agent" | "system"; id: string; name?: string };
+  kind: "intent" | "message" | "tool" | "proposed" | "decision" | "execution" | "build" | "activation" | "health" | "error";
+  status: "ok" | "pending" | "failed" | "rejected" | "denied" | "interrupted" | "unknown" | "errors";
+  tool: string | null;
+  action_id: string | null;
+  resource: { type: "app" | "project"; id: string } | null;   // the slug
+  version: number | null;   // the version an execution created, or the one the console follows
+  summary: string;
+  data: unknown;            // bounded and redacted
+};
+type Diff = {
+  action_id: string;
+  tool: string;
+  status: string;
+  summary: string;
+  changes: { path: string; before: unknown; after: unknown; secret?: boolean }[];
+  base: { key: string; digest: string } | null;      // the state at proposal, and the same state now
+  current: { key: string; digest: string } | null;
+  stale: boolean;
+};
+```
+
+- Runs and events are org-scoped: a run of another org is `404`. Every admin of the org reads them; the intent and the agent's prose go only to the run's own user (for others `summary` is empty and `data` is `{}`).
+- An event never holds an env value, a sealed argument, a tool result, the system prompt or upstream text.
+- **Approval is once.** The decision is one conditional claim, so a second approve or reject is `409 action_decided`. Execution re-resolves the caller's access (a `403` leaves the action pending) and runs the tool under it.
+- **Stale base.** A pending `update_app`, `delete_app`, `set_env_vars`, `update_project` or `trigger_deploy` records the state it was proposed against: the App revision, the env key set, the Project revision, or the live and newest version. Approval reads it again. When it moved, nothing runs: the action ends `failed` with error `stale_base` and the response is `409 stale_base`.
+- `diff` lists the change field by field. The proposed value of a secret (a `set_env_vars` value) is returned only to the action's own user; anyone else reads `"***"`. `before` never holds an existing secret.
+- Build, activation and health are observations: the console records each one when a read finds it. Health is the node's request and error count for the last 5 minutes, read at least 60 seconds after activation; `unknown` means no requests yet.
+- A turn or an action still marked running ten minutes after it began was left open by a crash. The next read closes it as `interrupted`.
 
 The `trigger_deploy` tool deploys the head of the linked branch when the App has a Git link, and otherwise needs a public https archive `url`.
 
@@ -723,7 +806,7 @@ on the app's project.
 
 ```ts
 type AppCreate = { project: string; environment: string; slug: string;
-                   template: "http" | "cron" | "queue" | "sqlite-crud"; name?: string };
+                   template: "http" | "cron" | "queue" | "sqlite-crud" | "website" | "shortener" | "rest-api"; name?: string };
 
 type AppSummary = {
   slug: string; name: string | null; project: string; environment: string;

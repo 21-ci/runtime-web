@@ -81,13 +81,10 @@ describe("ConfirmDialog", () => {
     expect(screen.getByRole("button", { name: "Delete app" })).toBeDisabled();
   });
 
-  it("shows a string error as an alert and offers Retry", async () => {
-    const user = userEvent.setup();
-    const onRetry = vi.fn();
-    setup({ error: "Network down", onRetry });
+  it("shows a string error as an alert and keeps the confirm button as the only retry", () => {
+    setup({ error: "Network down" });
     expect(screen.getByRole("alert")).toHaveTextContent("Network down");
-    await user.click(screen.getByRole("button", { name: "Retry" }));
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 
   it("disables actions and shows the working label while pending", () => {

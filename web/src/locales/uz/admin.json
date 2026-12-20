@@ -232,6 +232,12 @@
       "confirm": "Tashkilotni oʻchirish",
       "deleted": "{{name}} tashkiloti oʻchirildi",
       "notEmpty": "Bu tashkilotda hali loyihalar yoki ilovalar bor. Avval ularni oʻchiring."
+    },
+    "unassigned": {
+      "title": "Biriktirilmagan servislar",
+      "description": "Egasining standart loyihasidagi servislar, masalan konsoldan tashqarida yaratilganlar.",
+      "org": "tashkilot: {{slug}}",
+      "noOrg": "konsolda tashkilot yo'q"
     }
   },
   "node": {

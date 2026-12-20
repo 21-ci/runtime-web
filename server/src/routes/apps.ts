@@ -20,6 +20,7 @@ import { pauseGitAutomation, pauseIfBehindGit } from "../git/links.ts";
 import { LOG_RANK, sseResponse } from "../apps/logs.ts";
 import { NEEDS_KEY, readPreview } from "../apps/preview.ts";
 import { SLUG_RE } from "../apps/slug.ts";
+import { parseIcon, readIcons, writeIcon } from "../apps/icons.ts";
 import type * as T from "../runtime/types.ts";
 
 type AppHandler = (c: A.OrgCtx, ctx: RequestContext) => Promise<Response>;
@@ -47,6 +48,27 @@ export function registerApps(router: Router, deps: Deps): void {
     const list = await A.listApps(c, q.get("project") ?? "", q.get("environment") ?? "");
     const end = Math.min(offset + limit, list.length);
     return json({ items: list.slice(Math.min(offset, list.length), end), next_cursor: end < list.length ? String(end) : null });
+  }));
+
+  // What this console can do for the new-app page: source → WASM builds exist only in the standalone console;
+  // wasm_languages lists the languages it can build (JS locally, all of them with a builder).
+  router.get("/api/orgs/:org/app-capabilities", route(async (c) => {
+    const wasm_languages = A.wasmLanguages(c.deps);
+    return json({ wasm_build: wasm_languages.length > 0, wasm_languages });
+  }));
+
+  router.get("/api/orgs/:org/app-icons", route(async (c) => json({ items: await readIcons(c.deps, c.org.id) })));
+
+  router.put(`${one}/icon`, route(async (c, ctx) => {
+    const app = await A.appFor(c, slug(ctx), "app.update");
+    await writeIcon(c.deps, c.org.id, app.slug, parseIcon(await readJson(ctx.req)));
+    return noContent();
+  }));
+
+  router.delete(`${one}/icon`, route(async (c, ctx) => {
+    const app = await A.appFor(c, slug(ctx), "app.update");
+    await writeIcon(c.deps, c.org.id, app.slug, null);
+    return noContent();
   }));
 
   router.post(base, route(async (c, ctx) => {

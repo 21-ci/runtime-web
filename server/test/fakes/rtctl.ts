@@ -521,6 +521,7 @@ export class FakeRtCtl implements RtCtl {
       if (e) return e;
       const now = this.now();
       const pr: T.Project = { id: this.id("prj_"), tenant_id: p.tenant, slug: b.slug, name: typeof b.name === "string" ? b.name : b.slug, environments: envs, created_at: now, updated_at: now };
+      if (b.egress !== undefined) pr.egress = b.egress as { tcp_ports: number[] } | null;
       this.projects.set(pr.id, pr);
       return ok(pr, 201);
     }
@@ -529,6 +530,16 @@ export class FakeRtCtl implements RtCtl {
     if (is("GET", "projects", "*")) return ok(pr);
     if (is("GET", "projects", "*", "environments")) {
       return ok({ environments: pr.environments.map((e) => ({ name: e, services: this.svcsIn(pr.id, e) })) });
+    }
+    if (is("POST", "projects", "*", "environments")) {
+      if (p.key && p.key.environments !== null) return scopeErr();
+      const name = obj(body).name;
+      const e = validEnvs([name as string]);
+      if (e) return e;
+      if (pr.environments.includes(name as string)) return ok({ project: pr.slug, environments: pr.environments });
+      pr.environments = [...pr.environments, name as string];
+      pr.updated_at = this.now();
+      return ok({ project: pr.slug, environments: pr.environments }, 201);
     }
     if (is("PATCH", "projects", "*")) {
       if (p.key && p.key.environments !== null) return scopeErr();
@@ -542,6 +553,7 @@ export class FakeRtCtl implements RtCtl {
         pr.environments = envs;
       }
       if (typeof b.name === "string") pr.name = b.name;
+      if (b.egress !== undefined) pr.egress = b.egress as { tcp_ports: number[] } | null;
       pr.updated_at = this.now();
       return ok(pr);
     }

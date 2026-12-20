@@ -1,4 +1,5 @@
 {
+  "refreshDeliveries": "Refresh",
   "title": "Git deploys",
   "description": "A push re-reads the branch head from your Git host and deploys it. Only project admins can change this.",
   "empty": "No repository is linked to this app.",
@@ -11,6 +12,7 @@
   "token": "Access token (optional)",
   "tokenHint": "Use a fine-grained token that can read the repository. Commit statuses also need status write. It is sealed and never shown again.",
   "autoPromote": "Make each production branch build live",
+  "autoPromoteHint": "Off by default: pushes build new versions, and you choose when one goes live.",
   "create": "Link repository",
   "unlink": "Delete link",
   "unlinkConfirm": "Delete this link?",

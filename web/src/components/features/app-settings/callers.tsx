@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useApps } from "@/hooks/orgs";
 import { type AppDetail, usePatchApp } from "./api";
 import { FormAlert, Section, fieldErrorsOf, SaveButton, unmappedErrors } from "./shared";
+import { Checkbox } from "@/components/ui/input";
 
 // CallersSection picks which apps of this org may call this app (call.allowed_callers). The
 // picker lists the org's apps, minus this one.
@@ -46,8 +47,7 @@ export function CallersSection({ org, app }: { org: string; app: AppDetail }) {
               .filter((a) => a.slug !== app.slug)
               .map((a) => (
                 <label key={a.slug} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selected.includes(a.slug)}
                     onChange={(e) => toggle(a.slug, e.target.checked)}
                   />

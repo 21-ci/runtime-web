@@ -1,6 +1,6 @@
 // The GitHub App: instance admins configure it; org members use its installations to pick a repository.
 
-import { createPrivateKey } from "node:crypto";
+import { importRs256Key } from "../crypto/rsa.ts";
 import type { Deps } from "../app.ts";
 import { audit, auditStmt } from "../audit/audit.ts";
 import { authOf, requireAdmin, requireSession, withRetryAfter } from "../auth/middleware.ts";
@@ -15,9 +15,10 @@ import { AppError } from "../http/errors.ts";
 const APP_ID_RE = /^[0-9]{1,20}$/;
 const SLUG_RE = /^[A-Za-z0-9-]{1,100}$/;
 const PEM_RE = /^-----BEGIN (?:RSA )?PRIVATE KEY-----[\s\S]{1,8000}-----END (?:RSA )?PRIVATE KEY-----\s*$/;
-const validKey = (pem: string): boolean => {
+const validKey = async (pem: string): Promise<boolean> => {
   try {
-    return createPrivateKey(pem).asymmetricKeyType === "rsa";
+    await importRs256Key(pem);
+    return true;
   } catch {
     return false;
   }
@@ -39,7 +40,7 @@ export function registerGithubApp(r: Router, deps: Deps): void {
         const slug = b.slug === undefined ? cur.slug : b.slug;
         if (!APP_ID_RE.test(appId)) fields.app_id = "pattern";
         if (typeof slug !== "string" || !SLUG_RE.test(slug)) fields.slug = "pattern";
-        if (b.private_key !== undefined && (typeof b.private_key !== "string" || !PEM_RE.test(b.private_key) || !validKey(b.private_key))) fields.private_key = "pattern";
+        if (b.private_key !== undefined && (typeof b.private_key !== "string" || !PEM_RE.test(b.private_key) || !(await validKey(b.private_key)))) fields.private_key = "pattern";
         if (b.webhook_secret !== undefined && (typeof b.webhook_secret !== "string" || b.webhook_secret.length < 1 || b.webhook_secret.length > 256)) fields.webhook_secret = "pattern"; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a field name or encryption context label, not a secret
         if (b.client_id !== undefined && (typeof b.client_id !== "string" || !/^[A-Za-z0-9._-]{1,100}$/.test(b.client_id))) fields.client_id = "pattern";
         if (b.client_secret !== undefined && (typeof b.client_secret !== "string" || b.client_secret.length < 1 || b.client_secret.length > 256)) fields.client_secret = "pattern"; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a field name or encryption context label, not a secret

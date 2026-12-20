@@ -3,6 +3,10 @@
     "overview": "Overview",
     "members": "Members",
     "tokens": "Tokens",
+    "board": "Board",
+    "metrics": "Metrics",
+    "security": "Security",
+    "mcp": "MCP",
     "alerts": "Alerts",
     "auditLog": "Audit log",
     "settings": "Settings",
@@ -16,7 +20,11 @@
     "allAppsInProject": "All apps in project",
     "organization": "Organization",
     "configure": "Configure",
-    "apps": "Apps"
+    "apps": "Apps",
+    "preferences": "Preferences",
+    "activity": "Activity",
+    "general": "General",
+    "settingsSections": "Settings sections"
   },
   "appNav": {
     "overview": "Overview",
@@ -45,8 +53,9 @@
     "backups": "Backups",
     "alerts": "Alerts",
     "domains": "Domains",
-    "settings": "Settings",
-    "runtime": "Runtime"
+    "settings": "Instance settings",
+    "runtime": "Runtime",
+    "cluster": "Cluster"
   },
   "sidebar": {
     "label": "Sidebar",
@@ -64,7 +73,9 @@
     "openProject": "Open project",
     "projectsFailed": "Could not load projects.",
     "noProjects": "No projects",
-    "noAppsYet": "No apps yet"
+    "noAppsYet": "No apps yet",
+    "collapseProject": "Collapse {{name}}",
+    "expandProject": "Expand {{name}}"
   },
   "top": {
     "skipToContent": "Skip to content",
@@ -122,15 +133,14 @@
     "hintNavigate": "↑↓ to navigate",
     "hintSelect": "↵ to select",
     "hintClose": "esc to close",
-    "goToMembers": "Go to Members",
-    "goToTokens": "Go to Tokens"
+    "appSection": "App: {{label}}"
   },
   "settings": {
-    "org": "Organization settings",
-    "members": "Members",
-    "tokens": "Tokens",
-    "alerts": "Alerts",
-    "auditLog": "Audit log",
+    "org": "Settings: General",
+    "members": "Settings: Members",
+    "tokens": "Settings: Tokens",
+    "alerts": "Settings: Alerts",
+    "auditLog": "Activity",
     "accountSecurity": "Account security",
     "instanceUsers": "Instance: users",
     "instanceOrgs": "Instance: organizations",
@@ -141,7 +151,9 @@
     "instanceAlerts": "Instance: alerts",
     "instanceDomains": "Instance: domains",
     "instanceSettings": "Instance: settings",
-    "instanceRuntime": "Instance: runtime"
+    "instanceRuntime": "Instance: runtime",
+    "preferences": "Settings: Preferences",
+    "usage": "Settings: Usage"
   },
   "home": {
     "title": "Runtime Console",

@@ -28,6 +28,9 @@ import { loadConfig } from "../config.ts";
 import { setGitTestOrigin } from "../git/provider.ts";
 import { scheduled } from "../jobs.ts";
 import { normalizeRuntimeUrl, standaloneConnector } from "./connection.ts";
+import { remoteWasmBuild } from "../apps/wasm-build-remote.ts";
+import { WASM_LANGUAGES } from "../apps/wasm-build.ts";
+import { localWasmBuild } from "./wasm-build.ts";
 import { guardedFetch } from "./egress.ts";
 import { diskAssets, diskBlobs } from "./files.ts";
 import { httpRtCtl } from "./rtctl.ts";
@@ -180,6 +183,13 @@ async function main(): Promise<void> {
   deps.fetch = guardedFetch({ allowedOrigins: () => [connector.origin(), config.gitTestOrigin].filter((o): o is string => !!o) });
   setGitTestOrigin(config.gitTestOrigin ?? null);
   deps.apps = appLookup(deps);
+  // RTWEB_WASM_BUILDER_URL/_TOKEN: the builder image (builder/Dockerfile), for every language; without it only JS builds, in this process.
+  const builderUrl = env("RTWEB_WASM_BUILDER_URL");
+  const builderToken = env("RTWEB_WASM_BUILDER_TOKEN");
+  if (builderUrl && builderToken) {
+    deps.wasmBuild = remoteWasmBuild(builderUrl, builderToken);
+    deps.wasmLanguages = WASM_LANGUAGES;
+  } else deps.wasmBuild = localWasmBuild;
   const app = createApp(deps);
   const bootstrapFile = env("RTWEB_BOOTSTRAP_FILE");
   if (bootstrapFile) {

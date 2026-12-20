@@ -59,6 +59,15 @@ describe("GitSettings", () => {
     expect(state.created[0]).toMatchObject({ provider: "github", repo: "acme/hello", branch: "main", token: "dev-insecure-token" });
   });
 
+  it("linking a repository does not make production builds live unless that is ticked", async () => {
+    const state = setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Use a Token instead" }));
+    fireEvent.change(await screen.findByLabelText("Repository"), { target: { value: "acme/hello" } });
+    fireEvent.click(screen.getByRole("button", { name: "Link repository" }));
+    await waitFor(() => expect(state.created).toHaveLength(1));
+    expect(state.created[0]).toMatchObject({ auto_promote: false });
+  });
+
   it("shows the paused badge and resumes the link", async () => {
     const state = setup({ view: { link: { ...link, paused: true }, rules: [], deliveries: [] } });
     expect(await screen.findByText("Paused")).toBeTruthy();

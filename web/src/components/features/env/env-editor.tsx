@@ -19,6 +19,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { KeyValueRows, objectFromRows, type KvRow } from "@/components/ui/key-value-rows";
 import { Input } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { SectionCard, SMALL_CONTROL } from "@/components/ui/section-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -401,12 +402,13 @@ export function EnvEditor({ org, app, canWrite = true }: { org: string; app: str
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="env-value">{t("dialog.value")}</Label>
-              <Input
+              <SecretInput
                 id="env-value"
                 value={editing?.value ?? ""}
                 onChange={(e) => setEditing((v) => (v ? { ...v, value: e.target.value } : v))}
                 autoComplete="off"
                 spellCheck={false}
+                defaultShown
                 className="font-mono"
               />
             </div>

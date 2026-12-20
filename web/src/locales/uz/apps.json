@@ -24,13 +24,19 @@
   },
   "new": {
     "title": "Yangi ilova",
-    "description": "Shablonni tanlang, ilovaga nom bering va u qayerda ishlashini belgilang.",
+    "description": "Manbani tanlang, ilovaga nom bering va u qayerda ishlashini belgilang.",
+    "createProject": "“{{name}}” loyihasini yaratish",
+    "searchProject": "Loyihalarni qidirish…",
+    "createEnvironment": "“{{name}}” muhitini yaratish",
+    "searchEnvironment": "Muhitlarni qidirish…",
+    "noMatch": "Hech narsa topilmadi.",
     "project": "Loyiha",
     "environment": "Muhit",
     "appName": "Ilova nomi",
     "appNameHint": "Kichik lotin harflari, raqamlar va chiziqchalar.",
     "displayName": "Koʻrinadigan nom (ixtiyoriy)",
     "template": "Shablon",
+    "createConnect": "Ilova yaratish va Git ulash",
     "create": "Ilova yaratish",
     "chooseProject": "Loyihani tanlang.",
     "chooseEnvironment": "Muhitni tanlang.",
@@ -44,15 +50,41 @@
     "slugTaken": "Bu ilova nomi ish muhitida allaqachon band.",
     "failed": "Ilovani yaratib boʻlmadi. Qaytadan urining.",
     "slugPattern": "Kichik lotin harflari, raqamlar va yakka chiziqchalardan foydalaning (63 tagacha); boshi va oxiri harf yoki raqam boʻlsin.",
+    "projectsFailed": "Loyihalarni yuklab boʻlmadi.",
+    "environmentsFailed": "Loyiha muhitlarini yuklab boʻlmadi.",
+    "gitNeedsRole": "Ilovaga Git ulash uchun bu loyihada administrator roli kerak. Boshqa manbani tanlang yoki administratordan soʻrang.",
     "loadingProjects": "Loyihalar yuklanmoqda…",
     "noProjects": "Ilova yaratish uchun loyihangiz yoʻq. Tashkilot administratoridan ruxsat soʻrang.",
     "loadingEnvironments": "Muhitlar yuklanmoqda…",
     "noEnvironments": "Bu loyihada hali muhitlar yoʻq.",
+    "group": {
+      "deno": "Deno (TypeScript)",
+      "wasm": "WebAssembly"
+    },
     "wasm": {
-      "title": "WebAssembly komponenti",
-      "blurb": ".wasm faylini yuklash",
-      "file": "Komponent fayli (.wasm)",
-      "required": ".wasm faylini tanlang."
+      "readFailed": "Faylni o'qib bo'lmadi. Uni qayta tanlang.",
+      "dropNow": "Faylni ishlatish uchun qo'yib yuboring",
+      "browse": "Fayl tanlash",
+      "checking": "Fayl tekshirilmoqda…",
+      "buildUnavailable": "Bu konsol o'z runtime'ida ishlaydi va JavaScript'ni WebAssembly'ga kompilyatsiya qila olmaydi. Rust shablonini tanlang yoki tayyor komponent yuklang.",
+      "required": ".wasm faylini tanlang.",
+      "drop": ".wasm komponentini shu yerga tashlang yoki tanlash uchun bosing",
+      "dropHint": "wasi:http/incoming-handler eksport qiluvchi WebAssembly komponenti, {{max}} gacha",
+      "blocked": "Bu fayl rad etiladi. WebAssembly komponentini tanlang.",
+      "replace": "Boshqa fayl tanlash",
+      "remove": "Faylni olib tashlash",
+      "tooLarge": "Fayl {{max}} dan katta.",
+      "check": {
+        "component": "WebAssembly komponenti",
+        "module": "Yadro moduli: buning o‘rniga komponent yarating",
+        "notWasm": "Bu WebAssembly fayli emas",
+        "handler": "{{name}} ni eksport qiladi",
+        "noHandler": "wasi:http/incoming-handler eksporti yo‘q",
+        "imports": "{{n}} ta import, barchasi runtime’da mavjud",
+        "badImports": "Runtime’da mavjud emas: {{names}}",
+        "unreadable": "Bo‘limlarni bu yerda o‘qib bo‘lmadi; runtime yuklashda tekshiradi",
+        "size": "{{size}} / {{max}}"
+      }
     },
     "source": {
       "label": "Manba",
@@ -62,7 +94,7 @@
       "templateHint": "Boshlang‘ich shablondan",
       "gitHint": "Repozitoriydan joylashtirish",
       "uploadHint": ".wasm komponentni yuklash",
-      "gitNext": "Yaratgandan so‘ng repozitoriyni Git sozlamalarida ulaysiz."
+      "gitNext": "Yaratgandan so‘ng repozitoriyni Git sozlamalarida ulaysiz. Ilova HTTP shablonidan boshlanadi; ulamaguningizcha repozitoriydan hech narsa joylanmaydi."
     }
   },
   "templates": {
@@ -81,6 +113,58 @@
     "sqliteCrud": {
       "title": "SQLite CRUD",
       "blurb": "Jadval ustidagi JSON API"
+    },
+    "website": {
+      "title": "Veb-sayt",
+      "blurb": "Holat tekshiruvi bor sahifa"
+    },
+    "shortener": {
+      "title": "Havola qisqartirgich",
+      "blurb": "KV saqlanadigan qisqa havolalar"
+    },
+    "restApi": {
+      "title": "REST API",
+      "blurb": "JSON xatolari bilan notes resursi"
+    },
+    "kvCounter": {
+      "title": "KV hisoblagich",
+      "blurb": "Qayta ishga tushganda saqlanadigan son"
+    },
+    "telegramWebhook": {
+      "title": "Telegram webhook",
+      "blurb": "Xabarlarga javob beradigan bot"
+    },
+    "wasmJsHello": {
+      "title": "JS hello",
+      "blurb": "Saqlanganda WASM'ga kompilyatsiya qilinadigan JavaScript"
+    },
+    "wasmJsJsonApi": {
+      "title": "JS JSON API",
+      "blurb": "Marshrutlar va JSON echo, WASM'ga kompilyatsiya"
+    },
+    "wasmRustHello": {
+      "title": "Rust hello",
+      "blurb": "Tayyor Rust komponenti (bu yerda tahrirlanmaydi)"
+    },
+    "wasmPythonHello": {
+      "title": "Python hello",
+      "blurb": "Saqlanganda WASM komponentiga kompilyatsiya qilinadigan Python"
+    },
+    "wasmRustSrcHello": {
+      "title": "Rust hello (manba)",
+      "blurb": "Saqlanganda WASMga kompilyatsiya qilinadigan Rust krate"
+    },
+    "wasmCHello": {
+      "title": "C hello",
+      "blurb": "Saqlanganda WASM komponentiga kompilyatsiya qilinadigan C"
+    },
+    "wasmCppHello": {
+      "title": "C++ hello",
+      "blurb": "Saqlanganda WASM komponentiga kompilyatsiya qilinadigan C++"
+    },
+    "wasmGoHello": {
+      "title": "Go hello",
+      "blurb": "Saqlanganda WASM komponentiga kompilyatsiya qilinadigan Go (TinyGo)"
     }
   }
 }

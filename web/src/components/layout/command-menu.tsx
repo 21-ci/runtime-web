@@ -7,13 +7,12 @@ import {
   FolderOpen,
   FolderPlus,
   LayoutDashboard,
-  KeyRound,
+  PanelLeft,
   Plus,
   Settings,
   Shield,
   ShieldCheck,
   SunMoon,
-  Users,
 } from "lucide-react";
 
 import { useIsInstanceAdmin } from "@/components/features/admin/gate";
@@ -41,7 +40,7 @@ function settingsIcon(path: string) {
 // CommandMenu is the ⌘K / Ctrl+K palette: actions, navigation, settings, projects and apps.
 // AppShell owns the open state and the shortcut; the items are scoped to the current org.
 export function CommandMenu({ org }: { org: string }) {
-  const { paletteOpen, setPaletteOpen, theme, setTheme } = useShell();
+  const { paletteOpen, setPaletteOpen, theme, setTheme, sidebarExpanded, setSidebarExpanded } = useShell();
   const [createOpen, setCreateOpen] = useState(false);
   const navigate = useNavigate();
   const router = useRouter();
@@ -113,6 +112,13 @@ export function CommandMenu({ org }: { org: string }) {
             >
               <SunMoon className={ICON} aria-hidden="true" /> {t("palette.toggleTheme")}
             </Command.Item>
+            <Command.Item
+              value={`toggle sidebar ${t("palette.toggleSidebar")}`}
+              onSelect={() => run(() => setSidebarExpanded(!sidebarExpanded))}
+              className={ITEM}
+            >
+              <PanelLeft className={ICON} aria-hidden="true" /> {sidebarExpanded ? t("palette.collapseSidebar") : t("palette.expandSidebar")}
+            </Command.Item>
           </Command.Group>
 
           <Command.Group heading={t("palette.goTo")} className={HEADING}>
@@ -122,20 +128,6 @@ export function CommandMenu({ org }: { org: string }) {
               className={ITEM}
             >
               <LayoutDashboard className={`${ICON}`} aria-hidden="true" /> {t("palette.goToOverview")}
-            </Command.Item>
-            <Command.Item
-              value={`members invite people ${t("palette.goToMembers")}`}
-              onSelect={() => run(() => void navigate({ to: "/$org/settings/members", params: { org } }))}
-              className={ITEM}
-            >
-              <Users className={ICON} aria-hidden="true" /> {t("palette.goToMembers")}
-            </Command.Item>
-            <Command.Item
-              value={`tokens api keys ${t("palette.goToTokens")}`}
-              onSelect={() => run(() => void navigate({ to: "/$org/settings/tokens", params: { org } }))}
-              className={ITEM}
-            >
-              <KeyRound className={ICON} aria-hidden="true" /> {t("palette.goToTokens")}
             </Command.Item>
             {isAdmin ? (
               <Command.Item
@@ -153,11 +145,11 @@ export function CommandMenu({ org }: { org: string }) {
               {[...APP_SECTIONS, ...APP_TOOLS].map((s) => (
                 <Command.Item
                   key={s.to}
-                  value={`app section ${t(s.labelKey)}`}
+                  value={`app section ${t("palette.appSection", { label: t(s.labelKey) })}`}
                   onSelect={() => run(() => void navigate({ to: s.to as "/$org/apps/$app", params: { org, app } }))}
                   className={ITEM}
                 >
-                  <s.icon className={ICON} aria-hidden="true" /> {t(s.labelKey)}
+                  <s.icon className={ICON} aria-hidden="true" /> {t("palette.appSection", { label: t(s.labelKey) })}
                 </Command.Item>
               ))}
             </Command.Group>

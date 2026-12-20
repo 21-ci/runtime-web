@@ -88,6 +88,20 @@ export function useAdminOrgs() {
   });
 }
 
+export type UnassignedGroup = {
+  tenant_id: string;
+  tenant_name: string;
+  org_slug: string | null;
+  services: { id: string; slug: string; name: string | null; runtime: string; project: string; environment: string; live_version: number | null }[];
+};
+
+export function useUnassignedServices() {
+  return useQuery({
+    queryKey: [...adminPrefix, "unassigned-services"],
+    queryFn: () => api.get<{ groups: UnassignedGroup[] }>("/admin/unassigned-services").then((r) => r.groups),
+  });
+}
+
 export function useOrgUsage(slug: string, range: { from: string; to: string }) {
   return useQuery({
     queryKey: [...adminPrefix, "org-usage", slug, range.from, range.to],
@@ -197,6 +211,24 @@ export function useRenameAdminOrg() {
   });
 }
 
+export type OrgNetworkPlan = { egress_tcp_ports: number[] | null };
+
+export function useOrgNetworkPlan(org: string) {
+  return useQuery({
+    queryKey: ["admin-org-network", org],
+    queryFn: () => api.get<OrgNetworkPlan>(`/admin/orgs/${encodeURIComponent(org)}/plan`),
+  });
+}
+
+export function useUpdateOrgNetworkPlan(org: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: inline,
+    mutationFn: (egress_tcp_ports: number[] | null) =>
+      api.patch<OrgNetworkPlan>(`/admin/orgs/${encodeURIComponent(org)}/plan`, { egress_tcp_ports }),
+    onSuccess: (value) => qc.setQueryData(["admin-org-network", org], value),
+  });
+}
 export function useDeleteAdminOrg() {
   const invalidate = useInvalidateAdmin();
   return useMutation({

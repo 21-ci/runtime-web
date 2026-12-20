@@ -1,10 +1,12 @@
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Copy } from "lucide-react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 
 import { Button } from "./button";
+import { useContextMenu, type ContextMenuEntry } from "./context-menu";
 import { Skeleton } from "./skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
@@ -48,6 +50,8 @@ export interface DataTableProps<T> {
   /** Given with onSortChange, the server sorts and the rows stay in the order they come. */
   sort?: DataSort;
   onSortChange?: (sort: DataSort) => void;
+  /** Right-click (or the Menu key) on a row opens these actions. */
+  rowMenu?: (row: T) => ContextMenuEntry[];
   className?: string;
 }
 
@@ -72,6 +76,7 @@ export function DataTable<T>({
   empty,
   sort,
   onSortChange,
+  rowMenu,
   className,
 }: DataTableProps<T>) {
   const { t } = useTranslation("common");
@@ -92,6 +97,9 @@ export function DataTable<T>({
   const visible = clientPaged ? ordered.slice(0, limit) : ordered;
   const more = clientPaged ? ordered.length > limit : hasMore;
   const stacked = columns.length > 3;
+  const sortable = columns.filter((c) => c.sortValue);
+  const sortId = useId();
+  const pick = (key: string) => (controlled ? onSortChange({ key, dir: "asc" }) : setOwnSort({ key, dir: "asc" }));
 
   function toggle(key: string) {
     const next: DataSort = { key, dir: active?.key === key && active.dir === "asc" ? "desc" : "asc" };
@@ -118,6 +126,32 @@ export function DataTable<T>({
   return (
     <div className={cn("flex min-w-0 flex-col gap-3", className)}>
       {header}
+      {stacked && sortable.length > 0 ? (
+        <div className="flex items-center gap-2 md:hidden">
+          <label htmlFor={sortId} className="text-[13px] text-muted">{t("sortBy")}</label>
+          <select
+            id={sortId}
+            value={active?.key ?? ""}
+            onChange={(e) => pick(e.target.value)}
+            className="h-8 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-[13px] text-text outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            <option value="" disabled>{t("sortNone")}</option>
+            {sortable.map((c) => (
+              <option key={c.key} value={c.key}>{typeof c.header === "string" ? c.header : c.key}</option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={!active}
+            aria-label={active?.dir === "desc" ? t("sortDesc") : t("sortAsc")}
+            onClick={() => active && toggle(active.key)}
+          >
+            {active?.dir === "desc" ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
+          </Button>
+        </div>
+      ) : null}
       <Table aria-label={label} stack={stacked}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -160,17 +194,7 @@ export function DataTable<T>({
                 </TableRow>
               ))
             : visible.map((row) => (
-                <TableRow key={rowKey(row)}>
-                  {columns.map((c) => (
-                    <TableCell
-                      key={c.key}
-                      title={c.title?.(row)}
-                      className={cn(c.align === "right" && "text-right tabular-nums", !c.primary && "max-w-64 truncate")}
-                    >
-                      {c.cell(row)}
-                    </TableCell>
-                  ))}
-                </TableRow>
+                <DataRow key={rowKey(row)} row={row} columns={columns} menu={rowMenu} />
               ))}
         </TableBody>
       </Table>
@@ -187,5 +211,38 @@ export function DataTable<T>({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function DataRow<T>({ row, columns, menu }: { row: T; columns: readonly DataColumn<T>[]; menu?: (row: T) => ContextMenuEntry[] }) {
+  const { t } = useTranslation("common");
+  const ref = useRef<HTMLTableRowElement>(null);
+  // Tables without their own menu still get "Copy row": the visible cells, tab-separated.
+  const context = useContextMenu(
+    () =>
+      menu?.(row) ?? [
+        {
+          label: t("ctx.copyRow"),
+          icon: <Copy />,
+          onSelect: () => {
+            const cells = Array.from(ref.current?.querySelectorAll("td") ?? [], (c) => c.textContent?.trim() ?? "");
+            void navigator.clipboard?.writeText(cells.join("\t")).then(() => toast.success(t("ctx.copied")));
+          },
+        },
+      ],
+  );
+  return (
+    <TableRow ref={ref} {...context.bind}>
+      {columns.map((c) => (
+        <TableCell
+          key={c.key}
+          title={c.title?.(row)}
+          className={cn(c.align === "right" && "text-right tabular-nums", !c.primary && "max-w-64 truncate")}
+        >
+          {c.cell(row)}
+        </TableCell>
+      ))}
+      {context.menu}
+    </TableRow>
   );
 }

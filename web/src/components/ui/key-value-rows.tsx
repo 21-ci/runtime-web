@@ -96,7 +96,7 @@ export function KeyValueRows({
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] items-center gap-2">
             <Input
               id={`${idPrefix}-key-${i}`}
-              aria-label={labels.key}
+              aria-label={`${labels.key} ${i + 1}`}
               placeholder={labels.keyPlaceholder}
               value={r.key}
               disabled={disabled}
@@ -108,7 +108,7 @@ export function KeyValueRows({
             />
             <Input
               id={`${idPrefix}-value-${i}`}
-              aria-label={labels.value}
+              aria-label={`${labels.value} ${i + 1}`}
               placeholder={labels.valuePlaceholder}
               value={r.value}
               readOnly={r.locked !== undefined}

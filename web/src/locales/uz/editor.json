@@ -21,6 +21,7 @@
     "blockedBody": "Konsol xavfsizlik siyosati bu ilova manzilini joylashga ruxsat bermaydi. Uni yangi varaqda oching.",
     "openApp": "Ilovani ochish",
     "frame": "Ilova koʻrinishi",
+    "nothingLive": "Hozircha hech narsa jonli emas. Koʻrish uchun tayyor versiyani joylang.",
     "liveOnly": "Oldindan koʻrish ishlayotgan versiyani (v{{version}}) koʻrsatadi. Saqlangan oʻzgarishlarni koʻrish uchun joylashtiring.",
     "needsKeyClear": "Bu ilovaga API kaliti kerak, shuning uchun konsol uni bu yerda yuklay olmaydi. Uni kalit bilan chaqiring:"
   },
@@ -62,5 +63,18 @@
     "description": "Bu ilova kodidagi saqlanmagan oʻzgarishlar yoʻqoladi.",
     "confirm": "Oʻzgarishlarni bekor qilish"
   },
-  "deployTitle": "v{{version}} ni joylashtirish"
+  "deployTitle": "v{{version}} ni joylashtirish",
+  "deployDirty": "Avval o'zgarishlarni saqlang: Deploy saqlangan v{{version}} ni ularsiz faollashtiradi.",
+  "deployConfirm": {
+    "title": "v{{version}} joylashtirilsinmi?",
+    "description": "Saqlangan {{version}}-versiya faol bo'ladi va v{{live}} ni almashtiradi. Saqlanmagan o'zgarishlar unga kirmaydi.",
+    "confirm": "v{{version}} ni joylashtirish"
+  },
+  "wasmJs": "Bu JavaScript har safar saqlanganda WebAssembly komponentiga kompilyatsiya qilinadi. Bitta fayl, Deno modullarisiz (std:*); so'rovlarni addEventListener(\"fetch\") bilan qayta ishlang.",
+  "resize": {
+    "files": "Fayllar ro'yxati kengligini o'zgartirish",
+    "preview": "Ko'rinish kengligini o'zgartirish",
+    "logs": "Jurnal balandligini o'zgartirish"
+  },
+  "wasmSrc": "Bu manba har safar saqlanganda quruvchida WebAssembly komponentiga kompilyatsiya qilinadi; xatolikda quruvchi logi koʻrsatiladi."
 }

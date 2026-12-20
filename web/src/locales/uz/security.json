@@ -97,5 +97,20 @@
     "signedOut_one": "Boshqa seansdan chiqildi: {{count}} ta.",
     "signedOut_other": "Boshqa seanslardan chiqildi: {{count}} ta.",
     "twoFactorOff": "Ikki bosqichli autentifikatsiya oʻchirildi."
+  },
+  "avatar": {
+    "title": "Profil rasmi",
+    "description": "Konsolda ismingiz yonida ko‘rsatiladi.",
+    "change": "Rasmni o‘zgartirish",
+    "dialogTitle": "Rasmingizni tanlang",
+    "dialogHint": "Foto yuklang yoki belgi yoki emoji tanlang.",
+    "upload": "Foto yuklash",
+    "remove": "Olib tashlash",
+    "pickGlyph": "Belgilar va emoji",
+    "save": "Saqlash",
+    "cancel": "Bekor qilish",
+    "saved": "Rasm yangilandi",
+    "failed": "Rasmni saqlab bo‘lmadi.",
+    "badImage": "Bu rasmdan foydalanib bo‘lmaydi."
   }
 }

@@ -1,5 +1,5 @@
 import { BellRing, Trash2 } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { QueryError } from "@/components/features/empty/query-error";
@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Checkbox, Input } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionCard } from "@/components/ui/section-card";
@@ -143,7 +144,7 @@ function ChannelsCard({ base }: { base: string }) {
                     <Button size="sm" variant="secondary" disabled={test.isPending} onClick={() => test.mutate(c.id)}>{t("channels.test")}</Button>
                     <Button size="sm" variant="secondary" aria-label={t("platform:alerts.editChannel", { name: c.name })} onClick={() => setEditing(c)}>{t("platform:alerts.edit")}</Button>
                     <Button size="sm" variant="ghost" aria-label={t("channels.delete", { name: c.name })} onClick={() => setDeleting(c)}>
-                      <Trash2 className="size-4" aria-hidden="true" />
+                      <Trash2 aria-hidden="true" />
                     </Button>
                   </div>
                 </TableCell>
@@ -282,7 +283,7 @@ function RuleEdit({ base, rule, channels, onClose }: { base: string; rule: Alert
             <legend className="mb-1 text-[13px] font-medium">{t("rules.channels")}</legend>
             {channels.map((c) => (
               <label key={c.id} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={picked.includes(c.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((x) => x !== c.id))} />
+                <Checkbox checked={picked.includes(c.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((x) => x !== c.id))} />
                 {c.name}
               </label>
             ))}
@@ -422,7 +423,7 @@ function RulesCard({ base, kinds, allowApp }: Props) {
                     )}
                     <Button size="sm" variant="secondary" onClick={() => setEditing(r)}>{t("platform:alerts.edit")}</Button>
                     <Button size="sm" variant="ghost" aria-label={t("rules.delete")} onClick={() => setDeleting(r)}>
-                      <Trash2 className="size-4" aria-hidden="true" />
+                      <Trash2 aria-hidden="true" />
                     </Button>
                   </div>
                 </TableCell>
@@ -488,19 +489,22 @@ function RuleForm({ base, kinds, allowApp, channels, onDone }: Props & { channel
 }
 
 function Field(p: { id: string; label: string; hint?: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; optional?: boolean; error?: string | undefined }) {
+  const invalid = p.error ? { "aria-invalid": true, "aria-describedby": `${p.id}-error` } : {};
+  const placeholder = p.placeholder ? { placeholder: p.placeholder } : {};
+  const field = {
+    id: p.id,
+    value: p.value,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => p.onChange(e.target.value),
+    autoComplete: "off" as const,
+    required: !p.optional,
+    ...invalid,
+    ...placeholder,
+  };
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={p.id}>{p.label}</Label>
-      <Input
-        id={p.id}
-        value={p.value}
-        onChange={(e) => p.onChange(e.target.value)}
-        autoComplete="off"
-        required={!p.optional}
-        {...(p.error ? { "aria-invalid": true, "aria-describedby": `${p.id}-error` } : {})}
-        {...(p.placeholder ? { placeholder: p.placeholder } : {})}
-        {...(p.type ? { type: p.type } : {})}
-      />
+      {/* A password or a token is masked until the user reveals it. */}
+      {p.type === "password" ? <SecretInput {...field} /> : <Input {...field} type={p.type} />}
       {p.hint ? <p className="text-xs text-muted">{p.hint}</p> : null}
       {p.error ? <p id={`${p.id}-error`} role="alert" className="text-sm text-danger-text">{p.error}</p> : null}
     </div>

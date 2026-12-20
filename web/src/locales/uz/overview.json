@@ -1,5 +1,42 @@
 {
   "title": "Umumiy koʻrinish",
+  "overviewConsole": {
+    "versionsAllTime": "Versiyalar (butun davr)",
+    "sourceStarter": "Boshlangʻich kod (jonli emas)",
+    "sourceSaved": "Oxirgi saqlangan kod · v{{version}} (jonli emas)",
+    "deployments": "Joylashtirishlar",
+    "logs": "Jonli loglar",
+    "domains": "Domenlar",
+    "source": "Manba kodi",
+    "manage": "Boshqarish",
+    "edit": "Kodni tahrirlash",
+    "entry": "Kirish fayli",
+    "files": "Fayllar",
+    "runtime": "Ishlash muhiti"
+  },
+  "hero": {
+    "badge": "Runtime AI bilan yarating",
+    "title": "Bugun nima yaratamiz?",
+    "prompt": "Runtime AIʼdan ilovani joylash, loglarni koʻrsatish yoki kvotalarni tekshirishni soʻrang…",
+    "promptShort": "Runtime AIʼdan soʻrang…",
+    "inputLabel": "Runtime AIʼdan soʻrang",
+    "run": "Boshlash",
+    "suggestions": {
+      "deploy": "Ilovani joylashga yordam ber",
+      "logs": "Ilova xatolar logini tekshir",
+      "quotas": "Loyihalar kvotalarini tekshir"
+    },
+    "createApp": "Ilova yaratish",
+    "askAi": "AI dan so‘rash"
+  },
+  "access": {
+    "domains": "Domenlar",
+    "recents": "Soʻnggi",
+    "noDomains": "Hali maxsus domenlar yoʻq.",
+    "addDomain": "Domen qoʻshish",
+    "domainsError": "Domenlarni yuklab boʻlmadi.",
+    "appsError": "Ilovalarni yuklab boʻlmadi."
+  },
   "workspace": "{{name}} ish maydoni",
   "quick": {
     "label": "Tezkor amallar",
@@ -105,6 +142,25 @@
     "appCount_other": "{{count}} ilova",
     "noApps": "Bu loyihada hali ilova yo'q.",
     "more": "yana {{count}} ta",
-    "neverDeployed": "Hali joylanmagan"
+    "neverDeployed": "Hali joylanmagan",
+    "projects": "Loyihalar",
+    "apps": "Ilovalar"
+  },
+  "resource": {
+    "failed": "{{resource}} yuklanmadi.",
+    "unprovisioned": "Bu tashkilot runtime’da sozlanmagan.",
+    "unprovisionedNext": "Instans administratoridan uni sozlashni so‘rang yoki boshqa tashkilotga o‘ting, so‘ng qayta urining.",
+    "rateLimited_one": "{{resource}}: so‘rovlar chegarasi oshdi, {{count}} soniyadan keyin qayta uriniladi…",
+    "rateLimited_other": "{{resource}}: so‘rovlar chegarasi oshdi, {{count}} soniyadan keyin qayta uriniladi…"
+  },
+  "firstChoices": {
+    "title": "Birinchi ilovangizni joylang",
+    "hint": "Boshlash usulini tanlang. AI provayder shart emas.",
+    "git": "Git ulash",
+    "gitHint": "Repozitoriydan joylash.",
+    "upload": "Artefakt yuklash",
+    "uploadHint": "Tayyor .wasm komponentni yuklash.",
+    "code": "Kod yozish",
+    "codeHint": "Shablondan boshlab, brauzerda tahrirlang."
   }
 }

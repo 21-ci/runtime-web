@@ -1,5 +1,42 @@
 {
   "title": "Overview",
+  "overviewConsole": {
+    "versionsAllTime": "Versions (all time)",
+    "sourceStarter": "Starter source (not live)",
+    "sourceSaved": "Latest saved source · v{{version}} (not live)",
+    "deployments": "Deployments",
+    "logs": "Live logs",
+    "domains": "Domains",
+    "source": "Source",
+    "manage": "Manage",
+    "edit": "Edit code",
+    "entry": "Entry file",
+    "files": "Files",
+    "runtime": "Runtime"
+  },
+  "hero": {
+    "badge": "Build with Runtime AI",
+    "title": "What are we building today?",
+    "prompt": "Ask Runtime AI to deploy an App, tail logs, or inspect quotas…",
+    "promptShort": "Ask Runtime AI…",
+    "inputLabel": "Ask Runtime AI",
+    "run": "Run",
+    "suggestions": {
+      "deploy": "Help me deploy an app",
+      "logs": "Inspect app error logs",
+      "quotas": "Inspect quotas across projects"
+    },
+    "createApp": "Create app",
+    "askAi": "Ask AI"
+  },
+  "access": {
+    "domains": "Domains",
+    "recents": "Recents",
+    "noDomains": "No custom domains yet.",
+    "addDomain": "Add domain",
+    "domainsError": "Could not load domains.",
+    "appsError": "Could not load apps."
+  },
   "workspace": "{{name}} workspace",
   "quick": {
     "label": "Quick actions",
@@ -105,6 +142,25 @@
     "appCount_other": "{{count}} apps",
     "noApps": "No apps in this project yet.",
     "more": "+{{count}} more",
-    "neverDeployed": "Never deployed"
+    "neverDeployed": "Never deployed",
+    "projects": "Projects",
+    "apps": "Apps"
+  },
+  "resource": {
+    "failed": "{{resource}} could not be loaded.",
+    "unprovisioned": "This org is not provisioned on the runtime.",
+    "unprovisionedNext": "Ask an instance admin to provision it, or switch to another org, then retry.",
+    "rateLimited_one": "{{resource}} is rate limited, retrying in {{count}} second…",
+    "rateLimited_other": "{{resource}} is rate limited, retrying in {{count}} seconds…"
+  },
+  "firstChoices": {
+    "title": "Deploy your first app",
+    "hint": "Pick a way to start. No AI provider is needed.",
+    "git": "Connect Git",
+    "gitHint": "Deploy from a repository.",
+    "upload": "Upload an artifact",
+    "uploadHint": "Upload a built .wasm component.",
+    "code": "Write code",
+    "codeHint": "Start from a template and edit it in the browser."
   }
 }

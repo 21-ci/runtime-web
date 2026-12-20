@@ -534,6 +534,52 @@ export const migrations: readonly Migration[] = [
       )`,
     ],
   },
+  {
+    // Agent runs: one chat turn and its ordered events, the durable record behind the supervision timeline.
+    // An event is a bounded, redacted fact: never an env value, a sealed argument, a tool result or the system prompt.
+    version: 16,
+    name: "agent-runs",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS agent_runs (
+        id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        message TEXT NOT NULL,
+        model TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL,
+        outcome TEXT,
+        error TEXT,
+        chat_done INTEGER NOT NULL DEFAULT 0,
+        deploy TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        finished_at INTEGER
+      )`,
+      `CREATE INDEX IF NOT EXISTS agent_runs_org ON agent_runs (org_id, created_at, id)`,
+      `CREATE TABLE IF NOT EXISTS agent_events (
+        org_id TEXT NOT NULL,
+        run_id TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        ts INTEGER NOT NULL,
+        actor_type TEXT NOT NULL,
+        actor_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        status TEXT NOT NULL,
+        tool TEXT,
+        action_id TEXT,
+        resource_type TEXT,
+        resource_id TEXT,
+        version INTEGER,
+        summary TEXT NOT NULL,
+        data TEXT NOT NULL,
+        PRIMARY KEY (run_id, seq)
+      )`,
+      `CREATE INDEX IF NOT EXISTS agent_events_org ON agent_events (org_id, run_id, seq)`,
+      `ALTER TABLE agent_actions ADD COLUMN run_id TEXT`,
+      `ALTER TABLE agent_actions ADD COLUMN base TEXT`,
+    ],
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.reduce((max, m) => Math.max(max, m.version), 0);

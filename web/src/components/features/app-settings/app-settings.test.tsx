@@ -15,7 +15,6 @@ import { ExportDataButton } from "@/components/features/data/export-data";
 import { EgressSection } from "./egress";
 import { IngressSection } from "./ingress";
 import { LimitsSection } from "./limits";
-import { ScalingSection } from "./scaling";
 import { StatusPill } from "./status-pill";
 import type { AppDetail } from "./api";
 import { pickOption } from "@/test/select";
@@ -163,49 +162,14 @@ describe("app settings", () => {
     await waitFor(() => expect(seen).toEqual([{ ingress: { methods: ["GET"], path_prefixes: [], ip_allow: [], rate_limit: { rps: 5, burst: 0 }, rate_rules: [] } }]));
   });
 
-  it("leaves an unset scale empty and shows what is in effect", async () => {
-    const user = userEvent.setup();
-    const seen: { body: unknown }[] = [];
-    server.use(http.patch("/api/orgs/acme/apps/hello", async ({ request }) => {
-      seen.push({ body: await request.json() });
-      return HttpResponse.json(appFixture());
-    }));
-    const app = appFixture({ scaling: null });
-    app.limits.effective = { max_instances: { value: 1024, source: "profile:balanced" } };
-    renderWithClient(<ScalingSection org={org} app={app} />);
-    expect(screen.getByLabelText("Max instances")).toHaveValue("");
-    expect(screen.getByText("In effect: 1024, from the balanced profile")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save scaling" }));
-    await waitFor(() => expect(seen[0]?.body).toEqual({ scaling: {} }));
-  });
-
-  it("settings save sends If-Match", async () => {
-    const user = userEvent.setup();
-    const seen: { ifMatch: string | null; body: unknown }[] = [];
-    server.use(
-      http.patch("/api/orgs/acme/apps/hello", async ({ request }) => {
-        seen.push({ ifMatch: request.headers.get("If-Match"), body: await request.json() });
-        return HttpResponse.json(appFixture({ etag: '"etag-2"' }), { headers: { ETag: '"etag-2"' } });
-      }),
-    );
-    renderWithClient(<ScalingSection org={org} app={appFixture()} />);
-
-    const max = screen.getByLabelText("Max instances");
-    await user.clear(max);
-    await user.type(max, "5");
-    await user.click(screen.getByRole("button", { name: "Save scaling" }));
-
-    await waitFor(() => expect(seen).toHaveLength(1));
-    expect(seen[0].ifMatch).toBe('"etag-1"');
-    expect(seen[0].body).toEqual({ scaling: { min_instances: 1, max_instances: 5 } });
-  });
-
   it("status pill shows last_error", () => {
     renderWithClient(
       <StatusPill status={{ build_state: "failed", tier: "standard", last_error: "compile error on line 4", inflight: 0, admission: null }} />,
     );
     expect(screen.getByText("failed")).toBeInTheDocument();
     expect(screen.getByText("compile error on line 4")).toBeInTheDocument();
+    expect(screen.getByText("Tier: standard")).toBeInTheDocument();
+    expect(screen.getByText("In flight: 0")).toBeInTheDocument();
   });
 
   it("egress hosts are chips: Enter adds one, and the save sends both lists", async () => {
@@ -225,6 +189,22 @@ describe("app settings", () => {
     expect(bodies[0]).toMatchObject({ egress: { allowed_hosts: ["api.example.com"], denied_hosts: [] } });
   });
 
+  it("service TCP ports are saved with the hosts and kept when empty", async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch("/api/orgs/acme/apps/hello", async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(appFixture());
+      }),
+    );
+    renderWithClient(<EgressSection org={org} app={appFixture({ egress: { allowed_hosts: ["a.test"], tcp_ports: [5432] } })} />);
+    await user.type(screen.getByLabelText("Allowed TCP ports"), "6379{Enter}");
+    await user.click(screen.getByRole("button", { name: "Save egress" }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ egress: { allowed_hosts: ["a.test"], tcp_ports: [5432, 6379] } });
+  });
+
   it("server 422 field paths land on their inputs", async () => {
     const user = userEvent.setup();
     server.use(
@@ -234,17 +214,7 @@ describe("app settings", () => {
         }),
       ),
     );
-    renderWithClient(
-      <>
-        <ScalingSection org={org} app={appFixture()} />
-        <IngressSection org={org} app={appFixture()} />
-      </>,
-    );
-
-    await user.click(screen.getByRole("button", { name: "Save scaling" }));
-    const maxInput = screen.getByLabelText("Max instances");
-    expect(await screen.findByText("must be at most 10")).toBeInTheDocument();
-    expect(maxInput).toHaveAttribute("aria-invalid", "true");
+    renderWithClient(<IngressSection org={org} app={appFixture()} />);
 
     await user.click(screen.getByRole("button", { name: "Save ingress" }));
     expect(await screen.findByText("overlaps 10.0.0.0/8")).toBeInTheDocument();

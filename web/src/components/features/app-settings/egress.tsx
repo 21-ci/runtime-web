@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { Label } from "@/components/ui/label";
 import { ChipInput } from "@/components/ui/chip-input";
+import { TcpPortsField } from "@/components/features/network/tcp-ports-field";
 import { type AppDetail, usePatchApp } from "./api";
 import { FieldError, FormAlert, Section, fieldErrorsOf, SaveButton, unmappedErrors } from "./shared";
 
@@ -11,6 +12,7 @@ const HOST_LISTS = ["allowed_hosts", "denied_hosts"] as const;
 
 // listOf reads a stored host list, tolerating a missing or malformed one as empty.
 const listOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const portsOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x)).map(String) : []);
 
 // hostError finds the server message for one host list: the whole list, or any one of its entries.
 function hostError(fields: Record<string, string>, list: string): string | undefined {
@@ -24,9 +26,11 @@ function hostError(fields: Record<string, string>, list: string): string | undef
 // Each list is a set of chips. Other keys the runtime keeps in the block are sent back unchanged.
 export function EgressSection({ org, app }: { org: string; app: AppDetail }) {
   const { t } = useTranslation(["app-settings", "common"]);
+  const { t: tn } = useTranslation("network");
   const initial: Record<string, unknown> = app.egress ?? {};
   const [allowed, setAllowed] = useState<string[]>(listOf(initial.allowed_hosts));
   const [denied, setDenied] = useState<string[]>(listOf(initial.denied_hosts));
+  const [tcp, setTcp] = useState<string[]>(portsOf(initial.tcp_ports));
   const [fields, setFields] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<string[]>([]);
   const patch = usePatchApp(org, app.slug);
@@ -36,13 +40,14 @@ export function EgressSection({ org, app }: { org: string; app: AppDetail }) {
     setFields({});
     setErrors([]);
     const body: Record<string, unknown> = { ...initial, allowed_hosts: allowed, denied_hosts: denied };
+    if (tcp.length || initial.tcp_ports !== undefined) body.tcp_ports = tcp.map(Number);
     try {
       await patch.mutateAsync({ etag: app.etag, body: { egress: body } });
       toast.success(t("egress.saved"));
     } catch (err) {
       const server = fieldErrorsOf(err);
       setFields(server);
-      setErrors(unmappedErrors(server, ["egress", ...HOST_LISTS.map((l) => `egress.${l}`)]));
+      setErrors(unmappedErrors(server, ["egress", "egress.tcp_ports", ...HOST_LISTS.map((l) => `egress.${l}`)]));
     }
   }
 
@@ -75,6 +80,8 @@ export function EgressSection({ org, app }: { org: string; app: AppDetail }) {
             </div>
           );
         })}
+        <TcpPortsField id="egress-tcp-ports" value={tcp} onChange={setTcp} error={fields["egress.tcp_ports"]} />
+        <p className="text-[13px] text-muted">{tn("appHint")}</p>
         <FieldError id="egress-error" message={fields.egress} />
         <FormAlert messages={errors} />
         <div>
