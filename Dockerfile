@@ -9,7 +9,7 @@
 # Stages:
 #   web         node:22-bookworm-slim     vite build of web/, gen-assets embeds it into server/src/gen (build platform)
 #   entry       golang:1.26-bookworm      rtweb-entry, the static PID 1: supervisor, bootstrap, edge, relay (cross-compiled)
-#   rt          ghcr.io/21-ci/rt:0.1.1    the runtime's own signed release image, only the rt binary is taken
+#   rt          ghcr.io/21-ci/rt:0.2.0    the runtime's own signed release image, only the rt binary is taken
 #   fs          debian:trixie-slim        an empty /data owned by uid 10001, CA bundle and passwd for slim
 #   distroless  distroless/cc-debian13    glibc + libgcc + CA certificates (rt links libc, libm, libgcc_s)
 #   slim        debian:trixie-slim        the same files on a Debian userland, for operators who want a shell
@@ -20,7 +20,7 @@
 
 ARG NODE_IMAGE=node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
 ARG GO_IMAGE=golang:1.26-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
-ARG RT_IMAGE=ghcr.io/21-ci/rt:0.1.1@sha256:f97e799198af60447946792a910f2edc5b75bcf3daf5bf444bee115a0891a44f
+ARG RT_IMAGE=ghcr.io/21-ci/rt:0.2.0@sha256:c8ce63d91f0af7824246035b32e0c52e96e88c0b18c45850fa94b2b6f682497c
 # rt is built on trixie (glibc 2.41): a Debian stage that runs it must not be older. Keep in step with the runtime's image.
 ARG DEBIAN_IMAGE=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 ARG DISTROLESS_IMAGE=gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
@@ -80,7 +80,7 @@ FROM ${DISTROLESS_IMAGE} AS distroless
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="runtime-web" \
-      org.opencontainers.image.description="Runtime Web console and 21 Cloud Runtime (rt 0.1.1) in one container" \
+      org.opencontainers.image.description="Runtime Web console and 21 Cloud Runtime (rt 0.2.0) in one container" \
       org.opencontainers.image.source="https://github.com/21-ci/runtime-web" \
       org.opencontainers.image.documentation="https://21-ci.github.io/runtime-web/getting-started/docker/" \
       org.opencontainers.image.licenses="Apache-2.0" \
@@ -111,7 +111,7 @@ FROM ${DEBIAN_IMAGE} AS slim
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="runtime-web" \
-      org.opencontainers.image.description="Runtime Web console and 21 Cloud Runtime (rt 0.1.1) in one container (Debian slim)" \
+      org.opencontainers.image.description="Runtime Web console and 21 Cloud Runtime (rt 0.2.0) in one container (Debian slim)" \
       org.opencontainers.image.source="https://github.com/21-ci/runtime-web" \
       org.opencontainers.image.documentation="https://21-ci.github.io/runtime-web/getting-started/docker/" \
       org.opencontainers.image.licenses="Apache-2.0" \

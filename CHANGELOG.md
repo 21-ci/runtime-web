@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-20
 
 ### Upgrade notes
 
@@ -15,12 +15,24 @@ All notable changes to this project are documented here. The format follows
   `/v1/node/backups/status`, `/v1/telemetry/console` and `/v1/telemetry/preview`. A manual install must copy the new
   file into `rt.toml` and restart `rt`; `install.sh` replaces its marked block.
 - **SDK republish.** The `rtctl` SDK changed. Publish it again by re-running the installer or `make server-install`.
+- **Cluster compatibility and access.** Cluster performance and ingress views require a runtime with
+  `/v1/cluster/performance`, `/v1/services/{id}/performance` and `/v1/cluster/ingress`, plus the matching `rtctl`
+  SDK and binding allowlist. Ingress additionally requires operator-owned `RT_INGRESS_CONFIG`; disabled configuration
+  returns `503`, and stale generation writes return `409` and require a fresh read. Admin mutations retain session,
+  Origin and CSRF checks. App authorization is enforced on the server; org membership does not grant instance
+  operator access. Management destinations and TLS credentials remain operator-configured, not browser input.
 - **Telemetry.** A runtime built with a telemetry URL sends one anonymous report a day by default. The console adds only
   the user count, through the runtime, and never contacts the telemetry server. Opt out on the node with
   `telemetry.enabled = false` or `DO_NOT_TRACK=1`; see the report with `rt telemetry show`.
 
 ### Added
 
+- Instance admins can inspect cluster performance (ready and target capacity, queued and running work, decision
+  reasons and history), open an App's migration history, and manage ingress membership for operator-allowlisted nodes.
+  Ingress status distinguishes the desired generation from each target's applied generation and reports target errors;
+  saving a change does not establish traffic readiness or migrate App data.
+- Authorized App readers can inspect their App's performance without operator access. Responses are restricted to
+  that App and redact cluster pressure; these tenant-facing diagnostics do not expose the full cluster view.
 - Git deploys, pull-request previews, branches with switch and rollback, app bundles and forks, a read-only data
   browser, data-change events, ingress rate rules, alert channels and rules, node monitoring and a backups page.
 - Update notice: instance admins see in the sidebar when `rt` or Runtime Web has a newer release, with the release notes
