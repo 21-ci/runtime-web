@@ -86,7 +86,7 @@ describe("new app form", () => {
     useShellHandlers();
     renderAt("/acme/apps/new");
     const group = await screen.findByRole("radiogroup", { name: "Template" });
-    expect(within(group).getAllByRole("radio")).toHaveLength(12);
+    expect(within(group).getAllByRole("radio")).toHaveLength(17);
     expect(within(group).getByRole("radio", { name: /KV counter/ })).toBeInTheDocument();
     expect(within(group).getByRole("radio", { name: /Rust hello/ })).toBeInTheDocument();
   });
