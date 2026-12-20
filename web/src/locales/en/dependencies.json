@@ -1,0 +1,37 @@
+{
+  "title": "Dependencies",
+  "loading": "Loading dependencies…",
+  "error": "Could not load dependencies.",
+  "empty": "No dependencies found for the live version.",
+  "scannedAt": "Last scanned {{date}}",
+  "neverScanned": "Not scanned yet",
+  "rescan": "Rescan",
+  "rescanning": "Scanning…",
+  "blocked": "Public traffic is blocked: unacknowledged findings at {{level}} severity or above.",
+  "severity": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "graph": {
+    "label": "Dependency graph"
+  },
+  "findings": {
+    "none": "No known vulnerabilities.",
+    "fixedIn": "Fixed in {{version}}",
+    "ack": "Acknowledge",
+    "unack": "Unacknowledge",
+    "until": "Acknowledge until (optional)",
+    "acked": "Acknowledged by {{by}}",
+    "ackedUntil": "Acknowledged by {{by}} until {{date}}"
+  },
+  "policy": {
+    "title": "Lock policy",
+    "hint": "Block public traffic while unacknowledged vulnerabilities at or above the level exist.",
+    "enable": "Lock on vulnerabilities",
+    "level": "Minimum level"
+  },
+  "retry": "Retry",
+  "scanNow": "Scan now"
+}

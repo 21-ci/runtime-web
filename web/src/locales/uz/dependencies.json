@@ -1,0 +1,37 @@
+{
+  "title": "Bog‘liqliklar",
+  "loading": "Bog‘liqliklar yuklanmoqda…",
+  "error": "Bog‘liqliklarni yuklab bo‘lmadi.",
+  "empty": "Faol versiya uchun bog‘liqliklar topilmadi.",
+  "scannedAt": "Oxirgi skanerlash: {{date}}",
+  "neverScanned": "Hali skanerlanmagan",
+  "rescan": "Qayta skanerlash",
+  "rescanning": "Skanerlanmoqda…",
+  "blocked": "Ommaviy trafik bloklangan: {{level}} va undan yuqori darajadagi tasdiqlanmagan zaifliklar bor.",
+  "severity": {
+    "low": "Past",
+    "medium": "O‘rta",
+    "high": "Yuqori",
+    "critical": "Jiddiy"
+  },
+  "graph": {
+    "label": "Bog‘liqliklar grafi"
+  },
+  "findings": {
+    "none": "Ma’lum zaifliklar yo‘q.",
+    "fixedIn": "{{version}} da tuzatilgan",
+    "ack": "Tasdiqlash",
+    "unack": "Tasdiqni bekor qilish",
+    "until": "Gacha tasdiqlash (ixtiyoriy)",
+    "acked": "Tasdiqladi: {{by}}",
+    "ackedUntil": "Tasdiqladi: {{by}}, {{date}} gacha"
+  },
+  "policy": {
+    "title": "Bloklash siyosati",
+    "hint": "Tanlangan darajadan past bo‘lmagan tasdiqlanmagan zaifliklar mavjud ekan, ommaviy trafikni bloklash.",
+    "enable": "Zaifliklarda bloklash",
+    "level": "Minimal daraja"
+  },
+  "retry": "Qayta urinish",
+  "scanNow": "Hozir skanerlash"
+}

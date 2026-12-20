@@ -1,0 +1,167 @@
+{
+  "title": "Cluster",
+  "ingress": {
+    "title": "HAProxy instances", "description": "Enable preconfigured nodes for incoming HTTPS and HTTP traffic.",
+    "add": "Add instance", "enable": "Enable instance", "saving": "Enabling…", "node": "Configured node", "choose": "Choose a configured node",
+    "allowlist": "Only nodes preconfigured by the operator can be enabled. Addresses cannot be entered here.",
+    "generation": "Generation {{count}}", "applied": "Applied generation {{count}}", "enabled": "Enabled", "off": "Disabled",
+    "targets": "Configuration readiness", "empty": "No nodes have been configured by the operator.", "noTargets": "No HAProxy targets configured.",
+    "disabled": "Ingress management is not configured on this runtime.",
+    "stale": "Configuration changed. Refreshing the current generation; review your selection and enable again."
+  },
+  "performance": {
+    "title": "App performance", "description": "Inspect pressure, replica readiness and app migrations.",
+    "appDescription": "Replica readiness and request activity for this app.",
+    "pressure": "Cluster pressure", "readiness": "Ready / target", "queued": "Queued", "running": "Running",
+    "history": "Activity", "inspect": "Inspect migrations"
+  },
+  "cancel": "Cancel",
+  "placement": {
+    "title": "App placement", "primary": "Primary", "running": "main, running",
+    "warm": "cached, ready to fallback", "synced": "data synced, cold", "cold": "Cold",
+    "migrating": "Migrating", "pinned": "Pin placement (prevent migrations)", "standbys": "Fallback nodes",
+    "counts": "Apps (primary / standby)"
+  },
+  "migration": {
+    "retry": "Retry", "elapsed": "Total time: {{duration}}",
+    "title": "Migrate {{app}}", "description": "Copy data and pre-warm the target before switching traffic. New requests are held briefly during the final sync.",
+    "target": "Target node", "choose": "Choose a data node", "noTargets": "No other healthy data nodes are available.",
+    "check": "Run checks", "start": "Migrate app", "abort": "Abort migration", "close": "Close",
+    "progress": "Data copied", "pause": "Measured request hold: {{ms}} ms", "history": "Migration history",
+    "empty": "No migrations yet.", "rollback": "Migrate back",
+    "phases": { "Pending": "Pending", "Preparing": "Prepare", "CopyingData": "Copy data", "CatchingUp": "Catch up", "Warming": "Pre-warm", "Freezing": "Hold requests", "FinalSync": "Final sync", "Flipping": "Switch traffic", "Flipped": "Traffic switched", "Committed": "Complete", "Released": "Released", "Aborting": "Aborting", "Aborted": "Aborted", "Failed": "Failed" }
+  },
+  "role": {
+    "voter": "Voter",
+    "replica": "Replica",
+    "witness": "Witness"
+  },
+  "state": {
+    "up": "Up",
+    "suspect": "Suspect",
+    "down": "Down",
+    "draining": "Draining",
+    "joining": "Joining"
+  },
+  "form": {
+    "advertise": "Advertise address",
+    "advertiseInvalid": "Advertise address must be an IP or domain with an optional port, without a scheme.",
+    "region": "Region",
+    "priority": "Priority (0–100)",
+    "priorityInvalid": "Priority must be a whole number from 0 to 100."
+  },
+  "create": {
+    "title": "Create cluster",
+    "description": "Make this node the first member of a new cluster.",
+    "name": "Cluster name",
+    "nameRequired": "Enter a cluster name.",
+    "submit": "Create cluster",
+    "done": "Cluster created"
+  },
+  "join": {
+    "title": "Join cluster",
+    "description": "Join this node to an existing cluster with a join token.",
+    "token": "Token",
+    "tokenRequired": "Paste the join token.",
+    "address": "Address (optional)",
+    "addressHint": "IP or domain of a cluster node, with an optional port. Leave empty to use the addresses inside the token.",
+    "addressInvalid": "Address must be an IP or domain with an optional port, without a scheme or path.",
+    "submit": "Join cluster",
+    "done": "Join started"
+  },
+  "status": {
+    "title": "Cluster",
+    "description": "Health of this cluster.",
+    "leader": "Leader",
+    "term": "Term",
+    "voters": "Voters",
+    "quorum": "Quorum",
+    "quorumOk": "Quorum",
+    "quorumLost": "No quorum",
+    "leave": "Leave cluster",
+    "left": "Left the cluster"
+  },
+  "leave": {
+    "title": "Leave the cluster?",
+    "description": "This node stops serving as a cluster member and keeps only its own data.",
+    "confirm": "Leave cluster"
+  },
+  "nodes": {
+    "thisNode": "This node",
+    "title": "Nodes",
+    "node": "Node",
+    "role": "Role",
+    "state": "State",
+    "priority": "Priority",
+    "weight": "Weight",
+    "lag": "Lag",
+    "load": "CPU / Memory",
+    "actions": "Actions",
+    "leader": "Leader",
+    "save": "Save",
+    "saved": "Node updated",
+    "drain": "Drain",
+    "undrain": "Undrain",
+    "makeLeader": "Make leader",
+    "transferred": "Leadership transferred",
+    "forcePromote": "Force promote",
+    "remove": "Remove",
+    "removed": "Node removed"
+  },
+  "remove": {
+    "title": "Remove node?",
+    "description": "{{name}} is removed from the cluster and stops receiving traffic.",
+    "confirm": "Remove node"
+  },
+  "promote": {
+    "title": "Force promote",
+    "description": "Make {{name}} the leader without waiting for the current leader. Writes the old leader accepted but did not replicate can be lost.",
+    "type": "Type {{value}} to confirm",
+    "confirm": "Promote",
+    "done": "Node promoted"
+  },
+  "add": {
+    "open": "Add node",
+    "title": "Add node",
+    "description": "Issue a one-time token the new node uses to join.",
+    "role": "Role",
+    "ttl": "Valid for (seconds)",
+    "ttlInvalid": "Enter a validity from 60 to 86400 seconds.",
+    "issue": "Issue token",
+    "once": "Shown once. Anyone with this token can join a node until it expires.",
+    "copy": "Copy token",
+    "copied": "Token copied",
+    "copyFailed": "Could not copy the token",
+    "done": "Done"
+  },
+  "settings": {
+    "title": "Cluster settings",
+    "description": "Failover behaviour and the public health endpoint.",
+    "saved": "Settings saved",
+    "exposeHeartbeat": "Expose heartbeat",
+    "exposeHint": "Serve a public health check at the URL below, for load balancers and DNS failover.",
+    "autoFailover": "Automatic failover",
+    "autoFailoverHint": "Elect a new leader when the current one stops responding.",
+    "autoFailback": "Automatic failback",
+    "autoFailbackHint": "Hand leadership back to the highest-priority node once it has caught up.",
+    "heartbeatMs": "Heartbeat (ms)",
+    "electionMs": "Election timeout (ms)",
+    "timingInvalid": "Heartbeat must be 100–10000 ms and the election timeout at least 4× the heartbeat, at most 60000 ms.",
+    "saveTiming": "Save timing"
+  },
+  "events": {
+    "title": "Events",
+    "empty": "No events yet."
+  },
+  "description": "The nodes this runtime runs on: start or join a cluster, then follow and manage its members.",
+  "topology": {
+    "title": "Topology",
+    "description": "Leader, roles, health and replication per node. Refreshes every 10 seconds.",
+    "leader": "Leader",
+    "noReplication": "No replication data",
+    "lag": "Lag {{secs}}s",
+    "rtt": "RTT",
+    "cpu": "CPU",
+    "mem": "Memory"
+  }
+}

@@ -16,9 +16,19 @@ export function runtimeAppError(e: unknown): AppError | null {
   if (!(e instanceof RuntimeError)) return null;
   const retry = { retry_after: e.retryAfter ?? 1 };
   const msg = bare(e);
+  if (e.code === "sql_busy" || e.code === "sql_timeout") return new AppError(503, e.code, "The query could not run in time. Try again.", retry);
   if (e.status === 503 && (e.code === "queue_timeout" || e.code === "overloaded")) {
     return new AppError(503, "busy", "runtime busy", retry);
   }
+  if (e.code === "heavy_job_busy") return new AppError(429, e.code, "Another export or data copy is running. Try again shortly.", retry);
+  if (e.code === "insufficient_storage") return new AppError(507, e.code, "The node has no room for the data snapshot.");
+  if (e.code === "range_not_satisfiable") return new AppError(416, e.code, "This range of the data snapshot cannot be served.");
+  if (e.code === "backup_disabled") return new AppError(503, e.code, "Backups are not enabled on this node.");
+  if (MIGRATION_CODES.has(e.code)) return new AppError(409, e.code, msg || e.code, asDetails(e.details));
+  if (e.code === "secret_source_not_found") return new AppError(404, e.code, "Vault has no such path or field.");
+  if (e.code === "secret_source_unavailable") return new AppError(503, e.code, "Vault cannot be reached from the node.", retry);
+  // The runtime refusing the console's own credentials is not the user's session ending: a 401 here would make the web client drop its CSRF token.
+  if (e.status === 401) return new AppError(502, "runtime_unauthorized", "the runtime refused the console's credentials");
   if (e.status === 429) return new AppError(429, e.code, "runtime rate limited", retry);
   if (e.status === 404) return new AppError(404, "not_found", "not found");
   if (e.status === 412) return new AppError(409, "stale", "changed elsewhere, reload");
@@ -37,6 +47,8 @@ function unavailable(e: Error): AppError {
 }
 
 const PLAN_LIMIT = new Set(["trigger_not_allowed", "quota_exceeded"]);
+/** The file and statement of a failed migration are what its author needs; the runtime sanitizes them. */
+const MIGRATION_CODES = new Set(["migration_failed", "migration_drift", "migration_out_of_order", "migration_timeout", "transaction_control_forbidden"]);
 
 /** The runtime's own message without the "runtime: 409 code: " prefix. */
 const bare = (e: RuntimeError) => e.message.replace(/^runtime: \d+ [a-z_0-9]+: /, "");

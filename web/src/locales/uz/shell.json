@@ -3,6 +3,11 @@
     "overview": "Umumiy koʻrinish",
     "members": "Aʼzolar",
     "tokens": "Tokenlar",
+    "board": "Doska",
+    "metrics": "Metrikalar",
+    "security": "Xavfsizlik",
+    "mcp": "MCP",
+    "alerts": "Ogohlantirishlar",
     "auditLog": "Audit jurnali",
     "settings": "Sozlamalar",
     "projects": "Loyihalar",
@@ -12,27 +17,45 @@
     "appNavigation": "Ilova navigatsiyasi",
     "appSections": "Ilova boʻlimlari",
     "project": "Loyiha",
-    "allAppsInProject": "Loyihadagi barcha ilovalar"
+    "allAppsInProject": "Loyihadagi barcha ilovalar",
+    "organization": "Tashkilot",
+    "configure": "Sozlash",
+    "apps": "Ilovalar",
+    "preferences": "Interfeys sozlamalari",
+    "activity": "Faoliyat",
+    "general": "Umumiy",
+    "settingsSections": "Sozlamalar boʻlimlari"
   },
   "appNav": {
     "overview": "Umumiy koʻrinish",
+    "analytics": "Analitika",
     "code": "Kod",
     "logs": "Loglar",
+    "dependencies": "Bog'liqliklar",
     "triggers": "Triggerlar",
-    "versions": "Versiyalar",
-    "env": "Muhit va maxfiy qiymatlar",
+    "versions": "Joylashtirishlar",
+    "branches": "Tarmoqlar",
+    "env": "Muhit",
     "domains": "Domenlar",
-    "settings": "Sozlamalar"
+    "settings": "Sozlamalar",
+    "data": "Maʼlumotlar",
+    "deployments": "Joylashtirishlar",
+    "tools": "Vositalar",
+    "more": "Yana"
   },
   "instance": {
     "title": "Instans",
     "users": "Foydalanuvchilar",
     "organizations": "Tashkilotlar",
     "auditLog": "Audit jurnali",
-    "node": "Tugun",
+    "node": "Tugun holati",
     "cache": "Kesh",
+    "backups": "Zaxira nusxalar",
+    "alerts": "Ogohlantirishlar",
     "domains": "Domenlar",
-    "settings": "Sozlamalar"
+    "settings": "Instans sozlamalari",
+    "runtime": "Runtime",
+    "cluster": "Klaster"
   },
   "sidebar": {
     "label": "Yon panel",
@@ -50,7 +73,9 @@
     "openProject": "Loyihani ochish",
     "projectsFailed": "Loyihalarni yuklab boʻlmadi.",
     "noProjects": "Loyihalar yoʻq",
-    "noAppsYet": "Hali ilovalar yoʻq"
+    "noAppsYet": "Hali ilovalar yoʻq",
+    "collapseProject": "{{name}}ni yig‘ish",
+    "expandProject": "{{name}}ni ochish"
   },
   "top": {
     "skipToContent": "Asosiy qismga oʻtish",
@@ -59,7 +84,8 @@
     "consoleNavigation": "Konsol navigatsiyasi",
     "expandSidebar": "Yon panelni yoyish",
     "expandSidebarTitle": "Yon panelni yoyish (⌘\\)",
-    "search": "Qidirish"
+    "search": "Qidirish",
+    "home": "Bosh sahifa"
   },
   "account": {
     "menu": "Hisob menyusi",
@@ -71,7 +97,8 @@
     "help": "Yordam",
     "getHelp": "Yordam olish",
     "emailSupport": "Qoʻllab-quvvatlashga yozish",
-    "logOut": "Chiqish"
+    "logOut": "Chiqish",
+    "instance": "Instansiya"
   },
   "themeToggle": {
     "label": "Mavzu",
@@ -105,21 +132,28 @@
     "apps": "Ilovalar",
     "hintNavigate": "↑↓ tanlash",
     "hintSelect": "↵ ochish",
-    "hintClose": "esc yopish"
+    "hintClose": "esc yopish",
+    "appSection": "Ilova: {{label}}"
   },
   "settings": {
-    "org": "Tashkilot sozlamalari",
-    "members": "Aʼzolar",
-    "tokens": "Tokenlar",
-    "auditLog": "Audit jurnali",
+    "org": "Sozlamalar: umumiy",
+    "members": "Sozlamalar: aʼzolar",
+    "tokens": "Sozlamalar: tokenlar",
+    "alerts": "Sozlamalar: ogohlantirishlar",
+    "auditLog": "Faoliyat",
     "accountSecurity": "Hisob xavfsizligi",
     "instanceUsers": "Instans: foydalanuvchilar",
     "instanceOrgs": "Instans: tashkilotlar",
     "instanceAudit": "Instans: audit jurnali",
-    "instanceNode": "Instans: tugun",
+    "instanceNode": "Instans: tugun holati",
     "instanceCache": "Instans: kesh",
+    "instanceBackups": "Instans: zaxira nusxalar",
+    "instanceAlerts": "Instansiya: ogohlantirishlar",
     "instanceDomains": "Instans: domenlar",
-    "instanceSettings": "Instans: sozlamalar"
+    "instanceSettings": "Instans: sozlamalar",
+    "instanceRuntime": "Instansiya: runtime",
+    "preferences": "Sozlamalar: interfeys",
+    "usage": "Sozlamalar: foydalanish"
   },
   "home": {
     "title": "Runtime konsoli",
@@ -131,5 +165,14 @@
   "runtimeStatus": {
     "busy": "Ishga tushirish muhiti band. Birozdan soʻng qayta urinib koʻring.",
     "unavailable": "Ishga tushirish muhiti mavjud emas. Oʻzgarishlar u tiklangach qoʻllanadi."
+  },
+  "appSettings": {
+    "env": "Muhit va sirlar",
+    "domains": "Domenlar",
+    "triggers": "Triggerlar",
+    "git": "Git"
+  },
+  "orgNav": {
+    "usage": "Foydalanish"
   }
 }

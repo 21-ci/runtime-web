@@ -1,0 +1,37 @@
+# Standalone console image: runtime-web as a plain Node web service that connects to a 21 Cloud Runtime
+# over its control API (see docs/getting-started/standalone.md). The all-in-one image is ./Dockerfile.
+#
+#   docker build -f Dockerfile.console -t runtime-web-console .
+#   docker run -p 8080:8080 -v rtweb-console:/data -e RTWEB_ORIGIN=https://console.example.com \
+#     -e RTWEB_APPS_URL=https://apps.example.com runtime-web-console
+
+# Same pinned base as ./Dockerfile; node:sqlite needs Node >= 22.13.
+ARG NODE_IMAGE=node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
+
+FROM ${NODE_IMAGE} AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+FROM ${NODE_IMAGE} AS server
+WORKDIR /app/server
+COPY server/package.json server/package-lock.json ./
+RUN npm ci --omit=dev
+
+FROM ${NODE_IMAGE}
+ENV NODE_ENV=production RTWEB_DATA_DIR=/data RTWEB_PORT=8080 RTWEB_HOST=0.0.0.0 RTWEB_WEB_DIST=/app/web/dist
+WORKDIR /app/server
+COPY --from=server /app/server/node_modules ./node_modules
+COPY server/package.json ./
+COPY server/src ./src
+COPY --from=web /src/web/dist /app/web/dist
+RUN groupadd --system --gid 10001 rtweb && useradd --system --uid 10001 --gid rtweb --home /data rtweb \
+  && mkdir -p /data && chown rtweb:rtweb /data
+USER 10001:10001
+VOLUME /data
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+CMD ["node", "--experimental-transform-types", "--disable-warning=ExperimentalWarning", "src/standalone/main.ts"]

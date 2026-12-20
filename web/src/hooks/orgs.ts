@@ -32,6 +32,8 @@ export type Limits = {
   schedules: Quota;
   /** Trigger kinds the org's runtime plan allows (`plan.allowed_triggers`); null when unknown. */
   allowed_triggers: string[] | null;
+  /** Branches and previews counted in services, which the App lists hide; null when the node does not say. */
+  hidden_services?: number | null;
 };
 export type Usage = {
   app: string | null;
@@ -41,7 +43,39 @@ export type Usage = {
   egress_bytes: number;
   storage_bytes: number;
 };
-export type Template = "http" | "cron" | "queue" | "sqlite-crud";
+export type Template =
+  | "http" | "cron" | "queue" | "sqlite-crud" | "website" | "shortener" | "rest-api" | "kv-counter" | "telegram-webhook"
+  | "wasm-js-hello" | "wasm-js-json-api" | "wasm-rust-hello";
+
+/** What the console can do for new apps; `wasm_build` is false when it runs on its runtime (no JS → WASM compiler). */
+export function useAppCapabilities(org: string) {
+  return useQuery({
+    queryKey: ["app-capabilities", org],
+    queryFn: () => api.get<{ wasm_build: boolean }>(`/orgs/${enc(org)}/app-capabilities`),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export interface AppIconChoice {
+  icon: string;
+  hue: string;
+}
+
+/** The icon the org's apps were given, by app slug. */
+export function useAppIcons(org: string) {
+  return useQuery({
+    queryKey: ["app-icons", org],
+    queryFn: () => api.get<{ items: Record<string, AppIconChoice> }>(`/orgs/${enc(org)}/app-icons`).then((r) => r.items),
+  });
+}
+
+export function useSetAppIcon(org: string, app: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (choice: AppIconChoice) => api.put<void>(`/orgs/${enc(org)}/apps/${enc(app)}/icon`, choice),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app-icons", org] }),
+  });
+}
 
 export function useOrgs() {
   return useQuery({
@@ -102,6 +136,17 @@ export function useCreateProject(org: string) {
     mutationFn: (body: { slug: string; name?: string; environments: string[] }) =>
       api.post<Project>(`/orgs/${enc(org)}/projects`, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["projects", org] }),
+  });
+}
+
+// useAddEnvironment adds one environment to a project (idempotent).
+export function useAddEnvironment(org: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { skipGlobalError: true },
+    mutationFn: ({ project, name }: { project: string; name: string }) =>
+      api.post<{ items: string[] }>(`/orgs/${enc(org)}/projects/${enc(project)}/environments`, { name }),
+    onSuccess: (_r, v) => qc.invalidateQueries({ queryKey: ["environments", org, v.project] }),
   });
 }
 

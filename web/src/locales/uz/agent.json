@@ -1,0 +1,56 @@
+{
+  "title": "Agent",
+  "button": "Agent",
+  "description": "Agentdan ushbu tashkilotni tekshirish va o‘zgartirishni so‘rang. Avtomatik rejim yoqilmagan bo‘lsa, o‘zgarishlar tasdiqlashingizni kutadi.",
+  "genericError": "Xatolik yuz berdi. Qayta urinib ko‘ring.",
+  "tabs": {
+    "chat": "Suhbat",
+    "settings": "Sozlamalar"
+  },
+  "chat": {
+    "empty": {
+      "title": "Agentdan istalgan narsani so‘rang",
+      "description": "U ilovalar, loyihalar va a’zolarni ko‘rishi mumkin. O‘zgarishlar tasdiqlashni talab qiladi."
+    },
+    "placeholder": "Agentga xabar yozing",
+    "send": "Yuborish",
+    "sending": "Agent o‘ylamoqda…",
+    "pendingTitle": "Tasdiqlashni kutmoqda",
+    "newConversation": "Yangi suhbat",
+    "roles": {
+      "user": "Siz",
+      "assistant": "Agent",
+      "tool": "Vosita"
+    }
+  },
+  "action": {
+    "args": "Argumentlar",
+    "approve": "Tasdiqlash",
+    "approving": "Tasdiqlanmoqda…",
+    "reject": "Rad etish",
+    "rejecting": "Rad etilmoqda…",
+    "done": "Amal bajarildi",
+    "rejected": "Amal rad etildi",
+    "failed": "Amal bajarilmadi"
+  },
+  "settings": {
+    "baseUrl": "Asosiy URL",
+    "model": "Model",
+    "apiKey": "API kalit",
+    "apiKeySet": "Kalit saqlangan.",
+    "apiKeyMissing": "Kalit hali saqlanmagan.",
+    "apiKeyHint": "Shifrlangan holda saqlanadi va boshqa ko‘rsatilmaydi. Joriy kalitni saqlash uchun maydonni bo‘sh qoldiring.",
+    "approvalMode": "Tasdiqlash rejimi",
+    "approvalModes": {
+      "manual": "Qo‘lda",
+      "auto": "Avtomatik"
+    },
+    "approvalHint": {
+      "manual": "Har bir amal administratorning tasdiqlashini kutadi.",
+      "auto": "Amallar tasdiqlashni kutmasdan bajariladi."
+    },
+    "save": "Sozlamalarni saqlash",
+    "saving": "Saqlanmoqda…",
+    "saved": "Agent sozlamalari saqlandi."
+  }
+}

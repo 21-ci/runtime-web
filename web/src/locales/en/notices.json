@@ -1,0 +1,22 @@
+{
+  "dismiss": "Dismiss",
+  "open": "Details",
+  "region": "Notices",
+  "severity": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "kind": {
+    "update": "Update",
+    "advisory": "Security advisory"
+  },
+  "title": "Notifications",
+  "description": "Releases and security advisories for this console.",
+  "empty": "You're all caught up",
+  "emptyHint": "New releases and security advisories show up here.",
+  "clearAll": "Clear all",
+  "show": "Show notifications",
+  "loadError": "Could not load notifications. Try again later."
+}

@@ -50,7 +50,12 @@ declare module "std:sdk" {
   export function sdk(name: string): Record<string, (arg?: unknown) => Promise<unknown>>;
 }
 
-declare const Deno: { env: { get(name: string): string | undefined } };
+declare const Deno: {
+  env: { get(name: string): string | undefined };
+  readTextFile(path: string): Promise<string>;
+  writeTextFile(path: string, data: string, opts?: { mode?: number }): Promise<void>;
+  remove(path: string): Promise<void>;
+};
 
 interface RtCtx {
   taskId: string;

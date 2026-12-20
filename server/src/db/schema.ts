@@ -224,6 +224,316 @@ export const migrations: readonly Migration[] = [
       )`,
     ],
   },
+  {
+    // One row per background job: when it is next due, and where it stopped if the tick ran out.
+    version: 6,
+    name: "job-state",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS job_state (
+        name TEXT PRIMARY KEY,
+        next_at INTEGER NOT NULL,
+        cursor TEXT,
+        last_ok_at INTEGER,
+        last_error TEXT,
+        failures INTEGER NOT NULL DEFAULT 0
+      )`,
+    ],
+  },
+  {
+    // Time series as a fixed-slot ring: slot = step index % retention slots, ts in unix ms.
+    version: 7,
+    name: "metric-rollups",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS metric_rollups (
+        scope TEXT NOT NULL,
+        step_s INTEGER NOT NULL,
+        slot INTEGER NOT NULL,
+        ts INTEGER NOT NULL,
+        data TEXT NOT NULL,
+        PRIMARY KEY (scope, step_s, slot)
+      ) WITHOUT ROWID`,
+    ],
+  },
+  {
+    // Git deploys. A delivery row is keyed by ref too: one commit pushed to two branches is two deployments.
+    // git_refs holds what each ref last deployed, which outlives the 30-day delivery retention.
+    version: 8,
+    name: "git-links",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS git_links (
+        app_id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        provider TEXT NOT NULL CHECK (provider IN ('github','gitlab','gitea')),
+        base_url TEXT NOT NULL,
+        repo TEXT NOT NULL,
+        branch TEXT NOT NULL,
+        subdir TEXT,
+        auto_promote INTEGER NOT NULL DEFAULT 1,
+        paused INTEGER NOT NULL DEFAULT 0,
+        hook_id TEXT NOT NULL UNIQUE,
+        hook_secret_sealed BLOB NOT NULL,
+        token_sealed BLOB,
+        created_by TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS git_links_org ON git_links (org_id)`,
+      `CREATE TABLE IF NOT EXISTS git_branch_rules (
+        link_id TEXT NOT NULL,
+        ref_pattern TEXT NOT NULL,
+        branch_name TEXT NOT NULL,
+        auto_switch INTEGER NOT NULL DEFAULT 0,
+        paused INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (link_id, ref_pattern)
+      )`,
+      `CREATE TABLE IF NOT EXISTS git_deliveries (
+        hook_id TEXT NOT NULL,
+        event TEXT NOT NULL,
+        ref TEXT NOT NULL,
+        sha TEXT NOT NULL,
+        delivery_id TEXT,
+        state TEXT NOT NULL,
+        version INTEGER,
+        error TEXT,
+        received_at INTEGER NOT NULL,
+        next_at INTEGER,
+        head_sha TEXT,
+        target_id TEXT,
+        target_branch TEXT,
+        activate INTEGER NOT NULL DEFAULT 0,
+        fork INTEGER NOT NULL DEFAULT 0,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        deployed_at INTEGER,
+        PRIMARY KEY (hook_id, event, ref, sha)
+      )`,
+      `CREATE INDEX IF NOT EXISTS git_deliveries_due ON git_deliveries (state, next_at)`,
+      `CREATE INDEX IF NOT EXISTS git_deliveries_received ON git_deliveries (received_at)`,
+      `CREATE TABLE IF NOT EXISTS git_refs (
+        hook_id TEXT NOT NULL,
+        ref TEXT NOT NULL,
+        sha TEXT NOT NULL,
+        deployed_at INTEGER NOT NULL,
+        PRIMARY KEY (hook_id, ref)
+      )`,
+    ],
+  },
+  {
+    version: 9,
+    name: "alerts",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS alert_channels (
+        id TEXT PRIMARY KEY,
+        org_id TEXT,
+        kind TEXT NOT NULL CHECK (kind IN ('webhook','email','telegram')),
+        name TEXT NOT NULL,
+        config_sealed BLOB NOT NULL,
+        created_by TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        last_ok_at INTEGER,
+        last_error TEXT,
+        test_window_at INTEGER,
+        test_count INTEGER NOT NULL DEFAULT 0
+      )`,
+      `CREATE INDEX IF NOT EXISTS alert_channels_org ON alert_channels (org_id)`,
+      `CREATE TABLE IF NOT EXISTS alert_rules (
+        id TEXT PRIMARY KEY,
+        org_id TEXT,
+        app_id TEXT,
+        kind TEXT NOT NULL,
+        params TEXT NOT NULL,
+        channels TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        for_s INTEGER NOT NULL DEFAULT 300,
+        repeat_s INTEGER NOT NULL DEFAULT 14400,
+        muted_until INTEGER,
+        created_by TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS alert_rules_org ON alert_rules (org_id)`,
+      `CREATE TABLE IF NOT EXISTS alert_state (
+        rule_id TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('ok','pending','firing')),
+        since INTEGER NOT NULL,
+        last_sent_at INTEGER,
+        last_value REAL,
+        baseline_at INTEGER,
+        clear_since INTEGER,
+        seen_pass INTEGER,
+        PRIMARY KEY (rule_id, subject)
+      )`,
+      `CREATE TABLE IF NOT EXISTS alert_outbox (
+        id TEXT PRIMARY KEY,
+        channel_id TEXT NOT NULL,
+        org_id TEXT,
+        rule_id TEXT,
+        body TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        next_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS alert_outbox_due ON alert_outbox (next_at)`,
+    ],
+  },
+  {
+    version: 10,
+    name: "previews_and_data_key",
+    statements: [
+      // Keyed by PR number: a fork's branch named like an internal one cannot reach that one's preview.
+      // A held preview has no service yet: service_id and slug hold a placeholder until it is approved.
+      `CREATE TABLE IF NOT EXISTS previews (
+        service_id TEXT PRIMARY KEY,
+        app_id TEXT NOT NULL,
+        org_id TEXT NOT NULL,
+        ref TEXT NOT NULL,
+        pr INTEGER NOT NULL,
+        sha TEXT NOT NULL,
+        slug TEXT NOT NULL UNIQUE,
+        head_repo_id INTEGER,
+        fork INTEGER NOT NULL DEFAULT 0,
+        held INTEGER NOT NULL DEFAULT 0,
+        approved_sha TEXT,
+        approved_with_env INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        last_deploy_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        UNIQUE (app_id, pr)
+      )`,
+      `CREATE INDEX IF NOT EXISTS previews_due ON previews (expires_at)`,
+      `CREATE TABLE IF NOT EXISTS preview_env (
+        app_id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        env_sealed BLOB NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+      `ALTER TABLE git_links ADD COLUMN previews INTEGER NOT NULL DEFAULT 0`,
+      // The repository's numeric id, set by the first signed event: a name can be renamed and taken over.
+      `ALTER TABLE git_links ADD COLUMN repo_id INTEGER`,
+      // A key holding only data:read, minted on first use. The default key never gets that scope.
+      `ALTER TABLE orgs ADD COLUMN data_key_id TEXT`,
+      `ALTER TABLE orgs ADD COLUMN data_key_sealed BLOB`,
+    ],
+  },
+  {
+    // A link may authenticate as a GitHub App installation instead of a stored token.
+    version: 11,
+    name: "git-link-installation",
+    statements: [`ALTER TABLE git_links ADD COLUMN installation_id TEXT`],
+  },
+  {
+    version: 12,
+    name: "agent",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS agent_config (
+        org_id TEXT PRIMARY KEY,
+        base_url TEXT NOT NULL,
+        model TEXT NOT NULL,
+        key_sealed BLOB,
+        approval_mode TEXT NOT NULL DEFAULT 'manual',
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS agent_conversations (
+        id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        messages TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS agent_actions (
+        id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        args TEXT NOT NULL,
+        args_sealed BLOB,
+        summary TEXT NOT NULL,
+        status TEXT NOT NULL,
+        result TEXT,
+        error TEXT,
+        created_at INTEGER NOT NULL,
+        decided_at INTEGER
+      )`,
+      `CREATE INDEX IF NOT EXISTS agent_actions_conv ON agent_actions (conversation_id, status)`,
+    ],
+  },
+  {
+    // A GitHub App installation belongs to exactly one org: bound when an org admin completes GitHub's setup redirect.
+    version: 13,
+    name: "github-installations",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS github_installations (
+        installation_id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        account TEXT NOT NULL DEFAULT '',
+        created_by TEXT,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS github_installations_org ON github_installations (org_id)`,
+      `INSERT OR IGNORE INTO github_installations (installation_id, org_id, account, created_by, created_at)
+         SELECT installation_id, org_id, '', MIN(created_by), MIN(created_at) FROM git_links WHERE installation_id IS NOT NULL GROUP BY installation_id`,
+    ],
+  },
+  {
+    // Notices (new releases, security advisories) and which user dismissed which.
+    version: 14,
+    name: "notices",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS notices (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        severity TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        url TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS notice_dismissals (
+        notice_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        dismissed_at INTEGER NOT NULL,
+        PRIMARY KEY (notice_id, user_id)
+      )`,
+    ],
+  },
+  {
+    // Dependency scan snapshot, OSV answers (6h cache), acknowledged findings and the per-App lock policy.
+    version: 15,
+    name: "vulns",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS app_deps (
+        app_id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        scanned_at INTEGER NOT NULL,
+        deps TEXT NOT NULL,
+        findings TEXT NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS app_deps_org ON app_deps (org_id)`,
+      `CREATE TABLE IF NOT EXISTS vuln_cache (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        fetched_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS vuln_acks (
+        app_id TEXT NOT NULL,
+        osv_id TEXT NOT NULL,
+        org_id TEXT NOT NULL,
+        by_user TEXT,
+        at INTEGER NOT NULL,
+        until INTEGER,
+        PRIMARY KEY (app_id, osv_id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS vuln_policy (
+        app_id TEXT PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        lock_enabled INTEGER NOT NULL DEFAULT 0,
+        level TEXT NOT NULL DEFAULT 'high',
+        locked_reason TEXT,
+        locked_level TEXT,
+        locked_since INTEGER
+      )`,
+    ],
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.reduce((max, m) => Math.max(max, m.version), 0);

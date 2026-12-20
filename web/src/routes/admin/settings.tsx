@@ -13,10 +13,16 @@ import {
   type ProviderId,
 } from "@/components/features/admin/use-admin";
 import { BrandingSection } from "@/components/features/branding/branding-section";
+import { TelemetryNotice } from "@/components/features/admin/telemetry-notice";
+import { GithubAppSettings } from "@/components/features/admin/github-app-settings";
+import { TelegramSettings } from "@/components/features/admin/telegram-settings";
+import { UpdatesSection } from "@/components/features/admin/update-notice";
 import { QueryError } from "@/components/features/empty/query-error";
+import { SettingsSection } from "@/components/layout/settings-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Switch } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -50,6 +56,12 @@ function AdminSettingsPage() {
       ) : (
         <SettingsForm initial={settings.data} />
       )}
+      <div className="flex max-w-5xl min-w-0 flex-col gap-6">
+        <UpdatesSection />
+        <GithubAppSettings />
+        <TelegramSettings />
+        <TelemetryNotice />
+      </div>
       <BrandingSection />
     </div>
   );
@@ -120,46 +132,36 @@ function SettingsForm({ initial }: { initial: InstanceSettings }) {
   }
 
   return (
-    <form aria-label={t("settings.formLabel")} onSubmit={onSubmit} noValidate className="flex max-w-3xl min-w-0 flex-col gap-6">
-      <section aria-labelledby="public-url-heading" className="flex flex-col gap-1.5">
-        <h2 id="public-url-heading" className="text-[15px] font-semibold">
-          {t("settings.publicUrl")}
-        </h2>
+    <form aria-label={t("settings.formLabel")} onSubmit={onSubmit} noValidate className="flex max-w-5xl min-w-0 flex-col gap-6">
+      <SettingsSection headingId="public-url-heading" title={t("settings.publicUrl")} description={t("settings.publicUrlSection")}>
+        <div className="flex flex-col gap-1.5">
         <Label htmlFor="public_url">{t("settings.publicUrl")}</Label>
         <Input id="public_url" name="public_url" value={initial.public_url} readOnly aria-describedby="public-url-hint" />
         <p id="public-url-hint" className="text-sm text-muted">
           {t("settings.publicUrlHint")}
         </p>
-      </section>
+        </div>
+      </SettingsSection>
 
-      <section aria-labelledby="policy-heading" className="flex flex-col gap-3">
-        <h2 id="policy-heading" className="text-[15px] font-semibold">
-          {t("settings.policy")}
-        </h2>
+      <SettingsSection headingId="policy-heading" title={t("settings.policy")} description={t("settings.policySection")}>
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             name="require_2fa"
             checked={draft.require_2fa}
             onChange={(e) => setDraft((d) => ({ ...d, require_2fa: e.target.checked }))}
-            className="size-4"
           />
           {t("settings.require2fa")}
         </label>
 
         <div className="flex flex-col gap-1">
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              role="switch"
+            <Switch
               name="password_login_disabled"
               checked={draft.password_login_disabled}
               disabled={ssoDisabled}
               aria-describedby="sso-hint"
               aria-invalid={errors.password_login_disabled ? true : undefined}
               onChange={(e) => setDraft((d) => ({ ...d, password_login_disabled: e.target.checked }))}
-              className="size-4"
             />
             {t("settings.ssoOnly")}
           </label>
@@ -170,29 +172,26 @@ function SettingsForm({ initial }: { initial: InstanceSettings }) {
             <p className="text-sm text-danger">{errors.password_login_disabled}</p>
           ) : null}
         </div>
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="providers-heading" className="flex flex-col gap-4">
-        <h2 id="providers-heading" className="text-[15px] font-semibold">
-          {t("settings.providers")}
-        </h2>
+      <SettingsSection headingId="providers-heading" title={t("settings.providers")} description={t("settings.providersSection")}>
         {draft.providers.map((p) => {
           const name = p.id === "oidc" ? (p.name || PROVIDER_LABEL.oidc) : PROVIDER_LABEL[p.id];
           const secretId = `${p.id}-client-secret`;
           return (
-            <fieldset key={p.id} className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5 shadow-card">
-              <legend className="px-1 text-[13px] font-medium">{name}</legend>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  aria-label={t("settings.enableProvider", { name })}
-                  checked={p.enabled}
-                  onChange={(e) => updateProvider(p.id, { enabled: e.target.checked })}
-                  className="size-4"
-                />
-                {t("common:enabled")}
-              </label>
+            <fieldset key={p.id} aria-labelledby={`${p.id}-provider-name`} className="flex min-w-0 flex-col rounded-lg border border-line bg-surface shadow-card">
+              <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+                <h3 id={`${p.id}-provider-name`} className="text-sm font-semibold">{name}</h3>
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch
+                    aria-label={t("settings.enableProvider", { name })}
+                    checked={p.enabled}
+                    onChange={(e) => updateProvider(p.id, { enabled: e.target.checked })}
+                  />
+                  {t("common:enabled")}
+                </label>
+              </div>
+              <div className="flex flex-col gap-3 p-5">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${p.id}-client-id`}>{t("settings.clientId", { name })}</Label>
                 <Input
@@ -207,10 +206,9 @@ function SettingsForm({ initial }: { initial: InstanceSettings }) {
                   <Label htmlFor={secretId}>{t("settings.clientSecret", { name })}</Label>
                   {p.client_secret_set ? <Badge variant="success">{t("settings.secretSet")}</Badge> : null}
                 </div>
-                <Input
+                <SecretInput
                   id={secretId}
                   name={`${p.id}_client_secret`}
-                  type="password"
                   autoComplete="new-password"
                   value={secrets[p.id] ?? ""}
                   placeholder={p.client_secret_set ? t("settings.secretKeep") : ""}
@@ -239,12 +237,13 @@ function SettingsForm({ initial }: { initial: InstanceSettings }) {
                   </div>
                 </>
               ) : null}
+              </div>
             </fieldset>
           );
         })}
-      </section>
+      </SettingsSection>
 
-      <div>
+      <div className="sticky bottom-0 z-10 -mx-4 flex justify-end border-t border-line bg-bg/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
         <Button type="submit" variant="default" disabled={save.isPending}>
           {t("settings.save")}
         </Button>

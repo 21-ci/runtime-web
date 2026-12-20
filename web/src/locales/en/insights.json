@@ -1,0 +1,90 @@
+{
+  "orgNotFound": "Organization not found",
+  "loadFailed": "Could not load this data",
+  "col": {
+    "service": "Service"
+  },
+  "sev": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "canvas": {
+    "help": "Drag to pan, scroll to zoom, arrow keys to move, plus and minus to zoom, 0 to fit.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit to view",
+    "minimap": "Minimap"
+  },
+  "board": {
+    "title": "Board",
+    "description": "Projects, services and how they call each other, and the history of an app's code.",
+    "mode": "Board",
+    "projects": "Projects",
+    "services": "Services",
+    "code": "Code",
+    "project": "Project",
+    "serviceCount": "Services: {{count}}",
+    "empty": "Nothing to draw yet",
+    "emptyHint": "Create a project and deploy an app to see it here.",
+    "noEdges": "No connections: a service lists the callers it allows in its call settings.",
+    "truncated": "Showing the first part of a large organization."
+  },
+  "code": {
+    "app": "App",
+    "live": "live",
+    "promote": "Promote",
+    "switch": "Switch",
+    "rollback": "Rollback",
+    "empty": "This app has no versions yet",
+    "note": "Versions are in build order; deploys hang under the version they made live. Branches are separate apps."
+  },
+  "metrics": {
+    "title": "Metrics",
+    "description": "Requests, latency and errors per service, refreshed every 15 seconds.",
+    "window": "Time range",
+    "w5m": "5 min",
+    "w1h": "1 h",
+    "w24h": "24 h",
+    "empty": "No services yet",
+    "emptyHint": "Metrics appear once an app has been deployed.",
+    "rps": "Requests/s",
+    "requests": "Requests",
+    "errors": "Errors",
+    "errorCount": "Errors: {{count}}",
+    "p50": "p50",
+    "p95": "p95",
+    "trend": "Trend",
+    "running": "Running / limit",
+    "sockets": "Sockets",
+    "unavailable": "Unavailable",
+    "truncated": "Showing the first 60 services."
+  },
+  "security": {
+    "title": "Security",
+    "description": "Dependency scans of every service, with severity counts.",
+    "empty": "No services to scan",
+    "emptyHint": "Deploy an app and its dependencies are scanned.",
+    "disabled": "Dependency scanning is turned off for this instance.",
+    "findings": "Findings",
+    "scanned": "Last scan",
+    "lock": "Deploy lock",
+    "rescan": "Rescan",
+    "rescanAll": "Rescan services",
+    "rescanLimit": "Rescans the first 10 services; rescan others from their row.",
+    "rescanned": "Scan finished",
+    "rescanPartial": "Services not scanned: {{count}}",
+    "rescanFailed": "Rescan failed",
+    "notScanned": "Not scanned",
+    "clean": "No findings",
+    "deps": "Dependencies: {{count}}",
+    "acked": "Acknowledged: {{count}}",
+    "blocked": "Blocked",
+    "lockOn": "On"
+  },
+  "mcp": {
+    "title": "MCP connections",
+    "description": "Connect MCP servers for your AI agents, with bearer or OAuth sign-in."
+  }
+}

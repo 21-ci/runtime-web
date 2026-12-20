@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ComponentProps, type FormEvent, type ReactNode } from "react";
 
 import { Input } from "@/components/ui/input";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 
 // AuthForm wraps a <form> and moves focus to the first invalid field whenever errors change.
@@ -36,11 +37,14 @@ function FormField({
   error,
   hint,
   ...input
-}: { label: string; name: string; error?: string; hint?: string } & React.ComponentProps<"input">) {
+}: { label: string; name: string; error?: string; hint?: string } & Omit<React.ComponentProps<"input">, "size">) {
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
+  // A password is masked with a control to reveal it; SecretInput owns the field's type.
+  const secret = input.type === "password";
+  const field = { id, name, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy };
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -49,13 +53,7 @@ function FormField({
           {hint}
         </p>
       ) : null}
-      <Input
-        id={id}
-        name={name}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        {...input}
-      />
+      {secret ? <SecretInput {...field} {...(omit(input, ["type"]) as ComponentProps<typeof SecretInput>)} /> : <Input {...field} {...input} />}
       {error ? (
         <p id={errorId} className="text-sm text-danger">
           {error}
@@ -66,3 +64,10 @@ function FormField({
 }
 
 export { AuthForm, FormField };
+
+// omit drops keys from an object, for props a component owns itself.
+function omit<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
+  const out = { ...obj };
+  for (const key of keys) delete out[key];
+  return out;
+}

@@ -1,8 +1,9 @@
 {
-  "title": "Jonli loglar",
+  "filterOverride": "Filtr qidiruv matni bilan berilgan: daraja {{level}}, tur {{kind}}. U yuqoridagi tanlovni almashtiradi.",
+  "title": "Loglar",
   "compactLabel": "Loglar",
   "filterLabel": "Satrlarni filtrlash",
-  "filterPlaceholder": "Satrlarni filtrlash…",
+  "filterPlaceholder": "Filtr yoki @level:error @kind:build",
   "levelLabel": "Minimal daraja",
   "levels": {
     "all": "Barcha darajalar",
@@ -27,11 +28,46 @@
   "linesLabel": "Log satrlari",
   "empty": {
     "title": "Hali log satrlari yoʻq",
-    "description": "Ilova soʻrovlarni qayta ishlaganda satrlar shu yerda paydo boʻladi.",
+    "description": "Ilova biror narsa chiqarganda satrlar shu yerda paydo boʻladi. Hech narsa chiqarmagan soʻrov satr qoʻshmaydi.",
     "noMatchTitle": "Filtrga mos satrlar yoʻq",
     "noMatchDescription": "Barcha satrlarni koʻrish uchun filtrni tozalang.",
-    "compact": "Ilova soʻrovlarni qayta ishlaganda satrlar shu yerda paydo boʻladi.",
+    "compact": "Ilova biror narsa chiqarganda satrlar shu yerda paydo boʻladi. Hech narsa chiqarmagan soʻrov satr qoʻshmaydi.",
     "compactNoMatch": "Filtrga mos satrlar yoʻq."
   },
-  "streamEnded": "Log oqimi tugadi."
+  "scope": "Kodingiz va yigʻish chiqishi, tugun saqlagan qismi. Soʻrovlar soni va xatolari Umumiy koʻrinishda.",
+  "streamEnded": "Log oqimi tugadi.",
+  "kindLabel": "Tur",
+  "kinds": {
+    "all": "Barcha turlar",
+    "runtime": "Ishga tushirish",
+    "build": "Yigʻish",
+    "system": "Tizim"
+  },
+  "modeLabel": "Rejim",
+  "mode": {
+    "live": "Jonli",
+    "range": "Oraliq"
+  },
+  "rangeLabel": "Oraliq",
+  "refresh": "Yangilash",
+  "noMatchLoaded": "Yuklangan qatorlarda mos keluvchi yoʻq",
+  "noMatchLoadedHint": "Bulardan keyin yana qatorlar bor. Qidiruvni tozalamay yuklang.",
+  "exportScope": "Eksport matn qidiruvidan tashqari qatorlarni ham oʻz ichiga oladi (faqat vaqt, daraja va tur).",
+  "loadNewer": "Yangiroq qatorlarni yuklash",
+  "rangeError": "Bu oraliq uchun loglarni yuklab boʻlmadi.",
+  "retry": "Qayta urinish",
+  "noRange": "{{since}} va {{until}} oraligʻida log qatorlari yoʻq.",
+  "details": {
+    "version": "Versiya",
+    "task": "Vazifa",
+    "trigger": "Trigger",
+    "truncated": "Qisqartirilgan",
+    "yes": "Ha"
+  },
+  "range": {
+    "custom": "Boshqa",
+    "since": "Dan",
+    "until": "Gacha",
+    "invalid": "Boshlanish tugashdan oldin boʻlishi kerak."
+  }
 }

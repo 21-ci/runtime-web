@@ -1,51 +1,70 @@
 {
   "title": "Umumiy koʻrinish",
+  "overviewConsole": {
+    "versionsAllTime": "Versiyalar (butun davr)",
+    "sourceStarter": "Boshlangʻich kod (jonli emas)",
+    "sourceSaved": "Oxirgi saqlangan kod · v{{version}} (jonli emas)",
+    "deployments": "Joylashtirishlar",
+    "logs": "Jonli loglar",
+    "domains": "Domenlar",
+    "source": "Manba kodi",
+    "manage": "Boshqarish",
+    "edit": "Kodni tahrirlash",
+    "entry": "Kirish fayli",
+    "files": "Fayllar",
+    "runtime": "Ishlash muhiti"
+  },
+  "hero": {
+    "badge": "Runtime AI bilan yarating",
+    "title": "Bugun nima yaratamiz?",
+    "prompt": "Runtime AIʼdan ilovani joylash, loglarni koʻrsatish yoki kvotalarni tekshirishni soʻrang…",
+    "promptShort": "Runtime AIʼdan soʻrang…",
+    "inputLabel": "Runtime AIʼdan soʻrang",
+    "run": "Boshlash",
+    "suggestions": {
+      "deploy": "Ilovani joylashga yordam ber",
+      "logs": "Ilova xatolar logini tekshir",
+      "quotas": "Loyihalar kvotalarini tekshir"
+    },
+    "createApp": "Ilova yaratish",
+    "askAi": "AI dan so‘rash"
+  },
+  "access": {
+    "domains": "Domenlar",
+    "recents": "Soʻnggi",
+    "noDomains": "Hali maxsus domenlar yoʻq.",
+    "addDomain": "Domen qoʻshish",
+    "domainsError": "Domenlarni yuklab boʻlmadi.",
+    "appsError": "Ilovalarni yuklab boʻlmadi."
+  },
   "workspace": "{{name}} ish maydoni",
   "quick": {
     "label": "Tezkor amallar",
     "newApp": "Yangi ilova",
-    "newAppHint": "Kodni soniyalar ichida joylashtiring",
     "newProject": "Yangi loyiha",
-    "newProjectHint": "Ilovalarni guruhlang",
     "inviteMember": "Aʼzoni taklif qilish",
-    "inviteMemberHint": "Jamoangizni qoʻshing",
-    "createToken": "Token yaratish",
-    "createTokenHint": "APIga kirish",
-    "addDomain": "Domen qoʻshish",
-    "addDomainHint": "Ilovani oʻz URL manzilingizda ishga tushiring"
+    "createToken": "Token yaratish"
   },
   "projects": {
-    "title": "Loyihalar",
-    "notFound": "Tashkilot topilmadi",
-    "appCount_one": "{{count}} ta ilova",
-    "appCount_other": "{{count}} ta ilova"
+    "notFound": "Tashkilot topilmadi"
   },
   "apps": {
     "title": "Ilovalar",
-    "menu": "Ilovalar menyusi",
     "filter": "Ilovalarni loyiha boʻyicha filtrlash",
     "allProjects": "Barcha loyihalar",
     "projectLabel": "Loyiha",
     "new": "Yangi ilova",
     "emptyTitle": "Hali ilovalar yoʻq",
-    "emptyDescription": "Bu yerda chiqishi uchun ilova yarating."
+    "emptyDescription": "Bu yerda chiqishi uchun ilova yarating.",
+    "description": "Bu tashkilotning barcha ilovalari."
   },
   "activity": {
-    "title": "Soʻnggi faollik",
-    "adminsOnly": "Faollik faqat administratorlar uchun",
-    "adminsHint": "Egasi yoki administratordan soʻrang.",
+    "title": "Faollik",
+    "adminsOnly": "Faollikni faqat tashkilot egalari va administratorlari koʻradi.",
     "error": "Faollikni yuklab boʻlmadi",
     "emptyTitle": "Hali faollik yoʻq",
     "emptyDescription": "Bu tashkilotdagi oʻzgarishlar shu yerda koʻrinadi.",
     "system": "Tizim"
-  },
-  "members": {
-    "title": "Aʼzolar",
-    "titleCount": "Aʼzolar ({{count}})",
-    "menu": "Aʼzolar menyusi",
-    "invite": "Aʼzoni taklif qilish",
-    "manage": "Aʼzolarni boshqarish",
-    "empty": "Koʻrsatish uchun aʼzolar yoʻq"
   },
   "build": {
     "ready": "Tayyor",
@@ -53,35 +72,20 @@
     "building": "Yigʻilmoqda",
     "pending": "Kutilmoqda"
   },
-  "access": {
-    "public": "Ochiq",
-    "key": "Kalit talab qilinadi",
-    "internal": "Ichki"
-  },
-  "liveVersion": "v{{version}}",
   "app": {
     "notFound": "Ilova topilmadi"
   },
-  "editCode": "Kodni tahrirlash",
-  "open": "Ochish",
   "lastError": "Soʻnggi xato: {{error}}",
   "stats": {
-    "title": "Oxirgi 5 daqiqa",
+    "title": "Oxirgi soat",
     "viewLogs": "Loglarni koʻrish",
+    "viewAnalytics": "Analitikani koʻrish",
     "notFound": "Statistika topilmadi",
     "requests": "Soʻrovlar",
     "errors": "Xatolar",
     "errorRate": "Xatolar ulushi",
-    "p50": "p50",
     "p95": "p95",
-    "p99": "p99"
-  },
-  "code": {
-    "title": "Kod",
-    "history": "Tarix",
-    "unavailable": "Bu versiya uchun kod mavjud emas.",
-    "entry": "kirish nuqtasi",
-    "version": "v{{version}}"
+    "noRequests": "Oxirgi soatda soʻrovlar boʻlmagan."
   },
   "events": {
     "title": "Hodisalar",
@@ -100,6 +104,63 @@
     "description": "Ilovaning SQLite maʼlumotlar bazasini fayl sifatida yuklab oling.",
     "export": "Maʼlumotlarni eksport qilish"
   },
-  "liveUrl": "Ishlayotgan manzil",
-  "preview": "Javobning oldindan koʻrinishi"
+  "preview": "Javobning oldindan koʻrinishi",
+  "appsTable": {
+    "app": "Ilova",
+    "project": "Loyiha",
+    "environment": "Muhit",
+    "state": "Holat",
+    "live": "Ishlayotgan versiya",
+    "notLive": "Ishga tushmagan",
+    "filter": "Ilovalarni filtrlash",
+    "environmentFilter": "Ilovalarni muhit boʻyicha filtrlash",
+    "stateFilter": "Ilovalarni holat boʻyicha filtrlash",
+    "allEnvironments": "Barcha muhitlar",
+    "allStates": "Barcha holatlar",
+    "count_one": "{{count}} ta ilova",
+    "count_other": "{{count}} ta ilova",
+    "countOf_one": "{{count}} tadan {{shown}} ta ilova",
+    "countOf_other": "{{count}} tadan {{shown}} ta ilova",
+    "noMatch": "Bu filtrlarga mos ilova yoʻq."
+  },
+  "lastDeployment": {
+    "title": "Oxirgi joylashtirish",
+    "all": "Joylashtirishlar",
+    "version": "Versiya",
+    "live": "Ishlamoqda",
+    "state": "Holat",
+    "author": "Muallif",
+    "outside": "CLI yoki API",
+    "created": "Yaratilgan",
+    "emptyTitle": "Hali joylashtirishlar yoʻq",
+    "emptyDescription": "Birinchi versiyani yaratish uchun kodni saqlang."
+  },
+  "projectsGrid": {
+    "title": "Loyihalar",
+    "allApps": "Barcha ilovalar",
+    "appCount_one": "{{count}} ilova",
+    "appCount_other": "{{count}} ilova",
+    "noApps": "Bu loyihada hali ilova yo'q.",
+    "more": "yana {{count}} ta",
+    "neverDeployed": "Hali joylanmagan",
+    "projects": "Loyihalar",
+    "apps": "Ilovalar"
+  },
+  "resource": {
+    "failed": "{{resource}} yuklanmadi.",
+    "unprovisioned": "Bu tashkilot runtime’da sozlanmagan.",
+    "unprovisionedNext": "Instans administratoridan uni sozlashni so‘rang yoki boshqa tashkilotga o‘ting, so‘ng qayta urining.",
+    "rateLimited_one": "{{resource}}: so‘rovlar chegarasi oshdi, {{count}} soniyadan keyin qayta uriniladi…",
+    "rateLimited_other": "{{resource}}: so‘rovlar chegarasi oshdi, {{count}} soniyadan keyin qayta uriniladi…"
+  },
+  "firstChoices": {
+    "title": "Birinchi ilovangizni joylang",
+    "hint": "Boshlash usulini tanlang. AI provayder shart emas.",
+    "git": "Git ulash",
+    "gitHint": "Repozitoriydan joylash.",
+    "upload": "Artefakt yuklash",
+    "uploadHint": "Tayyor .wasm komponentni yuklash.",
+    "code": "Kod yozish",
+    "codeHint": "Shablondan boshlab, brauzerda tahrirlang."
+  }
 }

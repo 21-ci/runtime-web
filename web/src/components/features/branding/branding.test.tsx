@@ -1,4 +1,6 @@
-import { configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { defaultIcon } from "./brand";
+import { markOnboarded } from "@/test/onboarded";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +13,6 @@ import { me, useShellHandlers } from "@/test/shell-fixtures";
 import { contrast, deriveAccent } from "@shared-branding/color";
 import { previewVars } from "./preview";
 
-configure({ asyncUtilTimeout: 4000 });
 vi.setConfig({ testTimeout: 15_000 });
 
 const adminMe = { ...me, user: { ...me.user, instance_admin: true } };
@@ -45,6 +46,7 @@ function useAdmin() {
 beforeEach(() => {
   setCsrfToken(null);
   localStorage.clear();
+  markOnboarded();
 });
 
 describe("branding on public pages", () => {
@@ -58,7 +60,7 @@ describe("branding on public pages", () => {
     await waitFor(() => expect(document.title).toBe("Acme Cloud"));
   });
 
-  it("points the favicon at the uploaded icon, and back at the bundled one when it is removed", async () => {
+  it("points the favicon at the uploaded icon, and back at a product monogram when it is removed", async () => {
     const link = document.createElement("link");
     link.rel = "icon";
     link.setAttribute("href", "/api/branding/assets/icon?v=old");
@@ -68,9 +70,25 @@ describe("branding on public pages", () => {
       const { queryClient } = renderAt("/login").options.context;
       await waitFor(() => expect(link.getAttribute("href")).toBe("/api/branding/assets/icon?v=new"));
       queryClient.setQueryData(["branding"], { ...acme, icon_url: null });
-      await waitFor(() => expect(link.getAttribute("href")).toBe("favicon.svg"));
+      // No upload: the tab shows the product monogram, not the bundled Runtime mark.
+      await waitFor(() => expect(link.getAttribute("href")).toContain("data:image/svg+xml,"));
+      expect(link.getAttribute("href")).toContain("%3EA%3C");
     } finally {
       link.remove();
+    }
+  });
+
+  it("resolves the bundled icon from the root, or from <base href> under a path route", () => {
+    window.history.pushState({}, "", "/acme/apps/hello/logs");
+    expect(defaultIcon()).toBe("/favicon.svg");
+    const base = document.createElement("base");
+    base.setAttribute("href", "/s/console/");
+    document.head.appendChild(base);
+    try {
+      expect(defaultIcon()).toBe("/s/console/favicon.svg");
+    } finally {
+      base.remove();
+      window.history.pushState({}, "", "/");
     }
   });
 
@@ -90,12 +108,12 @@ describe("branding on public pages", () => {
 });
 
 describe("branding in the shell", () => {
-  it("shows the sidebar brand and help links in the account menu", async () => {
+  it("shows the help links in the account menu", async () => {
     useShellHandlers();
-    server.use(http.get("/api/branding", () => HttpResponse.json({ ...acme, logo_light_url: null })));
+    const icon_url = "/api/branding/assets/icon?v=abc";
+    server.use(http.get("/api/branding", () => HttpResponse.json({ ...acme, logo_light_url: null, icon_url })));
     renderAt("/acme");
-    expect(await screen.findByTestId("sidebar-brand")).toHaveTextContent("Acme Cloud");
-    await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Account menu" }));
     expect(await screen.findByRole("menuitem", { name: "Get help" })).toHaveAttribute("href", "https://help.acme.test");
     expect(screen.getByRole("menuitem", { name: "Email support" })).toHaveAttribute("href", "mailto:help@acme.test");
   });

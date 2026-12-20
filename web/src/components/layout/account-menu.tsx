@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Check, ChevronDown, Languages, LifeBuoy, LogOut, Mail, ShieldCheck } from "lucide-react";
+import { Check, ChevronsUpDown, Languages, LifeBuoy, LogOut, Mail, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useBranding } from "@/components/features/branding/hooks";
@@ -16,7 +16,8 @@ import {
 import { useLogout } from "@/hooks/auth";
 import { LANGUAGES, currentLanguage, setLanguage } from "@/lib/i18n";
 import type { Theme } from "@/lib/theme";
-import { OrgAvatar } from "./org-switcher";
+import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/features/profile/user-avatar";
 import { useShell } from "./shell-context";
 
 const THEMES = [
@@ -25,10 +26,11 @@ const THEMES = [
   { value: "dark", labelKey: "account.themeDark" },
 ] as const satisfies readonly { value: Theme; labelKey: string }[];
 
-// AccountMenu holds account security, the theme choice (the header toggle is hidden on phones)
-// and sign-out. Logout clears the in-memory CSRF token and the query cache (useLogout) even when
-// the request fails, then sends the user to the login page.
-export function AccountMenu() {
+// AccountMenu is the user row at the foot of the sidebar (their tile alone in the rail) and the
+// menu behind it: account security, theme, language, help and sign-out. Logout clears the
+// in-memory CSRF token and the query cache (useLogout) even when the request fails, then sends
+// the user to the login page.
+export function AccountMenu({ rail = false }: { rail?: boolean }) {
   const logout = useLogout();
   const navigate = useNavigate();
   const { theme, setTheme } = useShell();
@@ -51,10 +53,21 @@ export function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("account.menu")}
-        className="ml-1 inline-flex h-8 cursor-pointer items-center gap-1 rounded-md py-0.5 pl-1 pr-1.5 text-muted outline-none transition-colors duration-[120ms] hover:bg-hover hover:text-text focus-visible:ring-2 focus-visible:ring-focus data-[state=open]:bg-hover"
+        className={cn(
+          "shrink-0 cursor-pointer rounded-md text-text outline-none transition-colors duration-[120ms] hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus data-[state=open]:bg-hover",
+          rail ? "mx-auto grid size-9 place-items-center" : "flex h-12 w-full min-w-0 items-center gap-2 px-2",
+        )}
       >
-        <OrgAvatar name={name} className="size-6 rounded-full text-[11px]" />
-        <ChevronDown className="size-3.5" aria-hidden="true" />
+        <UserAvatar name={name} avatar={me.data?.avatar} size="md" />
+        {rail ? null : (
+          <>
+            <span className="grid min-w-0 flex-1 text-start leading-tight">
+              <span className="truncate text-[13px] font-medium">{name}</span>
+              {email ? <span className="truncate text-[12px] text-muted">{email}</span> : null}
+            </span>
+            <ChevronsUpDown className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+          </>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[220px]">
         <div className="px-2 py-1.5">

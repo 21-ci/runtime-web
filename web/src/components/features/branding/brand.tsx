@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { setProductTitle } from "@/lib/document-title";
+import { hueFor } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 
 import { isBranded, productName, UPSTREAM_NAME, useBranding, type Branding } from "./hooks";
@@ -9,8 +11,22 @@ import { isBranded, productName, UPSTREAM_NAME, useBranding, type Branding } fro
 // name in <title> and the uploaded icon (else the bundled favicon.svg), and links
 // /api/branding/theme.css. BrandingEffects keeps the document in step after an admin saves:
 // the tab title, the favicon and a fresh theme.css (the etag busts the browser cache).
-/** The bundled favicon (web/public/favicon.svg), used while no icon is uploaded. */
-export const DEFAULT_ICON = "favicon.svg";
+/**
+ * The bundled favicon (web/public/favicon.svg), used while no icon is uploaded. Absolute, because a relative path
+ * resolves against the current route where the page has no <base href>; under a path route the server's base wins.
+ */
+export function defaultIcon(): string {
+  const base = document.querySelector("base")?.getAttribute("href") ?? "/";
+  return `${base.endsWith("/") ? base : `${base}/`}favicon.svg`;
+}
+
+/** The tab icon while no icon is uploaded: the product's initial on its own hue, not the bundled Runtime mark. */
+function monogramIcon(name: string): string {
+  const fill = getComputedStyle(document.documentElement).getPropertyValue(`--tag-${hueFor(name)}-solid`).trim() || "#6366f1";
+  const letter = (name.trim()[0] ?? "R").toUpperCase().replace(/[<>&"']/g, "R");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${fill}"/><text x="16" y="22.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="19" font-weight="600" fill="#fff">${letter}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
 
 export function BrandingEffects() {
   const { data } = useBranding();
@@ -19,7 +35,7 @@ export function BrandingEffects() {
   const icon = data?.icon_url ?? null;
 
   useEffect(() => {
-    document.title = name;
+    setProductTitle(name);
   }, [name]);
 
   useEffect(() => {
@@ -35,10 +51,9 @@ export function BrandingEffects() {
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!link) return;
-    // Relative, so it resolves against <base href> under a path route.
-    const href = icon ?? DEFAULT_ICON;
+    const href = icon ?? (data ? monogramIcon(name) : defaultIcon());
     if (link.getAttribute("href") !== href) link.setAttribute("href", href);
-  }, [icon]);
+  }, [icon, data, name]);
 
   return null;
 }
@@ -66,12 +81,12 @@ export function AuthMark({ fallback }: { fallback: ReactNode }) {
 }
 
 /** The auth page footer: the product name, plus "Powered by" unless the admin hid it. */
-export function AuthFooter() {
+export function AuthFooter({ align = "center" }: { align?: "center" | "start" | "auto" }) {
   const { data } = useBranding();
   const { t } = useTranslation("branding");
   const branded = isBranded(data);
   return (
-    <p className="mt-6 text-center text-[12px] text-muted">
+    <p className={cn("text-[12px] text-muted", align === "center" ? "mt-6 text-center" : align === "auto" ? "mt-6 text-center lg:text-start" : "text-start")}>
       {productName(data)}
       {branded && !data?.hide_powered_by ? <span> {t("poweredBy", { name: UPSTREAM_NAME })}</span> : null}
     </p>

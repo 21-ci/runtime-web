@@ -28,14 +28,13 @@ export interface ConfirmDialogProps {
   confirmDisabled?: boolean;
   /** A string is rendered as an alert. A node is rendered as given. */
   error?: ReactNode;
-  onRetry?: () => void;
   /** When set, the user must type this exact value before confirming. Internal state, reset on close. */
   typedValue?: string;
   children?: ReactNode;
 }
 
 // ConfirmDialog gates destructive or security-sensitive actions. Focus opens on Cancel, so an
-// accidental Enter cannot confirm. The typed confirmation is either internal (`typedValue`) or
+// accidental Enter cannot confirm; Enter in the typed field does, once it matches. The typed confirmation is either internal (`typedValue`) or
 // owned by the caller (`confirmDisabled` plus children).
 export function ConfirmDialog({
   open,
@@ -48,7 +47,6 @@ export function ConfirmDialog({
   pending = false,
   confirmDisabled = false,
   error,
-  onRetry,
   typedValue,
   children,
 }: ConfirmDialogProps) {
@@ -72,6 +70,14 @@ export function ConfirmDialog({
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           cancelRef.current?.focus();
+        }}
+        // Enter in a text field is a deliberate submit: the value typed there was the gate.
+        onKeyDown={(event) => {
+          const target = event.target as HTMLElement;
+          const typing = target instanceof HTMLInputElement && target.type !== "checkbox" && target.type !== "radio";
+          if (event.key !== "Enter" || !typing) return;
+          event.preventDefault();
+          if (!pending && !confirmDisabled && ready) onConfirm();
         }}
       >
         <DialogHeader>
@@ -111,11 +117,6 @@ export function ConfirmDialog({
           <Button ref={cancelRef} variant="secondary" onClick={() => onOpenChange(false)} disabled={pending}>
             {t("cancel")}
           </Button>
-          {onRetry && error ? (
-            <Button variant="secondary" onClick={onRetry} disabled={pending}>
-              {t("retry")}
-            </Button>
-          ) : null}
           <Button
             variant={destructive ? "danger-solid" : "default"}
             onClick={onConfirm}

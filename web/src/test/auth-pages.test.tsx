@@ -156,7 +156,7 @@ describe("auth pages", { timeout: 15_000 }, () => {
     renderAt("/me/security");
 
     expect(await screen.findByRole("heading", { name: "Account security" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open navigation" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Organization" })).toBeInTheDocument();
   });
 
   it("fresh instance: / goes to /setup instead of /login", async () => {
@@ -205,6 +205,18 @@ describe("auth pages", { timeout: 15_000 }, () => {
     server.use(
       // Setup is needed until the admin exists, as on a real instance.
       http.get("/api/setup", () => HttpResponse.json({ needed: body === null })),
+      http.get("/api/me", () =>
+        body === null
+          ? apiError(401, "unauthenticated")
+          : HttpResponse.json({
+              user: testUser,
+              csrf: "csrf-3",
+              orgs: [],
+              policy: { require_2fa: false, password_login_disabled: false },
+              mfa_enrollment_required: false,
+            }),
+      ),
+      http.get("/api/orgs", () => HttpResponse.json({ items: [] })),
       http.post("/api/setup", async ({ request }) => {
         body = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({ user: testUser, csrf: "csrf-3" }, { status: 201 });

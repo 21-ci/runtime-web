@@ -20,8 +20,9 @@ import { Buffer } from "node:buffer";
 import { createHash, randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { open, readdir, readFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { open, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { collectRuntimeFiles } from "./runtime-bundle.mjs";
 import { fileURLToPath } from "node:url";
 
 const API = process.env.RT_API ?? "http://127.0.0.1:8081";
@@ -87,6 +88,15 @@ async function checkNode() {
   if (!planOk || missing.length) {
     const what = [!planOk && `plan "${WANT_PLAN}"`, missing.length && `bindings ${missing.join(", ")}`].filter(Boolean).join(" and ");
     step(1, `node config lacks ${what}`);
+    console.log("    Merge the following TOML into the active node config (rt.toml or 21ci.toml).");
+    console.log("    Bindings cannot be changed through PUT /v1/node/config.");
+    console.log(await readFile(join(REPO, "deploy", "rt.rtweb.toml"), "utf8"));
+    console.log(
+      `Set RTWEB_OP_TOKEN="Bearer <root token>" and RTWEB_RELAY_SECRET="<64 random hex chars>" in the node environment. ` +
+        `Configure the tenant relay using deploy/Caddyfile with the same relay secret. ` +
+        `Adjust the fragment's loopback ports for the node and relay, then restart rt and re-run this script. ` +
+        `The fragment grants bindings to plan "rtweb"; if RTWEB_PLAN is "${WANT_PLAN}", ensure allowed_plans includes that plan.`,
+    );
     todo.push(
       `Merge deploy/rt.rtweb.toml into the node's rt.toml, export RTWEB_OP_TOKEN ("Bearer <root token>") and RTWEB_RELAY_SECRET in the node's ` +
         `environment, then restart rt (SIGHUP reloads plans and bindings), and re-run this script.`,
@@ -149,17 +159,22 @@ async function ensureService(tenant, cron) {
     svc = (await api("POST", "/v1/services", { tenant, body: { slug: SLUG, runtime: "deno", name: "Runtime Web", triggers } })).data;
     step(5, `created service ${SLUG} (${svc.id})`);
   }
-  if (!cron) todo.push(`Plan lacks the cron trigger: the housekeeping schedule (*/5 * * * *) is not created.`);
+  if (!cron) todo.push(`Plan lacks the cron trigger: the job tick schedule (* * * * *) is not created.`);
   else {
     const scheds = await get(`/v1/services/${svc.id}/schedules`, { tenant });
-    // Runtime schedules have no name: the housekeeping one is the cron schedule whose payload says so.
-    const isHousekeeping = (s) => s.kind === "cron" && s.payload?.job === "housekeeping";
-    if (!(Array.isArray(scheds) ? scheds : scheds.items ?? []).some(isHousekeeping)) {
+    // Runtime schedules have no name: ours are the cron schedules whose payload says so.
+    const list = Array.isArray(scheds) ? scheds : scheds.items ?? [];
+    if (!list.some((s) => s.kind === "cron" && s.payload?.job === "tick")) {
       await api("POST", `/v1/services/${svc.id}/schedules`, {
         tenant,
-        body: { kind: "cron", cron: "*/5 * * * *", timezone: "UTC", payload: { job: "housekeeping" } },
+        body: { kind: "cron", cron: "* * * * *", timezone: "UTC", payload: { job: "tick" } },
       });
-      step(5, "created schedule housekeeping (*/5 * * * *)");
+      step(5, "created schedule tick (* * * * *)");
+    }
+    // After the tick exists, so an upgrade never leaves the node without a schedule.
+    for (const s of list.filter((x) => x.kind === "cron" && x.payload?.job === "housekeeping")) {
+      await api("DELETE", `/v1/services/${svc.id}/schedules/${s.id}`, { tenant, ok: [404] });
+      step(5, "removed the old housekeeping schedule");
     }
   }
   const secrets = new Set((await get(`/v1/services/${svc.id}/secrets`, { tenant })).map((s) => s.name));
@@ -167,6 +182,12 @@ async function ensureService(tenant, cron) {
   if (!secrets.has("RTWEB_SEAL_KEY")) {
     await put("RTWEB_SEAL_KEY", randomBytes(32).toString("base64"));
     step(5, "set secret RTWEB_SEAL_KEY (new random key)");
+  }
+  // Embedded live update: a tenant key of the console's own tenant that can read services and deploy, nothing else.
+  if (!secrets.has("RTWEB_UPDATE_KEY")) {
+    const { data: key } = await api("POST", `/v1/tenants/${tenant}/keys`, { body: { name: "rtweb-update", scopes: ["services:read", "deploy"] } });
+    await put("RTWEB_UPDATE_KEY", key.secret);
+    step(5, "set secret RTWEB_UPDATE_KEY (tenant key: services:read + deploy)");
   }
   let setupToken = null;
   if (!secrets.has("RTWEB_SETUP_TOKEN")) {
@@ -191,6 +212,7 @@ async function setEnv(tenant, svc, extra) {
     RTWEB_APPS_URL: PUBLIC_URL,
     ...(DEFAULT_PLAN ? { RTWEB_DEFAULT_PLAN: DEFAULT_PLAN } : {}),
     ...(VERSION ? { RTWEB_VERSION: VERSION } : {}),
+    ...(process.env.RTWEB_BOOTSTRAP_FILE ? { RTWEB_BOOTSTRAP_FILE: process.env.RTWEB_BOOTSTRAP_FILE } : {}),
     ...extra,
   };
   if (JSON.stringify(Object.entries(env).sort()) !== JSON.stringify(Object.entries(next).sort())) {
@@ -198,16 +220,6 @@ async function setEnv(tenant, svc, extra) {
     step(5, `env set (${Object.keys(next).sort().join(", ")})`);
   }
   return env;
-}
-
-async function collect(dir) {
-  const out = {};
-  for (const e of await readdir(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) Object.assign(out, await collect(p));
-    else if (/\.(ts|js)$/.test(e.name) && !e.name.endsWith(".d.ts")) out[relative(ROOT, p)] = await readFile(p, "utf8");
-  }
-  return out;
 }
 
 // 6. assets + bundle
@@ -220,7 +232,7 @@ async function deploy(tenant, svc, oldEnv) {
   if (!existsSync(join(REPO, "web", "dist", "index.html"))) throw new Error("web/dist missing: run with --build or `make web` first");
   execFileSync(process.execPath, [join(ROOT, "scripts", "gen-assets.mjs")], { stdio: "inherit" });
   const rt = JSON.parse(await readFile(join(ROOT, "rt.json"), "utf8"));
-  const files = await collect(join(ROOT, "src"));
+  const files = await collectRuntimeFiles(ROOT);
   const hash = createHash("sha256");
   for (const k of Object.keys(files).sort()) hash.update(k).update("\0").update(files[k]).update("\0");
   const digest = hash.digest("hex").slice(0, 16);

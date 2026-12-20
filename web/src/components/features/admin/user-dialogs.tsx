@@ -26,6 +26,7 @@ import type { OrgRole } from "@/lib/types";
 
 import { errorMessage, useAdminOrgs, useCreateAdminInvite, useCreateAdminUser } from "./admin-api";
 import { SecretOnce } from "./secret-once";
+import { Checkbox } from "@/components/ui/input";
 
 // NONE_VALUE is the "no selection" choice in a SelectField. Radix Select items cannot be empty strings.
 export const NONE_VALUE = "__none__";
@@ -98,7 +99,7 @@ export function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpen
             <FormField label={t("common:email")} name="email" type="email" autoComplete="off" error={errors.email} />
             <FormField label={t("common:name")} name="name" autoComplete="off" error={errors.name} />
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="instance_admin" className="size-4 accent-accent" />
+              <Checkbox name="instance_admin" />
               {t("newUser.instanceAdmin")}
             </label>
             <DialogFooter>

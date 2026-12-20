@@ -1,0 +1,90 @@
+{
+  "orgNotFound": "Tashkilot topilmadi",
+  "loadFailed": "Ma'lumotlarni yuklab bo'lmadi",
+  "col": {
+    "service": "Servis"
+  },
+  "sev": {
+    "critical": "Kritik",
+    "high": "Yuqori",
+    "medium": "O'rta",
+    "low": "Past"
+  },
+  "canvas": {
+    "help": "Siljitish uchun suring, masshtab uchun aylantiring, o'qlar harakatlantiradi, plyus va minus masshtabni o'zgartiradi, 0 sig'diradi.",
+    "zoomIn": "Yaqinlashtirish",
+    "zoomOut": "Uzoqlashtirish",
+    "fit": "Sig'dirish",
+    "minimap": "Mini-xarita"
+  },
+  "board": {
+    "title": "Doska",
+    "description": "Loyihalar, servislar va ularning o'zaro chaqiruvlari hamda ilova kodi tarixi.",
+    "mode": "Doska",
+    "projects": "Loyihalar",
+    "services": "Servislar",
+    "code": "Kod",
+    "project": "Loyiha",
+    "serviceCount": "Servislar: {{count}}",
+    "empty": "Hozircha chizadigan narsa yo'q",
+    "emptyHint": "Bu yerda ko'rish uchun loyiha yarating va ilovani joylashtiring.",
+    "noEdges": "Bog'lanish yo'q: servis ruxsat etilgan chaqiruvchilarni chaqiruv sozlamalarida ko'rsatadi.",
+    "truncated": "Katta tashkilotning birinchi qismi ko'rsatilgan."
+  },
+  "code": {
+    "app": "Ilova",
+    "live": "faol",
+    "promote": "Ko'tarish",
+    "switch": "Almashtirish",
+    "rollback": "Qaytarish",
+    "empty": "Ilovada hali versiyalar yo'q",
+    "note": "Versiyalar yig'ish tartibida; joylashtirishlar faol qilgan versiyasi ostida. Tarmoqlar alohida ilovalar."
+  },
+  "metrics": {
+    "title": "Metrikalar",
+    "description": "Servislar bo'yicha so'rovlar, kechikish va xatolar, har 15 soniyada yangilanadi.",
+    "window": "Davr",
+    "w5m": "5 daq",
+    "w1h": "1 soat",
+    "w24h": "24 soat",
+    "empty": "Hozircha servislar yo'q",
+    "emptyHint": "Ilova joylashtirilgach metrikalar paydo bo'ladi.",
+    "rps": "So'rov/s",
+    "requests": "So'rovlar",
+    "errors": "Xatolar",
+    "errorCount": "Xatolar: {{count}}",
+    "p50": "p50",
+    "p95": "p95",
+    "trend": "Dinamika",
+    "running": "Ishlayapti / limit",
+    "sockets": "Soketlar",
+    "unavailable": "Mavjud emas",
+    "truncated": "Dastlabki 60 servis ko'rsatilgan."
+  },
+  "security": {
+    "title": "Xavfsizlik",
+    "description": "Har bir servis bog'liqliklarini skanerlash, jiddiylik bo'yicha sonlar bilan.",
+    "empty": "Skanerlash uchun servislar yo'q",
+    "emptyHint": "Ilovani joylashtiring, bog'liqliklari skanerlanadi.",
+    "disabled": "Bu nusxada bog'liqliklarni skanerlash o'chirilgan.",
+    "findings": "Topilmalar",
+    "scanned": "Oxirgi skanerlash",
+    "lock": "Joylashtirish bloki",
+    "rescan": "Qayta skanerlash",
+    "rescanAll": "Servislarni qayta skanerlash",
+    "rescanLimit": "Dastlabki 10 servisni qayta skanerlaydi; qolganlarini qatoridan.",
+    "rescanned": "Skanerlash tugadi",
+    "rescanPartial": "Skanerlanmadi: {{count}}",
+    "rescanFailed": "Qayta skanerlash amalga oshmadi",
+    "notScanned": "Skanerlanmagan",
+    "clean": "Topilma yo'q",
+    "deps": "Bog'liqliklar: {{count}}",
+    "acked": "Qabul qilingan: {{count}}",
+    "blocked": "Bloklangan",
+    "lockOn": "Yoqilgan"
+  },
+  "mcp": {
+    "title": "MCP ulanishlari",
+    "description": "AI agentlar uchun MCP serverlarni token yoki OAuth bilan ulang."
+  }
+}

@@ -184,3 +184,22 @@ export async function deleteProject(deps: Deps, org: OrgRow, sub: Subject, slug:
   const db = await dbOf(deps);
   await db.run("DELETE FROM project_grants WHERE org_id = ? AND project = ?", [org.id, slug]);
 }
+
+export function parseEnvironment(body: unknown): string {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  if (typeof b.name !== "string" || !b.name.trim()) throw invalid({ name: "must be a non-empty string" });
+  return b.name.trim();
+}
+
+/** Adds one environment (idempotent in the runtime) and returns the project's full list. */
+export async function addEnvironment(deps: Deps, org: OrgRow, sub: Subject, slug: string, name: string): Promise<string[]> {
+  const role = projectRoleOf(sub, slug);
+  if (!role) throw notFound();
+  if (role !== "admin") throw forbidden("forbidden", "not allowed");
+  const cli = await scopedClient(deps, org);
+  try {
+    return (await cli.addProjectEnvironment(slug, name)).environments;
+  } catch (e) {
+    mapRuntime(e, slugTaken);
+  }
+}
